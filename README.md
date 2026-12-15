@@ -43,3 +43,7 @@ Select a layer and leave a Note to AI in Blue Pencil. Notes are exported with th
 Select a layer and open Effects. Start with a preset or add a shadow, inner shadow, glow, inner glow, blur or backdrop blur. Drag field labels or use arrow keys. Toggle, move or remove each entry. Text and artwork have fewer choices. Shared box and text shadows default to a local edit. Unsupported shadow colors are left untouched.
 
 Simple effects on unique static elements can be written as inline styles. Review masked artwork, pseudo-elements, separate surfaces and complex filter chains manually. For shared shadow variables, review the CSS preview separately. Check clipping and legibility in the page after writing.
+
+## Swatch Room
+
+Choose Colors & fonts on the left. Click a sample to highlight its uses. Check individual values or Select all, then download tokens.css and DESIGN.md. To preserve edits, load your existing DESIGN.md for comparison. Keep the original sections or opt into measured replacements. Fonts are listed by name only. Values reflect the current viewport. Design intent and primary color are left to you.

@@ -416,5 +416,20 @@ export default {
   "localBlur": "Use local scope for blur",
   "addImage": "Add an image",
   "hideText": "Hide text",
-  "palette": "Colors on this page"
+  "palette": "Colors on this page",
+  "swatches": "Colors & fonts · Swatch Room",
+  "fontTip": "Find matching fonts by name. Font files are not included.",
+  "swColor": "Colors",
+  "swFont": "Fonts",
+  "swSize": "Font sizes",
+  "swSpace": "Spacing",
+  "swRadius": "Corner radii",
+  "swShadow": "Shadows",
+  "swAll": "Select all",
+  "swMerge": "Similar values. Merge?",
+  "swImport": "Compare with your DESIGN.md",
+  "swFill": "Please fill this in.",
+  "swKeep": "Keep my section",
+  "swNew": "Use measured section",
+  "swChoose": "Select at least one value."
 }

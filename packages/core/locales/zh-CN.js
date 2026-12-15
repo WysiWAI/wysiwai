@@ -416,5 +416,20 @@ export default {
   "localBlur": "模糊请只改这处",
   "addImage": "放一张图",
   "hideText": "藏起文字",
-  "palette": "这个页面用过的颜色"
+  "palette": "这个页面用过的颜色",
+  "swatches": "颜色和字体 · 色卡间",
+  "fontTip": "想要同款，照这个名字去找。只列名字，不导出字体文件。",
+  "swColor": "颜色",
+  "swFont": "字体",
+  "swSize": "字号",
+  "swSpace": "间距",
+  "swRadius": "圆角",
+  "swShadow": "阴影",
+  "swAll": "全选",
+  "swMerge": "这几个差不多，要不要并成一个？",
+  "swImport": "和已有的 DESIGN.md 对比",
+  "swFill": "请人来填",
+  "swKeep": "保留我的段落",
+  "swNew": "采用新测量的段落",
+  "swChoose": "先勾选要导出的值。"
 }

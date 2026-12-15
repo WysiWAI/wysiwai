@@ -12,3 +12,5 @@ Notes stay attached to hidden objects. Pending removal supports undo and conserv
 2026-12-15 · batch-3.7. Checks Fix1 and Fix3–10 cover live captions, compact handles, placing an image, feedback, inspector, local lighting, independent revisions, combined writes and CLI translation. The paired 3000-item benchmark uses DOM readiness with layout. The first-click timings remain diagnostic. Previous checkpoint 2bd6f7d.
 
 2026-12-15 · batch-5. Local CLI, project store, two origins, guarded file review and streaming proxy. Tests cover folder, file, Vite refresh, exit and restart. Nested frame focus was fixed after the first keyboard test. Previous checkpoint e59b183.
+
+2026-12-15 · batch-6a. Swatch Room, opt-in merges and document comparison. SwatchTokens reapplied 27 values. DESIGN.md lint passed with one missing-primary warning. No inferred brand role. Previous checkpoint 246ac48.

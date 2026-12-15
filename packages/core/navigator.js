@@ -1,3 +1,4 @@
+import {room} from './swatches/room.js'
 import {trText} from './locales/index.js'
 import {make,div,btn,icon,group} from './ui.js'
 import {ancestors} from './recognize/layers.js'
@@ -19,7 +20,8 @@ export function navigatorPanel(ctx){
   const varsTab=btn(trText('exportVariables'),()=>activate(true))
   const history=btn(trText('navigatorVersions'),()=>activate('history'))
   varsTab.title=trText('setdress')
-  tabs.append(layerTab,varsTab,history)
+  const colors=btn(trText('swatches'),()=>activate('room'))
+  tabs.append(layerTab,varsTab,history,colors)
   ui.leftContent.replaceChildren(tabs,search,meter,list)
   let variables=false
   function activate(on,initial=false){
@@ -29,7 +31,8 @@ export function navigatorPanel(ctx){
     layerTab.setAttribute('aria-pressed',String(!on))
     varsTab.setAttribute('aria-pressed',String(on===true))
     history.setAttribute('aria-pressed',String(on==='history'))
-    search.hidden=on==='history'
+    colors.setAttribute('aria-pressed',String(on==='room'))
+    search.hidden=on==='history'||on==='room'
     if(!initial)render(true)
   }
   function limits(){
@@ -163,6 +166,7 @@ export function navigatorPanel(ctx){
     list.role=variables?'list':'tree'
     const q=input.value.trim().toLowerCase()
     if(variables==='history')ctx.revisions.render(list)
+    else if(variables==='room')room(ctx,list)
     else if(variables)tokens(q)
     else layers(q,reveal,y)
     if(!list.childElementCount)list.append(div('empty',q?trText('navigatorNoMatches'):variables?trText('navigatorNoVariables'):trText('navigatorNoVisibleLayers')))

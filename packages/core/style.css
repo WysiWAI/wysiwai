@@ -220,3 +220,17 @@ summary {height:32px}
 .prompt .primary {background:var(--blue);color:white}
 .change [role=button] {cursor:pointer}
 .change [role=button]:hover {color:var(--blue)}
+.left nav {display:grid;grid-template-columns:auto auto auto;gap:3px 8px;height:78px;align-content:center}
+.left nav button:last-child {grid-column:1/-1;justify-self:start}
+.swatches {padding:0 12px 24px;overflow-wrap:anywhere;font-size:12px}
+.swatches section,.diff {border-top:1px solid var(--line);padding:10px 0}
+.swatches pre {white-space:pre-wrap;max-height:180px;overflow:auto;user-select:text}
+.swatches button {height:auto;min-height:32px;white-space:normal;text-align:left;display:block;overflow-wrap:anywhere;padding:4px}
+.swatch-actions,.swatch {display:flex;align-items:center;gap:6px}
+.swatch-actions {position:sticky;top:0;background:var(--paper);z-index:1}
+.swatches input[type=file] {width:100%;margin-block:6px}
+.swatches input[type=checkbox] {width:14px;height:14px;flex:none;vertical-align:middle}
+.swatch button {flex:1}
+.swatch small {font-size:11px;color:var(--muted)}
+.swatch i[style] {display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;outline:1px solid var(--line)}
+.swatches [data-merge] {color:var(--blue)}
