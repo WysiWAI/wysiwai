@@ -1,0 +1,3 @@
+Use Node 24 and Chromium. With network access on your development machine install Playwright in a separate tooling directory using npm install playwright-core and npx playwright-core install chromium. Export PLAYWRIGHT_CORE as the absolute path to that directory's node_modules/playwright-core. A local install or an existing npm cache can also be used.
+
+From the repository root run node tests/run.mjs --full or node tests/run.mjs --only G1,demo-en. The runner serves fixtures through browser routing and stores screenshots and reports under .evidence/. The speed case measures 100 pointer clicks with and without editing on the same 3000-item page.

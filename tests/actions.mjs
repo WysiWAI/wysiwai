@@ -1,0 +1,270 @@
+import {suite} from './groups.mjs'
+import {rows,download,type,pause} from './more.mjs'
+import {session,wait} from './new.mjs'
+import {shot,move,drag} from './browser.mjs'
+import assert from 'node:assert/strict'
+
+const one='#sample b'
+const button=(u,name)=>u.getByRole('button',{name,exact:true}).first()
+async function need(u,name){
+  assert.ok(await button(u,name).isVisible(),name+' 入口缺失')
+}
+const size=l=>l.evaluate(e=>getComputedStyle(e).fontSize)
+const find=(u,label)=>u.locator('.layer').filter({hasText:label}).last()
+const version=(u,name)=>u.locator('.revision').filter({hasText:name}).first()
+async function save(a,label){
+  const {u,click,input}=a
+  await need(u,'存为版本')
+  await click('存为版本')
+  assert.match(await input('版本名称').inputValue(),/\d{2}:\d{2}/)
+  await input('版本名称').fill(label)
+  await click('保存版本')
+  assert.ok(await version(u,label).isVisible())
+}
+async function two(a){
+  const {u,p,loc,input,click}=a
+  await need(u,'版本')
+  await loc(one).first().click()
+  await type(input('字号'),19)
+  await click('版本')
+  await save(a,'春风')
+  await click('图层')
+  await loc(one).first().click()
+  await type(input('字号'),28)
+  await click('版本')
+  await save(a,'秋月')
+}
+const choose=async(a,left,right)=>{
+  for(const [i,label] of [left,right].entries()){
+    const select=a.input(i?'右侧版本':'左侧版本')
+    const val=await select.locator('option').evaluateAll((ns,t)=>ns.find(n=>n.textContent===t)?.value,label)
+    assert.ok(val)
+    await select.selectOption(val)
+  }
+  await a.click('开始对比')
+  await a.u.locator('.compare iframe').nth(1).waitFor()
+  await pause(a.p)
+}
+export async function actions(b,run,chosen){
+  const test=suite(b,run,chosen)
+  await test('V1',async a=>{
+    const {p,u,input,click}=a
+    await two(a)
+    await version(u,'春风').getByLabel('改名').click()
+    await input('版本名称').fill('春雨')
+    await click('保存版本')
+    await p.reload()
+    await wait(p)
+    await click('版本')
+    assert.match(await version(u,'春雨').innerText(),/1 项/)
+    await version(u,'春雨').getByLabel('恢复').click()
+    await click('确认恢复')
+    assert.equal((await rows(p))[0].to,'19px')
+    await click('版本')
+    assert.equal(await u.locator('.revision').count(),3)
+    assert.match(await u.locator('.versions').innerText(),/恢复前/)
+    await shot(p,'round2/versions')
+    await version(u,'秋月').getByLabel('删除').click()
+    await click('确认删除')
+    assert.equal(await u.locator('.revision').count(),2)
+    await click('手机 390')
+    await pause(p)
+    await click('版本')
+    assert.equal(await u.locator('.revision').count(),0)
+    return {saved:2,recovered:'19px',backup:1,remaining:2,mobile:0}
+  })
+  await test('V2',async a=>{
+    const {p,u,click}=a
+    await need(u,'版本')
+    await two(a)
+    await choose(a,'春风','秋月')
+    const read=()=>u.locator('.compare iframe').evaluateAll(fs=>fs.map(f=>[f.contentWindow.scrollY,
+      f.contentWindow.getComputedStyle(f.contentDocument.querySelector('#sample b')).fontSize,f.getBoundingClientRect().width]))
+    const base=await read()
+    assert.deepEqual(base.map(r=>r[1]),['19px','28px'])
+    const prior=await rows(p)
+    for(const name of ['春风','秋月'])assert.ok((await u.locator('.compare').innerText()).includes(name))
+    await click('对比放大')
+    const r=await u.locator('.compare-pane').first().boundingBox()
+    await p.mouse.move(r.x+r.width/2,r.y+200)
+    await p.mouse.wheel(0,220)
+    await pause(p)
+    const end=await read()
+    assert.ok(end[0][0]>0&&Math.abs(end[0][0]-end[1][0])<=1)
+    assert.ok(end[0][2]===end[1][2]&&end[0][2]>base[0][2])
+    await shot(p,'round2/side')
+    await p.mouse.click(r.x+60,r.y+120)
+    await p.keyboard.press('ArrowRight')
+    assert.deepEqual(await rows(p),prior)
+    await click('退出对比')
+    assert.equal(await u.locator('.compare').count(),0)
+    await a.loc(one).first().click()
+    await p.keyboard.press('ArrowRight')
+    assert.ok((await rows(p)).length>prior.length)
+    return {base,end}
+  })
+  await test('V3',async a=>{
+    const {p,u,click,input,loc}=a
+    await need(u,'版本')
+    await loc(one).first().click()
+    await type(input('字号'),26)
+    await click('版本')
+    await choose(a,'原稿','当前稿')
+    await click('滑动对比')
+    const bar=u.locator('.divider')
+    const start=await bar.boundingBox()
+    await move(p,bar,130)
+    const end=await bar.boundingBox()
+    assert.ok(Math.abs(end.x-start.x-130)<3)
+    const values=await u.locator('.compare iframe').evaluateAll(fs=>fs.map(f=>f.contentWindow.getComputedStyle(f.contentDocument.querySelector('#sample b')).fontSize))
+    assert.deepEqual(values,['15px','26px'])
+    await shot(p,'round2/swipe')
+    await click('退出对比')
+    return {values,dx:end.x-start.x}
+  })
+  await test('V4',async a=>{
+    const {p,u,click,input}=a
+    await need(u,'版本')
+    await two(a)
+    await click('导出改动单')
+    await input('导出版本').selectOption({label:'春风'})
+    const data=JSON.parse(await download(p,click,'下载工程文件'))
+    const md=await download(p,click,'下载改动单')
+    assert.equal(data.elements[0].to,'19px')
+    assert.match(md,/春风/)
+    assert.match(md,/19px/)
+    assert.equal((await rows(p))[0].to,'28px')
+    await click('关闭')
+    await click('版本')
+    await p.evaluate(()=>Storage.prototype.setItem=()=>{throw new DOMException('已满','QuotaExceededError')})
+    await version(u,'春风').getByLabel('恢复').click()
+    await click('确认恢复')
+    assert.equal((await rows(p))[0].to,'28px')
+    assert.match(await u.locator('.toast').innerText(),/空间|存储|保存失败/)
+    assert.equal(await u.locator('.revision').count(),2)
+    return {export:'19px',onFailure:'28px',saved:2}
+  })
+
+  await test('V5',async({p,u,click,input})=>{
+    await click('版本')
+    await click('存为版本')
+    const local=await input('版本名称').inputValue()
+    await click('取消')
+    await p.evaluate(()=>{wysiwai.session.config.timeZone='Asia/Shanghai'})
+    await click('存为版本')
+    const zoned=await input('版本名称').inputValue()
+    await click('取消')
+    assert.match(zoned,/2026\/12\/14 15:30/)
+    return {local,zoned}
+  })
+  await test('R1',async({p,u,key,input,loc,click})=>{
+    const x=loc(one).first(),y=loc(one).nth(1)
+    await x.click()
+    await type(input('字号'),21)
+    await key('Alt+Meta+c')
+    await y.click()
+    await key('Alt+Meta+v')
+    assert.equal(await size(y),'21px','未粘贴样式')
+    await click('撤销')
+    assert.equal(await size(y),'15px')
+    await y.click({button:'right'})
+    await need(u,'粘贴样式')
+    await shot(p,'round2/styles')
+    return ['21px','15px']
+  })
+  await test('R2',async({p,u,loc,key,input})=>{
+    const t=loc(one).first()
+    await t.click()
+    const node=find(u,'一号厅')
+    await node.hover()
+    await need(node,'锁定')
+    await button(node,'锁定').click()
+    await t.click()
+    await key('ArrowRight')
+    assert.ok(!(await rows(p)).some(x=>x.property==='x'&&x.name==='一号厅'))
+    await button(node,'解锁').click()
+    await button(node,'隐藏').click()
+    assert.ok(!await t.isVisible())
+    await shot(p,'round2/layers')
+    await button(node,'显示').click()
+    assert.ok(await t.isVisible())
+    return {locked:true,restored:true}
+  })
+  await test('R3',async({p,u,input,loc,click})=>{
+    await input('搜索图层').fill('块')
+    const x=find(u,'甲块').locator('.name'),y=find(u,'乙块').locator('.name')
+    await loc('#flow').scrollIntoViewIfNeeded()
+    await x.dragTo(y,{targetPosition:{x:20,y:3}})
+    const z=await loc('#flow p').evaluateAll(ns=>ns.map(n=>getComputedStyle(n).zIndex))
+    assert.ok(+z[0]>+z[1],'树拖放后层级 '+z)
+    await click('撤销')
+    assert.deepEqual(await rows(p),[])
+    return z
+  })
+  await test('R4',async({p,u,click,loc})=>{
+    await need(u,'标尺')
+    await click('标尺')
+    const ruler=await u.locator('.ruler-y').boundingBox()
+    const el=loc(one).first()
+    const r=await el.boundingBox()
+    const x=r.x+30
+    await drag(p,ruler.x+5,ruler.y+170,x-ruler.x-5,70)
+    const line=u.locator('.manual-guide').first()
+    assert.ok(await line.isVisible())
+    await move(p,el,28)
+    const after=await el.boundingBox()
+    assert.ok(Math.abs(after.x-x)<1.5,'未吸附到标尺参考线')
+    await shot(p,'round2/ruler')
+    await line.dblclick()
+    assert.equal(await u.locator('.manual-guide').count(),0)
+    return {x,actual:after.x}
+  })
+  await test('R5',async({p,loc,input,u,click})=>{
+    const x=loc(one).first()
+    await x.click()
+    await input('字号').press('Shift+ArrowUp')
+    await input('字号').press('Enter')
+    assert.equal(await size(x),'25px','上档键十倍步进')
+    await input('字号').press('ArrowDown')
+    await input('字号').press('Enter')
+    assert.equal(await size(x),'24px')
+    await move(p,u.locator('.row>span').getByText('字号',{exact:true}).or(u.locator('.row>span').filter({hasText:'字号'})).first(),5)
+    assert.equal(await size(x),'29px')
+    await click('撤销')
+    assert.equal(await size(x),'24px')
+    return [25,24,29,24]
+  })
+  await test('R6',async({u,key,p})=>{
+    await key('Shift+Slash')
+    assert.ok(await u.locator('dialog[open]').isVisible(),'问号未打开速查')
+    assert.match(await u.locator('dialog').innerText(),/粘贴样式/)
+    await shot(p,'round2/keys')
+    await key('Escape')
+    assert.equal(await u.locator('dialog[open]').count(),0)
+    return '已打开并关闭'
+  })
+  await test('R7',async({p,u,loc,click,key})=>{
+    await loc('#flow p').first().scrollIntoViewIfNeeded()
+    await loc('#flow p').first().click({position:{x:15,y:5}})
+    await key('ArrowRight')
+    await loc('h1').evaluate(e=>e.scrollIntoView())
+    await click('改动列表')
+    await need(u,'定位甲块')
+    await click('定位甲块')
+    assert.ok(await u.locator('.flash').count())
+    assert.ok(await loc('#flow p').first().evaluate(e=>e.getBoundingClientRect().top<innerHeight))
+    await shot(p,'round2/jump')
+    return await session(p)
+  })
+  await test('R8',async({u,p,click})=>{
+    await need(u,'下一步')
+    await click('下一步')
+    await click('下一步')
+    await shot(p,'round2/tour')
+    await click('知道了')
+    await p.reload()
+    await wait(p)
+    assert.equal(await button(u,'下一步').count(),0)
+    return '三步，刷新不再出现'
+  })
+}

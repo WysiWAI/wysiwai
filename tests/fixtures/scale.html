@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><style>body{padding:600px 0}span{display:inline-block;width:105px;height:30px}</style>
+<body><script type="module">
+for(let i=0;i<3000;i++){
+  const el=document.createElement('span')
+  el.dataset.key=i
+  el.textContent='Line '+i
+  document.body.append(el)
+}
+if(location.search)import('../../packages/core/index.js').then(m=>m.mountWysiWAI())
+</script>

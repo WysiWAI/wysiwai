@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山径小志</title>
+<link rel="stylesheet" href="page.css">
+<main>
+<header><i id="star"></i><strong>山径小志　/　秋季刊</strong>
+<span id="badge"><img id="portrait" src="ridge.svg" width="26" height="26" alt="作者">木青</span></header>
+<h1 id="title">沿着日落，走到湖边</h1>
+<picture><source srcset="ridge.svg 1x, ridge.svg 2x"><img id="cover" src="ridge.svg" srcset="ridge.svg 2x" alt="山谷日落"></picture>
+<section>
+<article><strong>第 07 期　/　步行两小时</strong>
+<p id="story">沿林线向西，过木桥。等风停下来，水面就连起了两座山。</p>
+<button id="cta"><svg id="arrow" width="18" height="18" viewBox="0 0 18 18"><path stroke="currentColor" fill="none" d="M2 9h13m-6-6 6 6-6 6"/></svg>查看路线</button></article>
+<ul id="trails"><li data-key="stop1"><div class="tile" id="tile1"></div>01<span>湖边小径</span></li><li data-key="stop2"><div class="tile" id="tile2"></div>02<span>湖边小径</span></li></ul>
+</section>
+<footer><input id="email" placeholder="邮箱地址"><button>订阅下一期</button><aside id="stamp"></aside></footer>
+</main>
+<script type="module">
+if(location.search.includes('lab'))import('../packages/core/index.js').then(m=>m.mountWysiWAI())
+</script></html>

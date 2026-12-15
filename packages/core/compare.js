@@ -1,0 +1,96 @@
+import {div,make,btn,track} from './ui.js'
+import {snapshot,mirror,fill} from './snapshot.js'
+import {painter} from './apply.js'
+
+export function compare(ctx,pair){
+  const {doc,ui}=ctx
+  ctx.cursor.reset()
+  ctx.paint.restore()
+  let page
+  try{page=snapshot(doc)}finally{ctx.paint.render(ctx.draft.rows)}
+  const width=doc.defaultView.innerWidth
+  const dialog=make('dialog',{className:'compare',ariaLabel:'版本对比'})
+  const stage=div('compare-stage')
+  const frames=pair.map(v=>mirror(v.name))
+  const panes=frames.map(f=>div('compare-pane',f))
+  const names=div('compare-names',...pair.map(v=>make('strong',{},v.name)))
+  const divider=div('divider')
+  let split=.5,swipe=false,factor=1,s=1,x=0,y=0
+  function scroll(){
+    const bottom=Math.max(...frames.map(f=>f.contentDocument.documentElement.scrollHeight))
+    y=Math.min(Math.max(0,bottom-panes[0].clientHeight/s),Math.max(0,y))
+    x=Math.min(Math.max(0,width-panes[0].clientWidth/s),Math.max(0,x))
+    for(const f of frames){
+      f.style.left=-x*s+'px'
+      if(width*s<panes[0].clientWidth)f.style.left=(panes[0].clientWidth-width*s)/2+'px'
+      f.contentWindow.scrollTo({left:0,top:y,behavior:'instant'})
+    }
+  }
+  function layout(){
+    if(!dialog.open)return
+    stage.classList.toggle('swipe',swipe)
+    divider.hidden=!swipe
+    toggle.textContent=toggle.ariaLabel=toggle.title=swipe?'并排对比':'滑动对比'
+    s=Math.min(1,panes[0].clientWidth/width)*factor
+    readout.textContent=Math.round(s*100)+'%'
+    for(const f of frames)Object.assign(f.style,{width:width+'px',
+      height:Math.ceil(panes[0].clientHeight/s)+'px',transform:'scale('+s+')'})
+    scroll()
+  }
+  function zoom(k){
+    factor=Math.max(.25,Math.min(5,factor*k))
+    layout()
+  }
+  function close(){
+    ctx.comparing=false
+    observer.disconnect()
+    dialog.close()
+    dialog.remove()
+    ctx.selection.paint()
+  }
+  const readout=make('output')
+  const toggle=btn('滑动对比',()=>{swipe=!swipe;layout()})
+  const control=(name,label,k)=>{
+    const b=btn(name,()=>zoom(k))
+    b.textContent=label
+    return b
+  }
+  const tools=div('compare-tools',make('strong',{},'只读对比'),toggle,div('spacer'),
+    control('对比缩小','−',1/1.25),readout,control('对比放大','＋',1.25),btn('退出对比',close))
+  stage.append(...panes,divider)
+  stage.addEventListener('wheel',e=>{
+    e.preventDefault()
+    if(e.metaKey||e.ctrlKey)return zoom(Math.exp(-e.deltaY*.002))
+    if(e.shiftKey)x+=e.deltaY/s
+    else{x+=e.deltaX/s;y+=e.deltaY/s}
+    scroll()
+  },{passive:false})
+  stage.onpointerdown=e=>{
+    const left=x,top=y
+    track(e,ev=>{
+      x=left-(ev.clientX-e.clientX)/s
+      y=top-(ev.clientY-e.clientY)/s
+      scroll()
+    })
+  }
+  divider.onpointerdown=e=>{
+    e.stopPropagation()
+    const start=split
+    track(e,ev=>{
+      split=Math.max(.01,Math.min(.99,start+(ev.clientX-e.clientX)/stage.clientWidth))
+      stage.style.setProperty('--split',split*100+'%')
+    })
+  }
+  dialog.oncancel=e=>{e.preventDefault();close()}
+  dialog.append(tools,names,stage)
+  ui.app.append(dialog)
+  ctx.comparing=true
+  dialog.showModal()
+  const observer=new ResizeObserver(layout)
+  observer.observe(stage)
+  for(const [i,f] of frames.entries()){
+    const dest=fill(f,page)
+    painter(dest,ctx.config).render(pair[i].rows)
+  }
+  layout()
+}

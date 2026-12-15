@@ -1,0 +1,179 @@
+import {confirmAction} from './dialog.js'
+import {layerTools} from './layer-tools.js'
+import {rulers} from './rulers.js'
+import {commands} from './commands.js'
+import {versions} from './versions.js'
+import {pointer} from './cursor.js'
+import {Draft} from './draft.js'
+import {tree,ancestors} from './recognize/layers.js'
+import {painter} from './apply.js'
+import {selection} from './selection.js'
+import {properties} from './properties.js'
+import {navigatorPanel} from './navigator.js'
+import {model} from './variables.js'
+import {arrangement} from './arrange.js'
+import {ordering} from './order.js'
+import {grouping,project,key,members} from './groups.js'
+
+
+export function start(doc,ui,config,state){
+  const title=config.pages.find(p=>new URL(p.href||p.url,doc.URL).pathname===doc.location.pathname)?.name||doc.title||'页面'
+  let storage
+  try{storage=localStorage}catch{ui.tell('本机草稿不可用')}
+  const prefix=config.storagePrefix
+  config.migrate?.(storage,prefix+':'+JSON.stringify([state.page,state.viewport+'@'+state.variant]),ui.tell)
+  const draft=new Draft(storage,state.page,state.viewport+'@'+state.variant,ui.tell,prefix)
+  const paint=painter(doc,config)
+  let lastClear=null,timer,disposed=false
+  const startKey=prefix+':['+JSON.stringify(state.page)+','
+  const ctx={...state,storage,startKey,doc,ui,config,draft,title,paint,units:[],picked:[],token:null,
+    select,pick,resolve,enter,commit,history,scan,refresh,dispose,clear,
+    tryEdits(edits){
+      ctx.cursor.beforeRender()
+      paint.render(draft.merge(edits))
+      ctx.cursor.afterRender()
+      ctx.selection.paint()
+    }}
+  ctx.arrange=arrangement(ctx)
+  ctx.order=ordering(ctx)
+  ctx.rulers=rulers(ctx)
+  ctx.layers=layerTools(ctx)
+  ctx.commands=commands(ctx)
+  ctx.revisions=versions(ctx)
+  ctx.cursor=pointer(ctx)
+  ctx.selection=selection(ctx)
+  const stop=grouping(ctx)
+  const observer=new MutationObserver(records=>{
+    if(records.some(r=>r.type!=='childList'||[...r.addedNodes,...r.removedNodes].some(n=>n.localName!=='wysiwai-paper')))schedule()
+  })
+  function schedule(){
+    clearTimeout(timer)
+    timer=setTimeout(()=>{if(!disposed&&!ctx.preview&&!ctx.folded)scan()},100)
+  }
+  function watch(){
+    observer.takeRecords()
+    observer.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','aria-expanded'],characterData:true})
+  }
+  function scan(){
+    if(disposed)return
+    const keys=ctx.units.map(key)
+    observer.disconnect()
+    ctx.layers.clear()
+    ctx.cursor.clear()
+    paint.restore()
+    ctx.model?.dispose()
+    ctx.model=model(doc,config)
+    Object.assign(ctx,tree(doc,config),{baseRoots:null,clusters:null,inside:null,token:null})
+    ctx.nav=navigatorPanel(ctx)
+    ctx.props=properties(ctx)
+    refresh(keys)
+    watch()
+  }
+  function resolve(node,direct=false){
+    if(!node||direct||config.selectionMode==='leaf')return node
+    const path=ancestors(node)
+    const from=path.findIndex(n=>key(n)===ctx.inside)
+    const options=path.slice(from+1)
+    return options.find(n=>n.virtual&&!n.auto)||options.find(n=>n.virtual)||options.find(n=>n.children.length>1)||node
+  }
+  function enter(node){
+    const path=ancestors(node)
+    const current=ctx.units[0]
+    const i=path.indexOf(current)
+    if(i>=0&&path[i+1]){
+      ctx.inside=key(current)
+      select([path[i+1]])
+    }
+  }
+  function pick(node,add=false,fromTree=false){
+    if(!node)return select([])
+    if(!ctx.layers.allowed(node))return ui.tell('请先解锁或显示该图层')
+    const units=add?ctx.units.filter(n=>n!==node):[]
+    if(!add||!ctx.units.includes(node))units.push(node)
+    select(units,fromTree)
+  }
+  function choose(items){
+    const all=[...new Set(items.map(x=>ctx.nodes.get(x)||x).filter(Boolean).filter(ctx.layers.allowed))]
+    ctx.units=all.filter(n=>!all.some(other=>n!==other&&
+      (ancestors(n).includes(other)||members(other).some(el=>members(n).every(x=>el.contains(x))))))
+    ctx.picked=[...new Set(ctx.units.flatMap(members))]
+  }
+  function select(items,fromTree=false){
+    ctx.token=null
+    choose(items)
+    if(ctx.units.length)ui.showRight()
+    ctx.cursor.clear()
+    ctx.nav.reveal(fromTree)
+    ctx.selection.paint()
+    ctx.props.select()
+  }
+  ctx.selectToken=t=>{
+    ctx.token=t
+    choose([])
+    ui.showRight()
+    ctx.props.select()
+    ctx.nav.render()
+  }
+  function refresh(keys=ctx.units.map(key)){
+    observer.disconnect()
+    ctx.cursor.clear()
+    paint.render(draft.rows)
+    project(ctx)
+    ctx.layers.apply()
+    choose(keys.map(id=>ctx.byId.get(id)))
+    ctx.model.index(ctx.nodes)
+    ui.nav.dirty()
+    ctx.nav.render(true)
+    ctx.props.render()
+    ui.undo.disabled=!draft.canUndo&&!lastClear
+    ui.redo.disabled=!draft.canRedo
+    ui.change.textContent='改动 '+draft.rows.length
+    if(paint.missing.size)ui.tell('有 '+paint.missing.size+' 处目标已变化，请核对改动列表')
+    ctx.selection.paint()
+    watch()
+  }
+  function commit(edits,keys,action,extend=false){
+    if(edits.length)lastClear=null
+    draft.commit(edits.map(r=>action?{...r,action}:r),extend)
+    refresh(keys||ctx.units.map(key))
+  }
+  function history(which){
+    if(which==='undo'&&lastClear){
+      for(const [k,v] of lastClear)if(k!==draft.key&&!storage.getItem(k))storage.setItem(k,v)
+      lastClear=null
+    }
+    draft[which]()
+    refresh()
+  }
+  function clear(){
+    const keys=storage?Object.keys(storage).filter(k=>k.startsWith(startKey)&&k.endsWith(']')):[]
+    if(draft.blocked||draft.conflict)return ui.tell('请先导出并核对异常草稿')
+    if(!keys.length&&!draft.rows.length)return ui.tell('本页没有改动')
+    confirmAction(ui,'还原全部改动？','还原本页所有视口的改动。保存的版本会保留，可以撤销。','确认还原',()=>restoreAll(keys))
+  }
+  function restoreAll(keys){
+    lastClear=keys.map(k=>[k,storage.getItem(k)])
+    keys.filter(k=>k!==draft.key).forEach(k=>storage.removeItem(k))
+    draft.clear()
+    refresh([])
+  }
+  function dispose(){
+    disposed=true
+    clearTimeout(timer)
+    observer.disconnect()
+    stop()
+    ctx.rulers.dispose()
+    ctx.layers.dispose()
+    ctx.cursor.dispose()
+    ctx.selection.dispose()
+    ctx.model.dispose()
+    paint.restore()
+    doc.defaultView.removeEventListener('resize',schedule)
+    doc.fonts.removeEventListener('loadingdone',schedule)
+  }
+  scan()
+  doc.defaultView.addEventListener('resize',schedule)
+  doc.fonts.addEventListener('loadingdone',schedule)
+  ctx.legacy=config.importDraft?.(ctx,storage)
+  return ctx
+}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh"><meta charset="utf-8"><title>山海票局</title>
+<style>
+:root{font-size:20px;--fs-s:14px;--fs-big:16px;--space-m:12px;--same:16px;--alias:var(--fs-big)}
+@media(max-width:500px){:root{--fs-big:9px}}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f1e9;color:#253d47;font:15px sans-serif}
+main{margin:90px auto;width:1260px}
+header{border-bottom:2px solid #203f4a;display:flex;align-items:center;justify-content:space-between}
+h1{font:700 40px serif;letter-spacing:5px}
+h2{font:600 18px serif;letter-spacing:3px;margin:40px 0 14px}
+section,article{position:relative;height:185px}
+b{position:absolute;width:220px;height:120px;display:grid;place-items:center;background:#fafcf9;
+  color:#214954;border:1px solid #d0d6d0;border-top:6px solid #467b79;box-shadow:0 4px 14px #3331}
+#tickets b{font:600 24px serif;letter-spacing:3px;width:300px;height:148px;background:linear-gradient(90deg,#fffef9 80%,#e5eadd 80%);padding-right:60px}
+#tickets b:after{content:'旅 券';position:absolute;right:19px;writing-mode:vertical-rl;font:15px serif;letter-spacing:7px}
+#tickets b:nth-child(2){border-top-color:#bd754a}
+#tickets b:nth-child(3){border-top-color:#ad9645}
+#sample b{height:66px;width:160px}
+#sample{height:112px}
+#test{height:490px}
+#test b{width:70px;height:44px}
+#art{display:flex;gap:24px}
+#flow{background:#e7e1d2;padding:10px;width:200px}
+#flow p{width:120px;height:60px;margin:0 0 -30px;background:#fff;border:1px solid #999}
+#art>*{width:150px;height:100px}
+#paper{background:linear-gradient(#ab9460,#866940),linear-gradient(#fff,#aaa);display:grid;place-items:center}
+#paper::before,#paper::after{content:"";position:absolute;inset:0;pointer-events:none}
+#paper::before{border:2px solid #553}
+#paper{position:relative}
+#nine{border:8px solid transparent;border-image:linear-gradient(#a88,#699) 20 fill}
+img{filter:grayscale(.2)}
+#text span{display:inline-block;padding:18px}
+#text{--local:16px}
+#same{font-size:var(--same)}
+#local{font-size:var(--local)}
+#alias{font-size:var(--alias)}
+#short{font:400 var(--fs-big)/1.4 serif}
+#fall{font-size:var(--missing,var(--fs-big))}
+#cycle{--loop:var(--loop);font-size:var(--loop,15px)}
+@layer theme{#level{font-size:var(--fs-big)}}
+#block{--fs-big:13px;font-size:var(--fs-big)}
+button{font-size:27px;color:red}
+</style>
+<main>
+<header><h1>山海票局</h1><span>沿海慢车　／　冬季班次</span></header>
+<h2>本月车票</h2>
+<section id="tickets" aria-label="车票">
+<b style="left:0">北港　→　松林</b><b style="left:370px">松林　→　南山</b><b style="left:880px">南山　→　海湾</b>
+</section>
+<h2>候车室</h2>
+<section id="sample" aria-label="候车室">
+<b style="left:30px;top:10px">一号厅</b><b style="left:201px;top:11px">二号厅</b><b style="left:373px;top:13px">三号厅</b><b style="left:546px;top:10px">四号厅</b>
+</section>
+<article id="test" aria-label="座位">
+<b style="left:200px;top:160px">中间</b><b style="left:100px;top:160px">左侧</b>
+<b style="left:320px;top:160px">右侧</b><b style="left:200px;top:90px">上面</b>
+<b style="left:200px;top:240px">下面</b><b style="left:274px;top:219px">斜角</b>
+</article>
+<div id="art">
+<div id="paper">纸上文字</div><div id="nine">九宫格</div>
+<img alt="风景图" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='100'%3E%3Crect width='150' height='100' fill='%23564'/%3E%3C/svg%3E">
+<button><span>北站</span><br><small>早上六点</small></button>
+</div>
+<div id="text"><span id="same">同值</span><span id="local">局部</span><span id="alias">别名</span><span id="short">简写</span>
+<span id="fall">缺省</span><span id="cycle">循环</span><span id="level">分层</span><span id="block">遮蔽</span>
+<span style="font-size:17px!important">行内</span></div>
+<ul><li>早班</li><li>晚班</li></ul>
+<h2>叠放</h2>
+<div id="flow"><p>甲块</p><p>乙块</p></div>
+</main>
+<script type="module">
+document.querySelector('main').className='x'+Math.random().toString(36).slice(2)
+if(new URLSearchParams(location.search).has('lab'))import('../../packages/core/index.js').then(m=>m.mountWysiWAI())
+</script></html>
