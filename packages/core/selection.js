@@ -59,10 +59,13 @@ export function selection(ctx){
     for(const r of rects)outline('selected',r)
     const box=union(rects)
     if(rects.length>1)outline('outline',box)
+    const side=rects.length>1?Infinity:Math.min(box.width,box.height)*s
+    const gap=side<48?6:0
     for(const dir of directions){
+      if(side<16||gap&&dir.length===1)continue
       const lx=dir.includes('w')?box.left:dir.includes('e')?box.right:box.left+box.width/2
       const ty=dir.includes('n')?box.top:dir.includes('s')?box.bottom:box.top+box.height/2
-      const handle=put('handle',x(lx),y(ty))
+      const handle=put('handle',x(lx)+(dir.includes('w')?-gap:gap),y(ty)+(dir.includes('n')?-gap:gap))
       handle.dataset.handle=dir
       handle.title=trText('selectionDragToResize')
       handle.style.cursor=dir+'-resize'

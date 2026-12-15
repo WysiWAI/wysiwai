@@ -1,3 +1,4 @@
+import {swatches,light} from '../palette.js'
 import {make,div,btn,options} from '../ui.js'
 import {elementRow} from '../apply.js'
 import {selector} from '../recognize/layers.js'
@@ -52,7 +53,7 @@ export function effects(ctx,node,section){
     else if(clipped(el,next))ctx.ui.tell(t('clipped'))
   }
   for(const [key,items] of Object.entries(presets)){
-    const b=btn(t(key),()=>apply(items,key))
+    const b=btn(t(key),()=>apply(items.map(f=>f.type==='glow'?{...f,color:light(ctx,el)}:f),key))
     b.dataset.preset=key
     toolbar.append(b)
   }
@@ -91,7 +92,7 @@ export function effects(ctx,node,section){
       const color=make('input',{type:'color',value:f.color,ariaLabel:t('colorFx')})
       color.oninput=()=>update({color:color.value},true)
       color.onchange=()=>update({color:color.value})
-      body.append(make('label',{},t('colorFx'),color))
+      body.append(make('label',{},t('colorFx'),color),swatches(ctx,color=>update({color})))
       field('alphaFx','alpha',0,100)
       if(f.type==='glow'||f.type==='innerGlow')field('sizeFx','soft',0)
       else{
@@ -103,7 +104,7 @@ export function effects(ctx,node,section){
     }
   })
   const type=options(t('typeFx'),choices.map(value=>({value,name:t(value)})),choices[0],()=>{})
-  const add=btn(t('addFx'),()=>apply([...list,fresh(type.value)]))
+  const add=btn(t('addFx'),()=>apply([...list,{...fresh(type.value),...(/glow/i.test(type.value)?{color:light(ctx,el)}:{})}]))
   add.textContent='＋'
   panel.append(div('actions',type,add))
 }

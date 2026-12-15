@@ -4,14 +4,14 @@ import {material,split as paper} from '../materials.js'
 export const types=['shadow','innerShadow','glow','innerGlow','blur','backdrop']
 export function fresh(type){
   const light=type==='glow'||type==='innerGlow'
-  return {type,on:true,x:0,y:light?0:3,soft:light?12:8,spread:0,color:light?'#468aff':'#152142',alpha:light?60:24}
+  return {type,on:true,x:0,y:light?0:3,soft:light?12:8,spread:0,color:light?'#888888':'#152142',alpha:light?60:24}
 }
 export const presets={
   none:[],
   lift:[{...fresh('shadow'),y:2,soft:6,alpha:15}],
   raised:[{...fresh('shadow'),y:7,soft:18,alpha:30}],
-  soft:[{...fresh('glow'),soft:16,alpha:42}],
-  rim:[{...fresh('glow'),soft:2,alpha:95}]
+  soft:[{...fresh('glow'),soft:16,spread:4,alpha:82}],
+  rim:[{...fresh('glow'),soft:3,spread:2,alpha:100}]
 }
 export function surface(el,config){
   const asset=material(el,config)

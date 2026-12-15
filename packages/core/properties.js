@@ -1,4 +1,5 @@
-import {trText} from './locales/index.js'
+import {swatches} from './palette.js'
+import {trText,labelId} from './locales/index.js'
 import {make,btn,div,group,options,track,icon} from './ui.js'
 import {layoutRows,geometry,css,elementRow,round} from './apply.js'
 import {effects} from './effects/panel.js'
@@ -90,7 +91,7 @@ function fonts(config,label,value,change){
 export function properties(ctx){
   const {ui,model,draft}=ctx
   const scopes=new Map()
-  const closed=new Set()
+  const folds=ctx.folds??=new Map()
   const scroller=div('scroll')
   const pane=document.createDocumentFragment()
   let scrollOffset=0
@@ -107,8 +108,10 @@ export function properties(ctx){
     render(true)
   }
   function section(name){
-    const el=group(name,!closed.has(name))
-    el.ontoggle=()=>el.open?closed.delete(name):closed.add(name)
+    const id=labelId(name)||name
+    const common=['groupsText','propertiesPositionAndSize','effects','configArtwork'].includes(id)||ctx.picked.length>1||ctx.units[0]?.virtual
+    const el=group(name,folds.get(id)??common)
+    el.ontoggle=()=>{if(el.isConnected)folds.set(id,el.open)}
     pane.append(el)
     return el
   }
@@ -118,6 +121,7 @@ export function properties(ctx){
     trail.append(btn(ctx.title,()=>ctx.select([])))
     for(const n of ancestors(node))trail.append('›',btn(n.name,()=>ctx.pick(n)))
     pane.append(trail)
+    return trail
   }
   function field(parent,node,key,label,value,t,kind='size'){
     const source=div('source')
@@ -210,7 +214,10 @@ export function properties(ctx){
       scrub(control.firstChild,box,v=>{slider.value=v;ctx.tryEdits([edit(v)])},commit)
       control.append(div('value',slider,box))
     }else if(kind==='font')control.append(fonts(ctx.config,label,value,commit))
-    else if(kind==='color')control.append(colorControls(label,value,commit))
+    else if(kind==='color'){
+      control.append(colorControls(label,value,commit))
+      wrapper.append(swatches(ctx,commit))
+    }
     else if(kind==='text'){
       const input=make('input',{value,ariaLabel:label,onchange:()=>commit(input.value)})
       input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
@@ -241,12 +248,26 @@ export function properties(ctx){
   function inspect(node){
     const {el,asset}=node
     const cs=css(el)
-    breadcrumb(node)
+    const note=notes(ctx,node,breadcrumb(node))
     const images=ctx.images.panel(node)
     if(images)pane.append(images)
-    position(ctx,section(trText('propertiesPositionAndSize')))
-    pane.append(notes(ctx,node))
     const add=(section,key,label,kind)=>field(section,node,key,label,cs.getPropertyValue(key),model.get(el,key),kind)
+    if(el.textContent.trim() || el.matches('input,textarea,img,picture')){
+      const text=section(trText('groupsText'))
+      ctx.text.panel(text,node)
+      if(!el.matches('img,picture')){
+      add(text,'font-family',trText('commandsFont'),'font')
+      add(text,'font-size',trText('arrangeFontSize'))
+      add(text,'font-weight',trText('commandsWeight'),'weight')
+      add(text,'line-height',trText('commandsLineHeight'))
+      add(text,'letter-spacing',trText('commandsTracking'))
+      add(text,'color',trText('commandsColor'),'color')
+      }
+    }
+    position(ctx,section(trText('propertiesPositionAndSize')))
+
+    effects(ctx,node,section)
+    pane.append(note)
     if(asset?.reason)section(trText('configArtwork')).append(make('small',{},asset.reason))
     else if(asset){
       const group=section(trText('configArtwork'))
@@ -264,23 +285,10 @@ export function properties(ctx){
       reset.title=trText('propertiesResetAllFourFilters')
       group.append(reset)
     }
-    if(el.textContent.trim() || el.matches('input,textarea,img,picture')){
-      const text=section(trText('groupsText'))
-      ctx.text.panel(text,node)
-      if(!el.matches('img,picture')){
-      add(text,'font-family',trText('commandsFont'),'font')
-      add(text,'font-size',trText('arrangeFontSize'))
-      add(text,'font-weight',trText('commandsWeight'),'weight')
-      add(text,'line-height',trText('commandsLineHeight'))
-      add(text,'letter-spacing',trText('commandsTracking'))
-      add(text,'color',trText('commandsColor'),'color')
-      }
-    }
     if(padding.some(k=>parseFloat(cs.getPropertyValue(k)))){
       const pad=section(trText('propertiesPadding'))
       padding.forEach((k,i)=>add(pad,k,[trText('propertiesTop'),trText('propertiesRight'),trText('propertiesBottom'),trText('arrangeLeft')][i]))
     }
-    effects(ctx,node,section)
     const radius=parseFloat(cs.borderRadius)
     const fill=cs.backgroundColor!=='rgba(0, 0, 0, 0)'
     if(radius || fill){
@@ -296,7 +304,7 @@ export function properties(ctx){
     const kind=t.group.kind
     box.append(make('small',{},t.name+' · '+t.uses.size+trText('navigatorUses')))
     if(t.group.id==='fontFamily')box.append(fonts(ctx.config,trText('commandsFont'),value,change))
-    else if(kind==='color')box.append(colorControls(trText('commandsColor'),value,change))
+    else if(kind==='color')box.append(colorControls(trText('commandsColor'),value,change),swatches(ctx,change))
     else if(/^-?[\d.]+rem$/.test(value))box.append(numeric(trText('propertiesPixels'),parseFloat(px(value,model.rootPx)),v=>change(Number((v/model.rootPx).toFixed(6))+'rem')),' px')
     else{
       const input=make('input',{value,ariaLabel:t.label,onchange:()=>change(input.value)})

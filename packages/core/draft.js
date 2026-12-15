@@ -19,9 +19,11 @@ export class Draft {
     this.key=prefix+':'+JSON.stringify([page,viewport])
     this.warn=warn
     this.rows=[]
+    this.revision=0
     this.past=[]
     this.future=[]
     try {
+      this.revision=Number(storage.getItem(this.key+':revision'))||0
       this.snapshot=storage.getItem(this.key)??null
       const saved=JSON.parse(this.snapshot || '[]')
       if (!Array.isArray(saved) || saved.some(r=>!r?.selector || !r.property || typeof r.to!=='string' ||
@@ -75,6 +77,7 @@ export class Draft {
 
   save(rows){
     this.rows=rows
+    this.revision++
     if(this.blocked)return this.warn(trText('draftDamagedDraftExportChanges'))
     try {
       const next=rows.length?JSON.stringify(rows.map(encodeRow)):null
@@ -87,6 +90,7 @@ export class Draft {
       if(next) this.storage.setItem(this.key,next)
       else this.storage.removeItem(this.key)
       this.snapshot=next
+      this.storage.setItem(this.key+':revision',String(this.revision))
     } catch {
       this.warn(trText('draftDraftCouldNotBe'))
     }

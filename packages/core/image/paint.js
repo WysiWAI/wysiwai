@@ -32,7 +32,7 @@ function attr(el,key,value,undo){
 }
 let counter=0
 export function paintImage(node,props,set,undo,config){
-  const info=target(node)
+  const info=target(node)||{el:node,kind:'box'}
   if(!info)return
   const {el,kind,src,content}=info
   const doc=el.ownerDocument

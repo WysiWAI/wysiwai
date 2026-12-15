@@ -109,3 +109,9 @@ main[data-panning=grabbing] * {cursor:grabbing!important}
 .fx-number span {cursor:ew-resize;flex:none}
 .fx-body input {max-width:64px}
 .app[lang=en] .fx-body {grid-template-columns:1fr}
+.notes textarea {height:34px;resize:none}
+.notes textarea:focus {height:78px}
+.crumbs .remove-node {margin-inline-start:auto;flex:none;font-size:18px;width:26px;height:26px}
+.add-image {display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 16px;font-size:12px}
+.swatches {display:flex;flex-wrap:wrap;gap:3px;grid-column:1/-1}
+.swatches button {width:18px;min-width:18px;height:18px;padding:0;border:1px solid var(--line);border-radius:50%}

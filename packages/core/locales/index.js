@@ -11,8 +11,10 @@ export function setLanguage(next){
   locale=next
   try{localStorage.setItem('wysiwai.language',locale)}catch{}
 }
+const labelsByText=new Map()
+for(const k of Object.keys(zh))for(const text of [zh[k],en[k]])if(!labelsByText.has(text))labelsByText.set(text,k)
 export function labelId(value){
-  return Object.keys(zh).find(key=>zh[key]===value||en[key]===value)
+  return labelsByText.get(value)
 }
 export function translateShell(ui,next){
   const current=packs[locale]

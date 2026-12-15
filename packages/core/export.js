@@ -1,6 +1,6 @@
 import {trText} from './locales/index.js'
 import {describe} from './effects/model.js'
-import {upgrade} from '../protocol/index.js'
+import {upgrade} from './protocol.js'
 export const px=(v,root)=>/^-?[\d.]+rem$/.test(v) ? Number((parseFloat(v)*root).toFixed(3))+'px' : v
 
 export function report(page,viewport,rows,root){
@@ -27,7 +27,7 @@ export function report(page,viewport,rows,root){
   }
   if(groups.length)lines.push(trText('exportEditorGroups'),...groups.map(g=>'- '+(g.name||trText('exportSplitAutomaticGroup'))+' · '+(g.members?.length||0)+trText('arrangeItems')))
   if(operations.length)lines.push(trText('exportOperations'),...operations.map(op=>'- '+op))
-  return {markdown:lines.join('\n'),json:JSON.stringify(upgrade({schemaVersion:3,page,viewport,variables,elements,annotation,groups,operations,revision:rows.length}),null,2)}
+  return {markdown:lines.join('\n'),json:JSON.stringify(upgrade({schemaVersion:3,page,viewport,variables,elements,annotation,groups,operations,revision:0}),null,2)}
 }
 
 export function download(name,text,type){

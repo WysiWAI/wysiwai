@@ -39,7 +39,7 @@ async function openLab(user){
     export:async()=>{
       if(!ctx)return
       let data
-      try{data=await buildDelivery(ctx)}catch(e){return ui.tell(e.message)}
+      try{data=await buildDelivery(ctx)}catch(e){return ui.tell(trText('missingImage'))}
       const dialog=make('dialog')
       const body=make('textarea',{readOnly:true,value:data.markdown,ariaLabel:trText('indexPreviewChanges')})
       const choose=ctx.revisions.select(trText('indexExportVersion'),'current')
@@ -52,7 +52,7 @@ async function openLab(user){
         let next
         try{next=await buildDelivery(ctx,v.id==='current'?null:v)}
         catch(error){
-          if(n===generation)body.value=error.message
+          if(n===generation)body.value=trText('missingImage')
           return
         }
         if(n!==generation)return
@@ -148,7 +148,7 @@ async function openLab(user){
           if(!config.page)state.page=doc.location.pathname
           mount(doc)
           resolve()
-        }catch(e){ui.tell(trText('indexAnalysisFailed')+e.message);reject(e);console.error(e)}
+        }catch(e){ui.tell(trText('indexLeftTheEditablePage'));reject(e);console.error(e)}
       }
       const url=new URL(location.href)
       url.searchParams.delete('lab')

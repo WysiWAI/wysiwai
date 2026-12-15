@@ -88,6 +88,7 @@ export async function buildDelivery(ctx,version){
     json.versionName=version.name
     data.markdown=trText('deliveryVersion')+version.name+'\n\n'+data.markdown
   }
+  json.revision=ctx.draft.revision
   json.variant=ctx.variant
   json.targets=targets
   json.width=ctx.doc.defaultView.innerWidth

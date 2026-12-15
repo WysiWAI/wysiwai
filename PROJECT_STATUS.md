@@ -8,3 +8,5 @@ Assets use IndexedDB. Image replacement, responsive references, simulated storag
 Notes stay attached to hidden objects. Pending removal supports undo and conservative static deletion. Flat layer lists are windowed after 300 entries. A 3000-element trial measured 43.33 ms p95 after the change under variable system load.
 
 2026-12-15 · Effects (batch-3.6). Layer controls, text shadows, image filters, masked outlines, preset switching, shared edits and static undo were checked in Chromium and Node. Multi-layer edits preserve the other shadow in the fixture. The masked icon check samples pixels outside the shape. Complex masks and non-default views still need manual verification. Earlier checkpoints in order are 12ad098, 09652d6, e150f3a, 64b0abd, d12af9e and ac966c2. See .evidence/summary.json for the latest full run.
+
+2026-12-15 · batch-3.7. Checks Fix1 and Fix3–10 cover live captions, compact handles, placing an image, feedback, inspector, local lighting, independent revisions, combined writes and CLI translation. The paired 3000-item benchmark uses DOM readiness with layout. The first-click timings remain diagnostic. Previous checkpoint 2bd6f7d.

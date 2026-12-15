@@ -360,8 +360,8 @@ export default {
   "collect": "Remove images no longer needed by drafts or versions?",
   "crop": "Adjust framing · Pinfit",
   "swap": "Replace image",
-  "compressed": "Web copy saved alongside the clean original",
-  "savedImage": "Image saved",
+  "compressed": "Image replaced. Reduced from {a} to {b}.",
+  "savedImage": "Image replaced",
   "thumbnail": "Image preview",
   "file": "Choose image",
   "url": "Image URL",
@@ -413,5 +413,8 @@ export default {
   "unsupportedFx": "Unrecognized effects preserved",
   "strongFx": "Strong glow may soften details",
   "clipped": "Clipped by parent",
-  "localBlur": "Use local scope for blur"
+  "localBlur": "Use local scope for blur",
+  "addImage": "Add an image",
+  "hideText": "Hide text",
+  "palette": "Colors on this page"
 }

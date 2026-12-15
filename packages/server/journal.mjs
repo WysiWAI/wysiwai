@@ -1,9 +1,10 @@
+import {msg} from './locales/index.mjs'
 import * as fs from 'node:fs'
 import {join,dirname} from 'node:path'
 import {createHash,randomUUID} from 'node:crypto'
 
 const digest=data=>data==null?null:createHash('sha256').update(data).digest('hex')
-const expect=ok=>{if(!ok)throw Error('Path or hash mismatch · 哈希不符')}
+const expect=ok=>{if(!ok)throw Error(msg('hash'))}
 function safe(root,file){
   expect(/^[\p{L}\p{N}_ .-]+(?:\/[\p{L}\p{N}_ .-]+)*$/u.test(file)&&
     !file.split('/').some(p=>p.startsWith('.')))
@@ -108,6 +109,6 @@ export function transact(root,files,step,id='tx-'+randomUUID()){
     return id
   }catch(e){
     const count=restore(root,dir)
-    throw Error(e.message+' · 已回滚 '+count)
+    throw Error(e.message+msg('rollback')+count)
   }
 }

@@ -15,28 +15,28 @@ export function images(ctx){
   const ctxKey=node=>selector(node.el)
   const cropFor=node=>({x:50,y:50,zoom:1,fit:'cover',...JSON.parse(row(node,'crop')?.to||'{}')})
   const cropRow=(node,crop)=>elementRow(node,'crop',t('crop'),'',crop?JSON.stringify(crop):null)
-  async function swap(nodes,file,compress=true){
+  async function swap(nodes,file,compress=true,hideText=true){
     try{
       const data=await save(file,compress)
       if(disposed)return
       const edits=[]
       for(const node of nodes){
-        const art=target(node.el)
-        if(!art)continue
+        const art=row(node,'image')?.kind==='box'?{el:node.el,kind:'box',src:''}:target(node.el)||{el:node.el,kind:'box',src:''}
         const source=art.el.getAttribute('src')||art.src
         const from=/^(data|blob):/.test(source)?art.kind:source
-        edits.push({...elementRow(node,'image',t('swap'),from,data.id),kind:art.kind,tag:art.el.localName,imageId:art.el.id})
+        edits.push({...elementRow(node,'image',t('swap'),from,data.id),kind:art.kind,hideText:art.kind==='box'&&hideText,tag:art.el.localName,imageId:art.el.id})
       }
       ctx.commit(edits)
-      const sizes=data.original+' B → '+data.web+' B'
-      ui.tell((data.original!==data.web?t('compressed'):t('savedImage'))+' '+sizes)
-    }catch(error){ui.tell(error.message||t('badImage'))}
+      const size=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'
+      ui.tell(data.web<data.original?t('compressed').replace('{a}',size(data.original)).replace('{b}',size(data.web)):t('savedImage'))
+    }catch(error){ui.tell(error.message===t('storageFull')?t('storageFull'):t('badImage'))}
   }
   function panel(node){
-    if(!node.asset&&!node.el.matches('picture,svg,img')&&node.type!=='image')return
-    const art=target(node.el)
-    if(!art)return
     const current=row(node,'image')
+    const art=target(node.el)||{el:node.el,kind:'box',src:''}
+    if(art.kind==='box'&&node.el.matches('input,textarea,iframe,select,video,canvas'))return
+    const hide=make('input',{type:'checkbox',checked:current?.hideText??true})
+    hide.onchange=()=>{if(current)ctx.commit([{...current,hideText:hide.checked}])}
     const items=[node]
     if(art.src&&!current){
       for(const n of ctx.nodes.values()){
@@ -53,12 +53,12 @@ export function images(ctx){
       thumb.src=path
     }).catch(()=>ui.tell(t('missingImage')))
     else if(art.src)thumb.src=art.src
-    else thumb.src='data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString(art.el))
+    else if(art.kind==='svg')thumb.src='data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString(art.el))
     const file=make('input',{type:'file',accept:'image/*,.heic,.heif',hidden:true,ariaLabel:t('file')})
     const input=make('input',{type:'url',placeholder:t('url'),ariaLabel:t('url')})
     const compress=make('input',{type:'checkbox',checked:true})
     let all=false
-    const replace=f=>swap(all?items:[node],f,compress.checked)
+    const replace=f=>swap(all?items:[node],f,compress.checked,hide.checked)
     file.onchange=()=>{if(file.files.length)replace(file.files[0])}
     const fetchImage=async()=>{
       try{
@@ -77,6 +77,12 @@ export function images(ctx){
       div('actions',input,btn(t('use'),fetchImage)),make('label',{},compress,t('compress')))
     panel.ondragover=e=>e.preventDefault()
     panel.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files[0])replace(e.dataTransfer.files[0])}
+    if(art.kind==='box'&&!current){
+      panel.className='add-image'
+      panel.replaceChildren(btn(t('addImage'),()=>file.click()),file)
+    }
+    if((current?.kind==='box'||art.kind==='box')&&node.el.textContent.trim())panel.append(make('label',{},hide,t('hideText')))
+    if(!current&&art.kind==='box')return panel
     if(items.length>1)panel.append(options(t('imageScope'),[{value:'one',name:t('uses').replace('{n}',items.length)+' · '+t('only')},
       {value:'all',name:t('together').replace('{n}',items.length)}],'one',v=>all=v==='all'))
     if(art.kind==='borderImageSource')panel.append(make('small',{},t('slice')))

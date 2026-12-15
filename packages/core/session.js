@@ -75,7 +75,10 @@ export function start(doc,ui,config,state){
     ctx.model?.dispose()
     ctx.model=model(doc,config)
     Object.assign(ctx,tree(doc,config),{baseRoots:null,clusters:null,inside:null,token:null})
-    for(const el of ctx.nodes.keys())remember(el)
+    for(const [el,n] of ctx.nodes){
+      remember(el)
+      n.initial={name:n.name,search:n.search}
+    }
     for(const row of draft.rows){
       const data=decodeRow(encodeRow(row))
       row.label=data.label
@@ -120,9 +123,9 @@ export function start(doc,ui,config,state){
     choose(items)
     if(ctx.units.length)ui.showRight()
     ctx.cursor.clear()
-    ctx.nav.reveal(fromTree)
     ctx.selection.paint()
     ctx.props.select()
+    ctx.nav.reveal(fromTree)
   }
   ctx.selectToken=t=>{
     ctx.token=t
@@ -135,6 +138,23 @@ export function start(doc,ui,config,state){
     observer.disconnect()
     ctx.cursor.clear()
     paint.render(draft.rows.filter(r=>!ctx.text.controlled(r)))
+    ctx.palette=null
+    for(const n of ctx.renamed||[])Object.assign(n,n.initial)
+    ctx.renamed=new Set()
+    for(const row of draft.rows){
+      if(row.kind!=='content'||paint.missing.has(row.selector))continue
+      const n=ctx.nodes.get(target(row))
+      if(!n||n.configured)continue
+      const value=(row.property.startsWith('text.')?n.el.textContent:row.to).trim().replace(/\s+/g,' ')
+      const prefix=n.initial.name.includes(' · ')?n.initial.name.split(' · ')[0]+' · ':''
+      n.name=prefix+(value.length>16?value.slice(0,16)+'…':value)||trText('groupsText')
+      n.search=value
+      ctx.renamed.add(n)
+    }
+    for(const row of draft.rows){
+      const n=ctx.nodes.get(target(row))
+      if(n)row.name=n.name
+    }
     ctx.imageIndex=null
     ctx.contentIndex=null
     project(ctx)

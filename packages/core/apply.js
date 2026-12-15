@@ -71,6 +71,7 @@ export function painter(doc,config){
         groups.set(r.selector,{})
       }
       groups.get(r.selector)[r.property]=r.to
+      if(r.property==='image'&&r.hideText)groups.get(r.selector).color='transparent'
     }
     for(const [path,props] of groups){
       const el=doc.querySelector(path)

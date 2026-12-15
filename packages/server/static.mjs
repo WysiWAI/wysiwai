@@ -1,3 +1,4 @@
+import {prepare} from './apply.mjs'
 import {readFileSync,realpathSync,existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {createHash} from 'node:crypto'
@@ -113,8 +114,15 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
   if(!before.equals(Buffer.from(html))||!digest||hash(before)!==digest)throw Error('HTML changed')
   const page=mode==='folder'?parse(html):null
   const manual=[],edits=[],files=[]
+  const css=doc.elements.filter(r=>r.source&&!r.review)
+  if(page&&(css.length||doc.variables?.length)){
+    const prepared=prepare(root,{...doc,elements:css,variables:doc.variables||[]})
+    files.push(...prepared.files)
+    manual.push(...prepared.manual)
+  }
   const installed=new Map()
   for(const row of doc.elements){
+    if(page&&css.includes(row))continue
     if(row.property==='image'){
       let path=installed.get(row.to)
       if(!path){
@@ -125,7 +133,14 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
       const id=row.imageId||/^#([\w-]+)$/.exec(row.selector)?.[1]
       const node=id&&page&&unique(page.nodes.filter(n=>attribute(n,'id')?.value===id))
       const attr=node&&attribute(node,'src')
-      if(path&&node?.tag==='img'&&attr?.value===row.from&&!row.review&&!doc.otherViews?.length&&!doc.versionName){
+      if(path&&row.kind==='box'&&node&&node.tag===row.tag&&!row.review&&!doc.otherViews?.length&&!doc.versionName){
+        const css=`background-image:url('${reference}');background-position:center;background-repeat:no-repeat;background-size:cover`+(row.hideText?';color:transparent':'')
+        const old=attribute(node,'style')
+        const at=node.start+node.raw.replace(/\/?>$/,'').length
+        if(old&&!/!important|[{}]/i.test(old.value))edits.push({...old,value:escape(old.value+';'+css)})
+        else if(!/\sstyle\b/i.test(node.raw))edits.push({start:at,end:at,value:' style="'+css+'"'})
+        else manual.push(row)
+      }else if(path&&node?.tag==='img'&&attr?.value===row.from&&!row.review&&!doc.otherViews?.length&&!doc.versionName){
         edits.push({...attr,value:reference})
         const sources=node.parent?.tag==='picture'?page.nodes.filter(n=>n.parent===node.parent&&n.tag==='source'):[]
         for(const element of [node,...sources]){
@@ -148,7 +163,7 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
     limit=start
   }
   if(after!==html)files.push({file,before,after})
-  return {manual,preview:after,id:!dry&&files.length?transact(root,files):null}
+  return {manual,preview:after,files:files.map(f=>f.file),id:!dry&&files.length?transact(root,files):null}
 }
 
 export function stageAssets(root,doc){

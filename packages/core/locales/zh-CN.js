@@ -360,8 +360,8 @@ export default {
   "collect": "清理草稿和版本都不再使用的图片？",
   "crop": "框里调图 · 别针试身",
   "swap": "换图片",
-  "compressed": "已压缩，去除拍摄信息的原图已保留",
-  "savedImage": "图片已保存",
+  "compressed": "换好了，从 {a} 压到 {b}",
+  "savedImage": "换好了",
   "thumbnail": "图片预览",
   "file": "选择图片",
   "url": "图片网址",
@@ -413,5 +413,8 @@ export default {
   "unsupportedFx": "暂时无法拆解这组效果，已保留原值",
   "strongFx": "发光较重，细节可能变糊",
   "clipped": "被外层裁住了",
-  "localBlur": "模糊请只改这处"
+  "localBlur": "模糊请只改这处",
+  "addImage": "放一张图",
+  "hideText": "藏起文字",
+  "palette": "这个页面用过的颜色"
 }
