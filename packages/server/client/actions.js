@@ -1,1 +1,1 @@
-export const pageAction=action=>['cache','ready','reply'].includes(action)
+export const pageAction=action=>['cache','ready','reply','review'].includes(action)

@@ -157,7 +157,7 @@ main output { position: absolute; bottom: 0; right: 16px; font-size: 11px; color
 .overlay > * { position: absolute; }
 .outline, .selected, .band, .flash { outline: 1px solid var(--blue); }
 .selected { outline-width: 1.5px; }
-.flash, .band { background: var(--tint); }
+.band { background: var(--tint); }
 .handle { width: 9px; height: 9px; border: 1px solid var(--blue); background: var(--paper); margin: -4px; pointer-events: auto; }
 .handle::before { content: ""; position: absolute; inset: -5px; }
 .tag, .distance { padding: 1px 6px; border-radius: 3px; background: var(--blue); color: var(--paper); font-size: 11px; white-space: nowrap; }
@@ -221,23 +221,49 @@ summary {height:32px}
 .prompt .primary {background:var(--blue);color:var(--paper)}
 .change [role=button] {cursor:pointer}
 .change [role=button]:hover {color:var(--blue)}
-.left nav {display:grid;grid-template-columns:auto auto auto;gap:3px 8px;height:78px;align-content:center}
-.left nav button:last-child {grid-column:1/-1;justify-self:start}
+.left:not([hidden]) {display:flex;flex-direction:column}
+.left .pane {flex:1;min-height:0;height:auto}
+.intro {flex:none}
+.left nav {justify-content:space-between;gap:4px;padding:0 10px}
+.left nav button {font-size:12px;font-weight:500}
+.split {display:flex;gap:1px}
+.split .primary {border-radius:6px 0 0 6px}
+.split [data-more] {width:28px;background:var(--blue);color:var(--paper);border-radius:0 6px 6px 0}
+.split [data-more]:hover {background:var(--blue);filter:brightness(.9)}
+.export-menu {position:fixed;right:48px;top:42px;z-index:12;padding:4px;background:var(--paper);border-radius:6px;box-shadow:0 4px 18px #0002;border:1px solid var(--line)}
+.row .source {order:2;gap:2px;margin:0;flex:none}
+.row .source button {font-size:11px;color:var(--muted)}
+.row .source select {width:19px;padding:0;cursor:pointer}
+.row .source select:has([value=all]:checked) {background:var(--tint);outline:1px solid var(--blue)}
+.field .row>*:not(.source,span) {min-width:0}
 .swatches {padding:0 12px 24px;overflow-wrap:anywhere;font-size:12px}
 .swatches section,.diff {border-top:1px solid var(--line);padding:10px 0}
 .swatches pre {white-space:pre-wrap;max-height:180px;overflow:auto;user-select:text}
 .swatches button {height:auto;min-height:32px;white-space:normal;text-align:left;display:block;overflow-wrap:anywhere;padding:4px}
-.swatch-actions,.swatch {display:flex;align-items:center;gap:6px}
-.swatch-actions {position:sticky;top:0;background:var(--paper);z-index:1}
-.swatches input[type=file] {width:100%;margin-block:6px}
+.swatch-actions,.swatch,.wall-title,.sample-label {display:flex;align-items:center;gap:4px}
+.wall-title,.sample-label {justify-content:space-between}
+.wall-title {position:sticky;top:0;background:var(--paper);z-index:1;min-height:40px}
+.wall-title button,.swatch-tools button,.swatches [data-merge] {color:var(--blue)}
+.swatch-tools {padding-bottom:8px}
 .swatches input[type=checkbox] {width:14px;height:14px;flex:none;vertical-align:middle}
-.swatch button {flex:1}
+.swatch {position:relative;margin-top:4px;min-width:0}
+.swatch button {flex:1;min-width:0}
 .swatch small {font-size:11px;color:var(--muted)}
-.swatch i[style] {display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;outline:1px solid var(--line)}
-.swatches [data-merge] {color:var(--blue)}
+.swatch i {display:block;font-style:normal;margin:4px 0;overflow:hidden;white-space:nowrap;font-size:16px}
+[data-kind=Color] {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start}
+[data-kind=Color]>:not(.swatch) {grid-column:1/-1}
+[data-kind=Color] button[data-sample] {padding:0;font-size:11px;letter-spacing:-.35px;font-variant-numeric:tabular-nums}
+[data-kind=Color] i {height:52px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line)}
+[data-kind=Color] input {position:absolute;top:6px;left:3px}
+[data-kind=Space] i {border-inline:3px solid var(--blue);height:16px;box-sizing:content-box;background:var(--tint)}
+[data-kind=Radius] i,[data-kind=Shadow] i {width:44px;height:32px;margin:10px;background:var(--wash);border:1px solid var(--line)}
+
 .proposals {max-height:44%;overflow:auto;padding:10px 14px;background:var(--tint);font-size:12px;overflow-wrap:anywhere;flex:none}
 .proposal {padding-top:6px;border-top:1px solid var(--line)}
 .proposal-mark {position:absolute;outline:2px dashed var(--blue);outline-offset:4px;box-shadow:0 0 0 6px #ffffff80}
 .proposal-tag {position:absolute;right:0;top:0;white-space:nowrap;background:var(--blue);color:var(--paper);border-radius:3px;padding:2px 5px;font-size:11px}
 .right:has(.proposals:not([hidden])) {display:flex;flex-direction:column}
 .right:has(.proposals:not([hidden])) .pane {flex:1;min-height:0}
+.app[lang=en] .field .row:has(input[type=color])>span {width:56px}
+.row .value input[type=color]+input {padding-inline:4px}
+.save-version {color:var(--blue);background:var(--tint)}

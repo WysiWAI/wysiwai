@@ -109,7 +109,7 @@ export function properties(ctx){
   }
   function section(name){
     const id=labelId(name)||name
-    const common=['groupsText','propertiesPositionAndSize','effects','configArtwork'].includes(id)||ctx.picked.length>1||ctx.units[0]?.virtual
+    const common=['groupsText','propertiesPositionAndSize','effects','configArtwork','navigatorImage'].includes(id)||ctx.picked.length>1||ctx.units[0]?.virtual
     const el=group(name,folds.get(id)??common)
     el.ontoggle=()=>{if(el.isConnected)folds.set(id,el.open)}
     pane.append(el)
@@ -131,15 +131,11 @@ export function properties(ctx){
     const control=div('row',make('span',{},label))
     const wrapper=div('field',control)
     parent.append(wrapper)
-    if(!t&&!isFilter){
-      const local=make('small',{className:'local'},trText('propertiesLocal'))
-      local.title=trText('propertiesOnlyThisElementCan')
-      wrapper.append(local)
-    }
     if(t){
       const verify=()=>{
         model.verify(t,node,key)
         const total=trText('propertiesTotal')+t.uses.size+trText('navigatorUses',t.uses.size)
+        badge.hidden=t.uses.size<=1
         badge.querySelector('.total').textContent=total
         badge.ariaLabel=t.label+trText('propertiesTotalAlt')+t.uses.size+trText('navigatorUses',t.uses.size)
         scope.options[1].textContent=trText('propertiesEditAll')+t.uses.size+trText('propertiesUses',t.uses.size)
@@ -160,7 +156,7 @@ export function properties(ctx){
         else wrapper.append(list)
       },null,false)
       badge.title=t.name+trText('propertiesHighlightUses')
-      badge.append(make('span',{className:'truncate'},t.label),make('span',{className:'total'},trText('propertiesTotal')+t.uses.size+trText('navigatorUses',t.uses.size)))
+      badge.append(make('span',{className:'total'},trText('propertiesTotal')+t.uses.size+trText('navigatorUses',t.uses.size)))
       const scope=options(label+trText('propertiesScope'),[
         {value:'one',name:trText('propertiesThisOne')},
         {value:'all',name:trText('propertiesEditAll')+t.uses.size+trText('propertiesUses',t.uses.size)}
@@ -173,7 +169,8 @@ export function properties(ctx){
       scope.onpointerdown=()=>{verify();ctx.selection.flash(t.uses)}
       scope.onfocus=scope.onpointerdown
       source.append(badge,scope)
-      wrapper.append(source)
+      badge.hidden=t.uses.size<=1
+      control.append(source)
     }
     const n=Number.parseFloat(value)
     function edit(v){
@@ -250,7 +247,6 @@ export function properties(ctx){
     const cs=css(el)
     const note=notes(ctx,node,breadcrumb(node))
     const images=ctx.images.panel(node)
-    if(images)pane.append(images)
     const add=(section,key,label,kind)=>field(section,node,key,label,cs.getPropertyValue(key),model.get(el,key),kind)
     if(el.textContent.trim() || el.matches('input,textarea,img,picture')){
       const text=section(trText('groupsText'))
@@ -266,6 +262,7 @@ export function properties(ctx){
     }
     position(ctx,section(trText('propertiesPositionAndSize')))
 
+    if(images)section(trText('navigatorImage')).append(images)
     effects(ctx,node,section)
     pane.append(note)
     if(asset?.reason)section(trText('configArtwork')).append(make('small',{},asset.reason))

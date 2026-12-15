@@ -50,7 +50,27 @@ export function shell(config,act){
   const preview=command(trText('propertiesPreview'),'preview','preview',true)
   preview.setAttribute('aria-pressed','false')
   const save=command(trText('shellExport'),'export','export',true)
-  save.className='primary'
+  let primary=save
+  if(config.onReview){
+    const write=btn(trText(config.kind==='folder'?'deskWrite':'deskDev'),config.onReview)
+    write.id='write'
+    const menu=div('export-menu',save)
+    function toggle(open){
+      menu.hidden=!open
+      more.setAttribute('aria-expanded',String(open))
+      if(open)save.focus()
+    }
+    const more=btn(trText('deskMore'),()=>toggle(menu.hidden),'down',false)
+    more.dataset.more=''
+    toggle(false)
+    primary=div('split',write,more,menu)
+    primary.onkeydown=e=>{
+      if(e.key==='Escape'&&!menu.hidden){e.stopPropagation();toggle(false);more.focus()}
+    }
+    primary.onfocusout=e=>{if(!primary.contains(e.relatedTarget))toggle(false)}
+    save.addEventListener('click',()=>toggle(false))
+    write.className='primary'
+  }else save.className='primary'
   const zoom=options(trText('shellZoom'),[{name:trText('navigationFit'),value:'fit'},{value:'100%'},{value:'manual',name:trText('shellCustom')}],'fit',fit)
   const widths=[['wide',trText('shellWide')],['768',trText('shellTablet')],['390',trText('shellPhone')]]
   for(const n of config.viewports||[])if(n>0&&![390,768].includes(+n))widths.push([String(n),n+' px'])
@@ -113,7 +133,7 @@ export function shell(config,act){
   canvas.setAttribute('aria-label',trText('measure'))
   toolbar.append(div('brand',icon('mark'),trText('brand')),page,state,make('i'),
     side('left',left,trText('navigatorLayers')),side('right',right,trText('propertiesProperties')),make('i'),undo,redo,
-    div('spacer'),sizes,zoom,rule,mode,preview,refresh,div('spacer'),change,clear,save,
+    div('spacer'),sizes,zoom,rule,mode,preview,refresh,div('spacer'),change,clear,primary,
     btn(trText('shellCollapseShowflat'),()=>fold(true),'down',false),menu.el)
   const leftContent=div('pane')
   const rightContent=div('pane')

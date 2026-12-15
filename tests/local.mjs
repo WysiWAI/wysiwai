@@ -96,6 +96,7 @@ export async function local(b,run){
       const a=await launch(id==='Start'?'':id==='File'?t.page:t.root)
       if(id==='Start'){
         const p=await b.newPage();pages.push(p);await p.goto(a.url)
+        await p.locator('#target').waitFor();await shot(p,'d-start')
         await p.locator('#target').fill(t.page);await p.locator('#target').press('Enter')
         await p.frameLocator('#editor').locator('wysiwai-editor .layer').first().waitFor({timeout:6000})
         await shot(p,'start-open');return
@@ -115,7 +116,7 @@ export async function local(b,run){
         }finally{await hosts.pop().close();other.remove()}
         return
       }
-      await p.locator('#write').click()
+      await p.frameLocator('#editor').locator('#write').click()
       await p.locator('dialog[open]').waitFor()
       assert.match(await p.locator('dialog').innerText(),/Hello[\s\S]*Welcome/)
       await shot(p,'local-'+id)

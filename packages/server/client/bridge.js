@@ -1,7 +1,7 @@
 const origin=document.querySelector('[data-shell]').dataset.shell
 const send=(action,value,id)=>parent.postMessage({action,value,id},origin)
 let flush,handle,last='',ctx,selected=[],assets={}
-async function init({cache={},path,viewport,epoch}){
+async function init({cache={},path,viewport,epoch,kind}){
   const saved=k=>k.startsWith('wysiwai:')||['wysiwai.language','wysiwai.theme','wysiwai.intro'].includes(k)
   for(const k of Object.keys(localStorage))if(saved(k))localStorage.removeItem(k)
   for(const [k,v] of Object.entries(cache.store||{}))if(saved(k))localStorage.setItem(k,v)
@@ -15,7 +15,7 @@ async function init({cache={},path,viewport,epoch}){
   }
   selected=cache.selected||[]
   const {mountWysiWAI}=await import('./core/index.js')
-  handle=await mountWysiWAI({canvasURL:path,page:path,collaborative:true})
+  handle=await mountWysiWAI({canvasURL:path,page:path,collaborative:true,kind,onReview:()=>send('review')})
   if(viewport&&viewport!=='wide')handle.setViewport(viewport)
   let busy=false
   async function sync(){

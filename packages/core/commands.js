@@ -88,4 +88,5 @@ export function intro(ui){
       make('p',{},steps[i][1]),next)
   }
   show(0)
+  try{localStorage.setItem(key,'shown')}catch{ui.tell(trText('commandsCouldNotSaveTour'))}
 }

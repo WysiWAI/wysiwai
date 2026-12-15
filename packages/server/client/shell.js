@@ -18,13 +18,26 @@ async function api(op,value=null){
   if(!r.ok)throw Error()
   return r.json()
 }
-function failure(){status.textContent=text.error}
+let editorReady=false,timer
+function notice(message,collapse=false){
+  clearTimeout(timer)
+  status.textContent=message
+  $('header').hidden=!message
+  $('#receipt').hidden=true
+  if(collapse)timer=setTimeout(()=>{
+    if($('header').contains(document.activeElement))return
+    $('header').hidden=true
+    $('#receipt').hidden=false
+  },5000)
+}
+$('#receipt').onclick=()=>{notice(status.textContent);$('#undo').focus()}
+function failure(){notice(text.error)}
 function labels(){
   for(const id of ['undo','confirm','cancel','reload'])$('#'+id).textContent=text[id]
-  $('#write').textContent=info.kind==='folder'?text.write:text.dev
+  $('#receipt').title=$('#receipt').ariaLabel=text.preview
   $('h2').textContent=text.preview
 }
-function show(state){
+async function show(state){
   info=state
   appearance(state.cache?.store)
   labels()
@@ -50,8 +63,9 @@ function show(state){
     return
   }
   $('main').hidden=true;frame.hidden=false
-  status.textContent=''
+  notice('')
   frame.src=info.page+'/__wai/editor'
+  if(info.undo)info.result=(await api('status')).result
   update(info)
   setInterval(()=>api('status').then(update).catch(failure),900)
 }
@@ -63,17 +77,24 @@ function update({changed,undo,epoch,result}){
     if(result)receipt(result)
     refresh()
   }
-  if(changed){status.textContent=text.changed;$('#reload').hidden=false}
+  if(undo&&!lastResult){
+    if(result)receipt(result)
+    else lastResult={manual:[]}
+    clearTimeout(timer)
+    $('header').hidden=true
+    $('#receipt').hidden=false
+  }
+  if(changed){notice(text.changed);$('#reload').hidden=false}
   $('#undo').hidden=!undo
 }
 async function refresh(){
   info=await api('info')
-  $('#write').hidden=true
+  editorReady=false
   frame.src=info.page+'/__wai/editor'
 }
 function receipt(result){
   lastResult=result
-  status.textContent=wordsNow().saved(result.written,result.manual.length)
+  notice(wordsNow().saved(result.written,result.manual.length),true)
   $('#details').textContent=wordsNow().details
   $('#details').hidden=!result.manual.length
   $('#undo').hidden=false
@@ -91,7 +112,8 @@ addEventListener('message',e=>{
   if(e.origin!==info?.page||e.source!==frame.contentWindow)return
   const {action,value,id}=e.data||{}
   if(!pageAction(action))return
-  if(action==='ready'){send('init',{path:info.path,cache:info.cache,epoch:info.epoch,viewport:info.viewport});$('#write').hidden=false}
+  if(action==='ready'){send('init',{path:info.path,kind:info.kind,cache:info.cache,epoch:info.epoch,viewport:info.viewport});editorReady=true}
+  if(action==='review'&&editorReady&&!dialog.open)query('export').then(review).catch(failure)
   if(action==='reply')callbacks.get(id)?.(value)
   if(action==='cache'){
     info.cache=value
@@ -100,31 +122,51 @@ addEventListener('message',e=>{
     saved=saved.then(()=>api('cache',value)).catch(failure)
   }
 })
-function describe(doc,row){
-  if(typeof row==='string')return row
-  const value=id=>row.property==='image'?doc.assets?.[id]?.name||id:id
-  const name=row.name||row.selector
-  const caption=label(wordsNow(),row)
-  return [name,caption===name?'':'· '+caption,value(row.from),'→',value(row.to)].filter(Boolean).join(' ')
-}
 function download(doc){
   const a=document.createElement('a')
   a.download='changes.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 function present(doc,{files=[],written=[],manual,notes=[],created=[]},details=false){
-  const w=wordsNow(),lines=[w.yes]
-  for(const file of files){
-    lines.push((created.includes(file)?w.new+' · ':'')+file)
-    for(const row of written.filter(r=>r.file===file))lines.push(describe(doc,row))
+  const w=wordsNow(),list=$('#review')
+  list.replaceChildren()
+  function add(tag,value,parent=list){
+    const el=document.createElement(tag)
+    el.textContent=value
+    parent.append(el)
+    return el
   }
-  if(details)lines.length=0
-  else if(!files.length)lines.push('—')
-  lines.push('',w.no)
-  if(!manual.length)lines.push('—')
-  for(const r of manual)lines.push(describe(doc,r),w[r.reason]||w.other)
-  if(notes.length)lines.push('',w.notes(notes.length),...notes.map(n=>n.text))
-  $('pre').textContent=lines.join('\n')
+  function row(r){
+    const line=add('div','')
+    line.className='pair'
+    const caption=label(w,r),name=r.name||r.selector
+    add('span',caption===name?name:name+' · '+caption,line)
+    for(const v of [r.from,r.to]){
+      const value=r.property==='image'?doc.assets?.[v]?.name||v:v
+      const cell=add('span',value??'—',line)
+      if(CSS.supports('color',String(value))){
+        const chip=document.createElement('i')
+        chip.style.backgroundColor=value
+        cell.prepend(chip)
+      }
+      if(line.children.length===2)add('span','→',line)
+    }
+  }
+  if(!details){
+    add('h3',w.yes)
+    if(!files.length)add('div','—')
+    for(const file of files){
+      add('strong',(created.includes(file)?w.new+' · ':'')+file)
+      for(const r of written.filter(r=>r.file===file))row(r)
+    }
+  }
+  add('h3',w.no)
+  if(!manual.length)add('div','—')
+  for(const r of manual){row(r);add('div',w[r.reason]||w.other)}
+  if(notes.length){
+    add('h3',w.notes(notes.length))
+    for(const n of notes)add('div',n.text)
+  }
   $('#confirm').disabled=!files.length
   $('#confirm').hidden=details
   $('#export-rest').hidden=!manual.length
@@ -138,7 +180,6 @@ async function review(doc){
 }
 $('#details').onclick=()=>present({}, {manual:lastResult.manual},true)
 $('#export-rest').onclick=()=>query('export').then(download).catch(failure)
-$('#write').onclick=()=>query('export').then(review).catch(failure)
 $('#cancel').onclick=()=>dialog.close()
 $('#confirm').onclick=async e=>{
   if(!e.isTrusted)return
@@ -146,16 +187,16 @@ $('#confirm').onclick=async e=>{
   try{const r=await api('confirm');receipt({...r,written:r.written.length});await refresh()}
   catch{failure();update(await api('status'))}
 }
-$('#undo').onclick=e=>{if(e.isTrusted)api('undo').then(()=>{status.textContent='';$('#undo').hidden=true;$('#details').hidden=true;return refresh()}).catch(failure)}
+$('#undo').onclick=e=>{if(e.isTrusted)api('undo').then(()=>{lastResult=null;notice('');$('#undo').hidden=true;$('#details').hidden=true;return refresh()}).catch(failure)}
 $('#reload').onclick=()=>api('reload').then(()=>location.reload()).catch(failure)
 async function connect(){
   if(key?.startsWith('join-'))key=(await api('join')).key
   sessionStorage.keyValue=key
-  show(await api('info'))
+  await show(await api('info'))
 }
 connect().catch(failure)
 async function poll(){
-  if(!info?.page||$('#write').hidden||dialog.open)return
+  if(!info?.page||!editorReady||dialog.open)return
   const {id,command}=await api('take')
   if(!id)return
   let value=null

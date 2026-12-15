@@ -55,7 +55,7 @@ export function versions(ctx){
       if(!add(name))return false
       render(list)
     }))
-    save.className='primary'
+    save.className='save-version'
     const start=btn(trText('versionsCompare'),()=>compare(ctx,[left,right].map(s=>choices().find(v=>v.id===s.value))))
     const body=div('versions',save,div('pair',make('strong',{},trText('versionsCompareVersions')),
       make('label',{},trText('arrangeLeft'),left),make('label',{},trText('propertiesRight'),right),start))

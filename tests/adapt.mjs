@@ -58,7 +58,7 @@ export async function adapt(b,run,chosen){
     assert.deepEqual(await values(),before)
     await loc('#cycle').click()
     assert.equal(await input('字号范围').count(),0)
-    assert.ok(await u.locator('.local').count())
+    assert.equal(await u.locator('.local').count(),0)
     return {scopes,after,root:await p.evaluate(()=>wysiwai.session.model.rootPx)}
   })
   await test('A3',async({p,u,f,loc,click,input})=>{

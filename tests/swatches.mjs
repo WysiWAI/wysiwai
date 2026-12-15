@@ -24,11 +24,12 @@ export async function swatches(b,run){
       }
       if(id==='Merge'){
         const original=await f.locator('#cta').evaluate(e=>getComputedStyle(e).color)
-        await wall.locator('[data-merge]').filter({hasText:'7, 8, 10'}).first().click()
+        await wall.locator('[data-merge]').filter({hasText:'07080A'}).first().click()
         assert.notEqual(await f.locator('#cta').evaluate(e=>getComputedStyle(e).color),original)
         await click('撤销')
         assert.equal(await f.locator('#cta').evaluate(e=>getComputedStyle(e).color),original);return
       }
+      await wall.locator('[data-choose]').click()
       const get=async name=>{
         const done=p.waitForEvent('download')
         await wall.getByRole('button',{name,exact:true}).click()

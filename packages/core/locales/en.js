@@ -1,4 +1,14 @@
 export default {
+  "deskWrite": "Write to files",
+  "deskDev": "Send changes to AI",
+  "deskMore": "More actions",
+  "deskVars": "Vars",
+  "deskWall": "Swatches",
+  "deskCard": "Card",
+  "deskExport": "Export",
+  "deskDone": "Done",
+  "deskSample": "Aa · Good morning",
+
   "applyOffsetX": "Offset X",
   "applyOffsetY": "Offset Y",
   "applyWidth": "Width",

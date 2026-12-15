@@ -34,7 +34,7 @@ export async function finish(b,run){
         return [c.backgroundColor,c.fontSize,c.padding,c.fontWeight,c.lineHeight,c.letterSpacing,c.borderRadius,c.borderWidth,c.opacity,c.order,r.x,r.y,r.width,r.height]
       })
       const expected=await measure(v.f),url=v.f.url()
-      await p.locator('#write').click();await p.locator('dialog[open]').waitFor()
+      await p.frameLocator('#editor').locator('#write').click();await p.locator('dialog[open]').waitFor()
       const preview=await p.locator('dialog').innerText()
       if(id==='Review'){
         assert.match(preview,/Will write/);assert.match(preview,/Cannot write/);assert.match(preview,/important/);assert.match(preview,/1 note/);assert.doesNotMatch(preview,/background-color/)
@@ -50,7 +50,7 @@ export async function finish(b,run){
       if(id==='Clear'||id==='Review'){
         await p.reload();await p.frameLocator('#editor').locator('.layer').first().waitFor()
         assert.deepEqual(await p.frame({name:'editor'}).evaluate(()=>wysiwai.session.draft.rows.map(r=>r.property)),id==='Clear'?[]:['font-size','annotation','title'])
-        await p.locator('#write').click();await p.locator('dialog[open]').waitFor();assert.ok(await p.locator('#confirm').isDisabled());await p.keyboard.press('Escape')
+        await p.frameLocator('#editor').locator('#write').click();await p.locator('dialog[open]').waitFor();assert.ok(await p.locator('#confirm').isDisabled());await p.keyboard.press('Escape')
       }else{
         q=await b.newPage({viewport:{width,height:850}});await q.goto(url)
         assert.deepEqual(await measure(q),expected)
@@ -59,6 +59,7 @@ export async function finish(b,run){
         if(id==='Tablet'||id==='Unique')assert.match(readFileSync(file,'utf8'),/17px/)
         if(id==='Style')assert.match(readFileSync(t.page,'utf8'),/<style>[^<]*#c4572a/i)
       }
+      if(await p.locator('#receipt').isVisible())await p.locator('#receipt').click()
       await p.locator('#undo').click();await p.locator('#undo').waitFor({state:'hidden'})
       assert.equal(readFileSync(file,'utf8'),css);assert.equal(readFileSync(t.page,'utf8'),html)
       assert.deepEqual(readdirSync(t.root).filter(n=>n.endsWith('.css')),[])

@@ -78,10 +78,14 @@ export function images(ctx){
     panel.ondragover=e=>e.preventDefault()
     panel.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files[0])replace(e.dataTransfer.files[0])}
     if(art.kind==='box'&&!current){
+      const style=getComputedStyle(node.el)
+      const avatar=parseFloat(style.borderTopLeftRadius)>=node.el.offsetWidth*.3
+      const filled=style.backgroundColor!=='rgba(0, 0, 0, 0)'
+      if(node.el.matches('h1,h2,h3,h4,h5,h6,p')||node.type!=='box'&&!avatar&&!filled)return
       panel.className='add-image'
       panel.replaceChildren(btn(t('addImage'),()=>file.click()),file)
     }
-    if((current?.kind==='box'||art.kind==='box')&&node.el.textContent.trim())panel.append(make('label',{},hide,t('hideText')))
+    if(current?.kind==='box'&&node.el.textContent.trim())panel.append(make('label',{},hide,t('hideText')))
     if(!current&&art.kind==='box')return panel
     if(items.length>1)panel.append(options(t('imageScope'),[{value:'one',name:t('uses').replace('{n}',items.length)+' · '+t('only')},
       {value:'all',name:t('together').replace('{n}',items.length)}],'one',v=>all=v==='all'))

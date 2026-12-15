@@ -1,4 +1,14 @@
 export default {
+  "deskWrite": "写回文件",
+  "deskDev": "交给 AI 改源码",
+  "deskMore": "更多操作",
+  "deskVars": "变量",
+  "deskWall": "色卡",
+  "deskCard": "卡片",
+  "deskExport": "导出",
+  "deskDone": "完成",
+  "deskSample": "早安 · Aa",
+
   "applyOffsetX": "横移",
   "applyOffsetY": "纵移",
   "applyWidth": "宽度",

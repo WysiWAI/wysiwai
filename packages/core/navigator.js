@@ -21,6 +21,8 @@ export function navigatorPanel(ctx){
   const history=btn(trText('navigatorVersions'),()=>activate('history'))
   varsTab.title=trText('setdress')
   const colors=btn(trText('swatches'),()=>activate('room'))
+  varsTab.textContent=trText('deskVars')
+  colors.textContent=trText('deskWall')
   tabs.append(layerTab,varsTab,history,colors)
   ui.leftContent.replaceChildren(tabs,search,meter,list)
   let variables=false
@@ -103,7 +105,10 @@ export function navigatorPanel(ctx){
       arrow.className='arrow'
       if(!n.children.length || q)arrow.style.visibility='hidden'
       if(n.children.length)row.setAttribute('aria-expanded',String(!!open))
-      const name=btn(n.name,e=>{
+      const heading=!n.virtual&&!n.configured&&n.type==='box'&&n.el.querySelector('h1,h2,h3,h4,h5,h6,strong')
+      const title=heading&&heading.textContent.trim()
+      const display=title?trText('deskCard')+' · '+title:n.name
+      const name=btn(display,e=>{
         ctx.pick(n,e.shiftKey || e.metaKey || e.ctrlKey,true)
         const target=n.virtual?n.members[0]:n.el
         target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
@@ -111,7 +116,7 @@ export function navigatorPanel(ctx){
       },n.type,false)
       name.className='name'
       if(n.virtual)name.ondblclick=()=>ctx.rename(n)
-      name.append(make('span',{},n.name))
+      name.append(make('span',{},display))
       row.append(arrow,name)
       ctx.layers.controls(row,name,n)
       list.append(row)

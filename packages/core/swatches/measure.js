@@ -13,7 +13,10 @@ export function measure(ctx){
   for(const [el,node] of ctx.nodes){
     const style=css(el)
     if(!el.getClientRects().length||style.visibility==='hidden')continue
+    const text=[...el.childNodes].some(n=>n.nodeType===3&&n.data.trim())||
+      el.matches('input,textarea,select')&&!!(el.value||el.placeholder)
     for(const [kind,props] of Object.entries(categories))for(const property of props){
+      if(!text&&['color','font-size','font-family','text-shadow'].includes(property))continue
       const value=style.getPropertyValue(property)
       if(!value||['none','normal','rgba(0, 0, 0, 0)'].includes(value))continue
       if(kind==='Color'&&property.startsWith('border')&&style.getPropertyValue(property.replace('color','width'))==='0px')continue

@@ -1,5 +1,5 @@
 import {elementRow,css} from './apply.js'
-import {btn,make,div} from './ui.js'
+import {btn,make,div,icon} from './ui.js'
 import {selector} from './recognize/layers.js'
 import {trText as t} from './locales/index.js'
 
@@ -21,7 +21,7 @@ export function notes(ctx,node,trail){
     ctx.props.show(true)
     ctx.ui.tell(t('removeHint'))
   })
-  remove.textContent='×'
+  remove.replaceChildren(icon('trash'))
   trail.append(remove)
   remove.title=t('removeHint')
   remove.className='remove-node'

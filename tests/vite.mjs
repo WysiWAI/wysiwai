@@ -40,7 +40,7 @@ export async function viteCase(b,t,launch){
     await verify()
     await view.u.locator('.proposal-mark').waitFor()
     const download=p.waitForEvent('download')
-    await p.locator('#write').click()
+    await p.frameLocator('#editor').locator('#write').click()
     assert.match((await download).suggestedFilename(),/json/)
     await shot(p,'react-live')
   }finally{await p?.close();await server.close()}
