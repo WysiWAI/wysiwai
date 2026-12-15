@@ -1,3 +1,5 @@
+import {match} from './core/recognize/identity.js'
+import {material} from './core/materials.js'
 // The browser can count actual matches. The writer independently checks the
 // file, declaration boundaries and allowed values before touching source.
 function origin(doc,el,property,width){
@@ -27,28 +29,85 @@ function origin(doc,el,property,width){
   if(!unknown&&possible.length===1&&possible[0].unique)return possible[0]
   return {}
 }
-export function annotate(s,doc){
-  if(s.variant!=='default'||doc.versionName)return doc
-  const rows=doc.elements.filter(r=>!s.paint.missing.has(r.selector)&&!r.property.startsWith('text.')&&
-    !['annotation','image','alt','placeholder','display'].includes(r.property)&&s.byId.get(r.selector)?.el)
-  if(!rows.length)return doc
-  const elements=new Map()
-  for(const r of rows){
-    const n=s.byId.get(r.selector),el=n.el
-    if(r.property.startsWith('filter.')&&(!n.asset||n.asset.target!==el||n.asset.split||n.asset.pseudo||n.asset.vars))continue
-    const key=r.property.startsWith('filter.')?'filter':['x','y'].includes(r.property)?'translate':r.property
-    const values=key==='effects'?r.layer==='self'&&r.styleValues:{[key]:['filter','translate'].includes(key)?el.style.getPropertyValue(key):r.to}
-    if(values)elements.set(r,{el,values:{...values}})
+function breakpoints(doc){
+  const points=new Set()
+  function walk(rules){
+    for(const rule of rules){
+      if(rule.media){
+        for(const [,type,n] of rule.conditionText.matchAll(/(max|min)-width:\s*(\d+)px/gi))points.add(Number(n)-(type==='min'?1:0))
+      }
+      if(rule.cssRules)walk(rule.cssRules)
+    }
   }
+  for(const sheet of doc.styleSheets)try{if(!sheet.disabled)walk(sheet.cssRules)}catch{}
+  return [...points]
+}
+// Measure the actual canvas synchronously without disposing the session,
+// replacing its draft history or moving focus to another viewport.
+function measure(s,views,visit){
+  const frame=s.ui.frame,win=s.doc.defaultView
+  const {width}=frame.style,{scrollX,scrollY}=win
   try{
     s.paint.restore()
-    for(const [row,{el,values}] of elements){
-      const style=s.doc.defaultView.getComputedStyle(el)
-      if(['x','y','width','height'].includes(row.property)&&style.display==='inline')values.display='inline-block'
-      if(['width','height'].includes(row.property)&&style.boxSizing!=='border-box')values['box-sizing']='border-box'
-      row.plan={tag:el.localName,values,rules:{}}
-      for(const k in values)row.plan.rules[k]=origin(s.doc,el,k,s.viewport)
+    for(const v of views){
+      frame.style.width=(v.viewport==='wide'?window.innerWidth:Number(v.viewport))+'px'
+      v.width=win.innerWidth
+      visit(v,win)
+      s.paint.restore()
     }
-  }finally{s.paint.render(s.draft.rows)}
+  }finally{
+    frame.style.width=width
+    s.paint.render(s.draft.rows)
+    win.scrollTo({left:scrollX,top:scrollY,behavior:'instant'})
+  }
+}
+export function annotate(s,doc){
+  if(doc.versionName)return doc
+  doc.points=breakpoints(s.doc)
+  measure(s,[doc,...doc.otherViews],(v,win)=>{
+    if(v.variant!=='default')return
+    const key='wysiwai:'+JSON.stringify([s.page,v.viewport+'@'+v.variant])
+    if(v!==doc)v.revision=Number(s.storage.getItem(key+':revision')||0)
+    const plans=[]
+    for(const r of v.elements){
+      const el=match(s.doc,r)
+      if(!el){r.review=true;continue}
+      if(v.viewport==='wide')delete r.review
+      if(r.property.startsWith('text.')||['annotation','image','alt','placeholder','display'].includes(r.property))continue
+      const asset=r.property.startsWith('filter.')&&material(el,s.config)
+      if(r.property.startsWith('filter.')&&(!asset||asset.target!==el||asset.split||asset.pseudo||asset.vars))continue
+      const k=asset?'filter':['x','y'].includes(r.property)?'translate':r.property
+      const values=k==='effects'?r.layer==='self'&&r.styleValues:{[k]:r.to}
+      if(!values)continue
+      const style=win.getComputedStyle(el)
+      const from=style.getPropertyValue(k)
+      if(from&&!['translate','filter'].includes(k))r.from=from
+      r.plan={tag:el.localName,values:{...values},rules:{},expected:{}}
+      if(['x','y','width','height'].includes(r.property)&&style.display==='inline')r.plan.values.display='inline-block'
+      if(['width','height'].includes(r.property)&&style.boxSizing!=='border-box')r.plan.values['box-sizing']='border-box'
+      for(const prop in r.plan.values)r.plan.rules[prop]=origin(s.doc,el,prop,v.viewport)
+      plans.push([r.plan,el])
+    }
+    s.paint.render([...v.variables,...v.elements])
+    for(const [plan,el] of plans){
+      const cs=win.getComputedStyle(el)
+      for(const prop in plan.values){
+        plan.expected[prop]=cs.getPropertyValue(prop)
+        if(['translate','filter','backdrop-filter'].includes(prop))plan.values[prop]=el.style.getPropertyValue(prop)||plan.expected[prop]
+      }
+    }
+  })
   return doc
+}
+export function verify(s,checks){
+  const failed=[]
+  const views=[...new Set(checks.map(c=>c.viewport))].map(viewport=>({viewport}))
+  measure(s,views,({viewport},win)=>{
+    checks.forEach(({viewport:width,selector,expected},index)=>{
+      if(width!==viewport)return
+      const el=s.doc.querySelector(selector)
+      if(!el||Object.entries(expected).some(([k,v])=>win.getComputedStyle(el).getPropertyValue(k)!==v))failed.push(index)
+    })
+  })
+  return {failed}
 }

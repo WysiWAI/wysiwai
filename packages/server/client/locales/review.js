@@ -1,7 +1,25 @@
 export const words={
-  en:{yes:'Will write',no:'Cannot write',new:'New file',notes:n=>`${n} note${n===1?'':'s'} will stay`,details:'Details',export:'Export changes for AI',saved:(n,m)=>`Wrote ${n} change${n===1?'':'s'}`+(m?`, ${m} still pending`:''),important:'An !important rule takes priority. Edit that rule.',inline:'An inline style takes priority. Move it into a media query.',head:'Add an explicit page head first.',other:'No unambiguous source. Export for manual editing.',
+  en:{yes:'Will write',no:'Cannot write',new:'New file',notes:n=>`${n} note${n===1?'':'s'} will stay`,details:'Details',export:'Export changes for AI',saved:(n,m)=>`Wrote ${n} change${n===1?'':'s'}`+(m?`, ${m} still pending`:''),views:{wide:'Wide',768:'Tablet',390:'Phone'},
+    failed:n=>n+(n===1?' change':' changes')+' did not take effect or could not be verified. Check details or undo.',
+    reasons:{
+      important:'A stronger rule (!important) takes priority. Export this change for AI to edit the original.',
+      inline:'The page fixes this value for all sizes. Export it for AI to separate by size.',
+      head:'There is no reliable place to attach the new file. Export the change for AI.',
+      view:'This change cannot be limited to this size. Export it for AI.',
+      format:'This value needs a manual edit. Export the change for AI.',
+      missed:'The page did not match the preview. Undo or export this change for AI.'},
+    other:'No unique match on the page. Export the change for AI to check.',
     labels:['Fill','Text color','Font size','Weight','Line height','Tracking','Corners','Opacity','Border width','Border color','Border style','Stack','Position','Order','Width','Height','Horizontal offset','Vertical offset','Filter','Effects','Image','Text','Title','Change']},
-  zh:{yes:'会写进去的',no:'写不进去的',new:'新建',notes:n=>`${n} 句留言会留着`,details:'查看详情',export:'导出改动单交给 AI',saved:(n,m)=>`写好 ${n} 处`+(m?`，还有 ${m} 处没写进去`:''),important:'原样式用了 !important，请在原规则里修改。',inline:'行内样式优先，请把它移到对应的媒体查询里。',head:'请先补齐页面头部。',other:'找不到唯一的源码位置，请导出后交给 AI 核对。',
+  zh:{yes:'会写进去的',no:'写不进去的',new:'新建',notes:n=>`${n} 句留言会留着`,details:'查看详情',export:'导出改动单交给 AI',saved:(n,m)=>`写好 ${n} 处`+(m?`，还有 ${m} 处没写进去`:''),views:{wide:'宽屏',768:'平板',390:'手机'},
+    failed:n=>n+' 处没生效或没能核实，请查看详情或退回。',
+    reasons:{
+      important:'页面把这条设置锁定了。请导出改动单，让 AI 改原来的设置。',
+      inline:'这个值在所有尺寸下都固定了。请导出改动单，让 AI 按尺寸拆开。',
+      head:'找不到可靠的位置来接入新文件。请导出改动单交给 AI。',
+      view:'这项改动没法只用在这个尺寸。请导出改动单交给 AI。',
+      format:'这个值需要手动调整。请导出改动单交给 AI。',
+      missed:'重新打开后与预览不一致。可以退回，或导出改动单交给 AI。'},
+    other:'没能在原稿里找到唯一对应的位置。请导出改动单让 AI 核对。',
     labels:['底色','文字颜色','字号','字重','行高','字距','圆角','透明度','边框粗细','边框颜色','边框样式','层级','定位','排列顺序','宽度','高度','横向移动','纵向移动','滤镜','效果','图片','文字','标题','改动']}
 }
 export function label(w,row){

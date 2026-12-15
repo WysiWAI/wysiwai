@@ -25,6 +25,8 @@ let b
 try{
   await run('logic',logic)
   b=await browser()
+  await (await import("./invite.mjs")).invite(run)
+  await (await import("./widths.mjs")).widths(b,run)
   await (await import("./finish.mjs")).finish(b,run)
   await (await import('./desk.mjs')).desk(b,run)
   await (await import('./release.mjs')).release(b,run)

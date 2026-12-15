@@ -1,5 +1,5 @@
-import {readFileSync,existsSync} from 'node:fs'
-import {join} from 'node:path'
+import {readFileSync} from 'node:fs'
+import {stylesheet,ranges} from './stylesheet.mjs'
 import {resolveFile} from './policy.mjs'
 const numeric=/^-?(?:\d+|\d*\.\d+)(?:px|em|rem|%)?$/
 const simple=/^(?:width|height|font-size|font-weight|line-height|letter-spacing|border-radius|opacity|order|z-index|gap|(?:padding|margin)(?:-(?:top|right|bottom|left))?|border(?:-(?:top|right|bottom|left))?-width)$/
@@ -13,13 +13,6 @@ function valid(name,value){
   if(name==='border-style')return /^(none|solid|dotted|dashed|double)$/.test(value)
   return /^(translate|box-shadow|text-shadow|filter|backdrop-filter)$/.test(name)&&
     /^[\w\s.,%()+#-]+$/.test(value)&&!/(url|expression|var|attr)\s*\(/i.test(value)
-}
-const ranges={'390':'(max-width: 600px)','768':'(min-width: 601px) and (max-width: 900px)'}
-function appropriate(media,width){
-  if(width==='wide')return !media
-  const max=Number(media?.match(/max-width:\s*(\d+)px/i)?.[1])
-  const min=Number(media?.match(/min-width:\s*(\d+)px/i)?.[1]||0)
-  return min<=+width&&max>=+width&&max<=1024&&(width==='390'?max<768:min>390)
 }
 const compact=s=>s.replace(/\s/g,'')
 // Preserve the original bytes outside a single, unambiguous declaration.
@@ -45,12 +38,13 @@ function declaration(css,rule,key){
   }
   return hits.length===1&&hits[0]
 }
-export function styles({root,file,html,page,attribute,originals,edits,files,escape,viewport}){
-  const blocks=new Map(),inlines=new Map(),responsive=new Map(),targets=new Map()
-  let extra='showflat.css'
-  for(let i=1;existsSync(join(root,extra));i++)extra=`showflat-${i}.css`
-  function original(rule,key){
-    if(!rule?.unique||!appropriate(rule.media,viewport)||!/^[-.#\w]+$/.test(rule.selector))return
+export function styles(options){
+  const {root,file,page,attribute,originals,edits,files,escape,points}=options
+  const blocks=new Map(),inlines=new Map(),targets=new Map()
+  const responsive=stylesheet(options),media=ranges(points)
+  function original(rule,key,viewport){
+    if(!rule?.unique||!/^[-.#\w]+$/.test(rule.selector))return
+    if(viewport==='wide'?rule.media:compact(rule.media||'')!==compact(media[viewport]))return
     if(rule.file){
       if(!originals?.has(rule.file)||!rule.file.endsWith('.css')||files.some(f=>f.file===rule.file))return
       if(!blocks.has(rule.file)){
@@ -87,29 +81,31 @@ export function styles({root,file,html,page,attribute,originals,edits,files,esca
     return row.fingerprint===[parent.tag,attribute(parent,'aria-label')?.value||attribute(parent,'alt')?.value||'',text].join('|')?[parent]:[]
   }
   function add(row){
+    const {viewport}=row
     const id=/^#([a-z_][\w-]*)$/i.exec(row.selector)?.[1]
     const nodes=id?page.nodes.filter(n=>attribute(n,'id')?.value===id):structural(row)
     const {tag,rules,values}=row.plan,entries=Object.entries(values)
     if(nodes?.length!==1||nodes[0].tag!==tag||!entries.length)return 'target'
-    if(viewport!=='wide'&&!Object.hasOwn(ranges,viewport))return 'view'
+    if(viewport!=='wide'&&!Object.hasOwn(media,viewport))return 'view'
     const actions=[],local=[]
     for(const [key,value] of entries){
       if(!valid(key,value))return 'format'
       const rule=rules[key]
       if(rule?.blocked)return rule.blocked
-      const hit=original(rule,key)
+      const hit=original(rule,key,viewport)
       if(hit)actions.push({...hit,value})
       else local.push([key,value])
     }
     if(local.length){
-      if(viewport==='wide'){
+      const sharedWidth=options.rows.some(r=>r.viewport!=='wide'&&r.selector===row.selector&&
+        local.some(([key])=>Object.hasOwn(r.plan?.values||{},key)))
+      if(viewport==='wide'&&!sharedWidth&&!responsive.owns(nodes[0],id)){
         if(!inline(nodes[0],local))return 'format'
         targets.set(row,file)
       }else{
-        if(!id||!page.head||page.nodes.some(n=>n.tag==='base'))return 'head'
-        if(!responsive.has(row.selector))responsive.set(row.selector,new Map())
-        for(const [k,v] of local)responsive.get(row.selector).set(k,v)
-        targets.set(row,extra)
+        const problem=responsive.add(nodes[0],id,viewport,media[viewport]||"all",local)
+        if(problem)return problem
+        targets.set(row,responsive.file)
       }
     }
     for(const a of actions){
@@ -133,11 +129,7 @@ export function styles({root,file,html,page,attribute,originals,edits,files,esca
       if(existing)existing.after=after
       else files.push({file,before,after})
     }
-    if(responsive.size){
-      const rules=[...responsive].map(([id,map])=>`  ${id} { ${text(map)}; }`)
-      files.push({file:extra,before:null,after:`@media ${ranges[viewport]} {\n${rules.join('\n')}\n}\n`})
-      edits.push({start:page.head,end:page.head,value:`<link rel="stylesheet" href="${extra}">\n`})
-    }
+    responsive.flush()
   }
   return {add,inline,targets,flush}
 }

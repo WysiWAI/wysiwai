@@ -169,7 +169,15 @@ export function start(doc,ui,config,state){
     ctx.proposals?.render()
     ui.undo.disabled=!draft.canUndo&&!lastClear
     ui.redo.disabled=!draft.canRedo
-    ui.change.textContent=trText('sessionChanges')+draft.rows.length
+    const counts=[trText('sessionChanges')+draft.rows.length]
+    for(const [id,label] of [['wide','shellWide'],['768','shellTablet'],['390','shellPhone']]){
+      if(id===ctx.viewport)continue
+      try{
+        const count=JSON.parse(storage.getItem(prefix+':'+JSON.stringify([ctx.page,id+'@'+ctx.variant]))||'[]').length
+        if(count)counts.push(trText(label)+' '+count)
+      }catch{ui.tell(trText('deliveryAnotherViewportHasA'))}
+    }
+    ui.change.textContent=counts.join(' · ')
     if(paint.missing.size)ui.tell(trText('sessionCheck')+paint.missing.size+trText('sessionChangedTargetsInThe',paint.missing.size))
     ctx.selection.paint()
     watch()

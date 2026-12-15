@@ -35,8 +35,10 @@ export async function execute(handle,{tool,args}){
         const text=JSON.stringify(doc),size=12000
         return {chunk:text.slice(offset,offset+size),revision:doc.revision,next:offset+size<text.length?offset+size:null}
       }
-      ownerNotes=doc.annotation.slice(offset,offset+limit)
-      rows=section==='annotation'?doc.annotation:doc[section].filter(r=>r.property!=='annotation')
+      const views=[doc,...doc.otherViews]
+      const collect=field=>views.flatMap(v=>v[field].map(row=>({...row,viewport:v.viewport})))
+      ownerNotes=collect('annotation').slice(offset,offset+limit)
+      rows=section==='otherViews'?doc.otherViews:collect(section).filter(r=>r.property!=='annotation')
       if(section==='otherViews')rows=rows.map(({annotation,elements,...view})=>({...view,elements:elements.filter(r=>r.property!=='annotation')}))
       break
     }

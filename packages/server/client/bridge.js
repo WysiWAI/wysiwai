@@ -1,6 +1,6 @@
 const origin=document.querySelector('[data-shell]').dataset.shell
 const send=(action,value,id)=>parent.postMessage({action,value,id},origin)
-let flush,handle,last='',ctx,selected=[],assets={}
+let initializing,flush,handle,last='',ctx,selected=[],assets={}
 async function init({cache={},path,viewport,epoch,kind}){
   const saved=k=>k.startsWith('wysiwai:')||['wysiwai.language','wysiwai.theme','wysiwai.intro'].includes(k)
   for(const k of Object.keys(localStorage))if(saved(k))localStorage.removeItem(k)
@@ -23,7 +23,10 @@ async function init({cache={},path,viewport,epoch,kind}){
     if(!s||busy||!s.doc.defaultView)return
     busy=true
     try{
-      if(s!==ctx){ctx=s;s.select(selected.map(k=>s.byId.get(k)).filter(Boolean))}
+      if(s!==ctx){
+        ctx=s
+        if(!s.units.length)s.select(selected.map(k=>s.byId.get(k)).filter(Boolean))
+      }
       selected=s.units.map(key)
       const store=Object.fromEntries(Object.keys(localStorage).filter(saved).map(k=>[k,localStorage.getItem(k)]))
       const signature=JSON.stringify([store,selected])
@@ -39,7 +42,13 @@ addEventListener('message',async e=>{
   if(e.origin!==origin||e.source!==parent)return
   const {action,value,id}=e.data
   try{
-    if(action==='init')return await init(value)
+    if(action==='init')return await (initializing=init(value))
+    await initializing
+    if(action==='sync'){await flush();return send('reply',{},id)}
+    if(action==='verify'){
+      const {verify}=await import('./plan.js')
+      return send('reply',verify(handle.session,value),id)
+    }
     if(action==='command'){
       const result=await (await import('./canvas.js')).execute(handle,value)
       await flush()

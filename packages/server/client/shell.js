@@ -77,7 +77,7 @@ function update({changed,undo,epoch,result}){
     if(result)receipt(result)
     refresh()
   }
-  if(undo&&!lastResult){
+  if(undo&&!lastResult&&!result?.checking){
     if(result)receipt(result)
     else lastResult={manual:[]}
     clearTimeout(timer)
@@ -85,7 +85,7 @@ function update({changed,undo,epoch,result}){
     $('#receipt').hidden=false
   }
   if(changed){notice(text.changed);$('#reload').hidden=false}
-  $('#undo').hidden=!undo
+  $('#undo').hidden=!undo||!!result?.checking
 }
 async function refresh(){
   info=await api('info')
@@ -93,8 +93,9 @@ async function refresh(){
   frame.src=info.page+'/__wai/editor'
 }
 function receipt(result){
+  if(result.checking){notice(text.waiting);$('#undo').hidden=true;return}
   lastResult=result
-  notice(wordsNow().saved(result.written,result.manual.length),true)
+  notice(result.missed?wordsNow().failed(result.missed):wordsNow().saved(result.written,result.manual.length),!result.missed)
   $('#details').textContent=wordsNow().details
   $('#details').hidden=!result.manual.length
   $('#undo').hidden=false
@@ -112,7 +113,20 @@ addEventListener('message',e=>{
   if(e.origin!==info?.page||e.source!==frame.contentWindow)return
   const {action,value,id}=e.data||{}
   if(!pageAction(action))return
-  if(action==='ready'){send('init',{path:info.path,kind:info.kind,cache:info.cache,epoch:info.epoch,viewport:info.viewport});editorReady=true}
+  if(action==='ready'){
+    send('init',{path:info.path,kind:info.kind,cache:info.cache,epoch:info.epoch,viewport:info.viewport})
+    editorReady=true
+    if(info.checks?.length){
+      const epoch=info.epoch
+      query('verify',info.checks).catch(()=>({failed:info.checks.map((_,i)=>i)}))
+        .then(async result=>{
+          await saved
+          const report=await api('verified',{...result,epoch})
+          receipt(report)
+          if(report.missed)await refresh()
+        }).catch(failure)
+    }
+  }
   if(action==='review'&&editorReady&&!dialog.open)query('export').then(review).catch(failure)
   if(action==='reply')callbacks.get(id)?.(value)
   if(action==='cache'){
@@ -152,17 +166,24 @@ function present(doc,{files=[],written=[],manual,notes=[],created=[]},details=fa
       if(line.children.length===2)add('span','→',line)
     }
   }
-  if(!details){
-    add('h3',w.yes)
-    if(!files.length)add('div','—')
-    for(const file of files){
-      add('strong',(created.includes(file)?w.new+' · ':'')+file)
-      for(const r of written.filter(r=>r.file===file))row(r)
+  for(const width of new Set(['wide','768','390',...[...manual,...written].map(r=>r.viewport)])){
+    const accepted=written.filter(r=>r.viewport===width),pending=manual.filter(r=>r.viewport===width)
+    if(!accepted.length&&!pending.length)continue
+    add('h3',w.views[width]||width)
+    if(!details&&accepted.length){
+      add('b',w.yes)
+      for(const file of new Set(accepted.map(r=>r.file))){
+        add('strong',(created.includes(file)?w.new+' · ':'')+file)
+        for(const r of accepted.filter(r=>r.file===file))row(r)
+      }
+    }
+    if(pending.length){
+      add('b',w.no)
+      for(const r of pending){row(r);add('div',w.reasons[r.reason]||w.other)}
     }
   }
-  add('h3',w.no)
-  if(!manual.length)add('div','—')
-  for(const r of manual){row(r);add('div',w[r.reason]||w.other)}
+  const extra=files.filter(file=>!written.some(r=>r.file===file))
+  for(const file of extra)add('strong',(created.includes(file)?w.new+' · ':'')+file)
   if(notes.length){
     add('h3',w.notes(notes.length))
     for(const n of notes)add('div',n.text)
@@ -176,7 +197,9 @@ function present(doc,{files=[],written=[],manual,notes=[],created=[]},details=fa
 async function review(doc){
   if(info.kind==='devserver')return download(doc)
   await saved
-  present(doc,await api('preview',doc))
+  const preview=await api('preview',doc)
+  present(doc,preview)
+  return [...new Set([...preview.written,...preview.manual].map(r=>r.viewport))]
 }
 $('#details').onclick=()=>present({}, {manual:lastResult.manual},true)
 $('#export-rest').onclick=()=>query('export').then(download).catch(failure)
@@ -184,10 +207,14 @@ $('#cancel').onclick=()=>dialog.close()
 $('#confirm').onclick=async e=>{
   if(!e.isTrusted)return
   dialog.close()
-  try{const r=await api('confirm');receipt({...r,written:r.written.length});await refresh()}
+  try{
+    const r=await api('confirm')
+    receipt({...r,written:r.written.length})
+    await refresh()
+  }
   catch{failure();update(await api('status'))}
 }
-$('#undo').onclick=e=>{if(e.isTrusted)api('undo').then(()=>{lastResult=null;notice('');$('#undo').hidden=true;$('#details').hidden=true;return refresh()}).catch(failure)}
+$('#undo').onclick=e=>{if(e.isTrusted)query('sync').then(()=>saved).then(()=>api('undo')).then(()=>{lastResult=null;notice('');$('#undo').hidden=true;$('#details').hidden=true;return refresh()}).catch(failure)}
 $('#reload').onclick=()=>api('reload').then(()=>location.reload()).catch(failure)
 async function connect(){
   if(key?.startsWith('join-'))key=(await api('join')).key
@@ -201,7 +228,7 @@ async function poll(){
   if(!id)return
   let value=null
   try{
-    if(command.review){await review(await query('export'));value={pendingConfirmation:true}}
+    if(command.review){const viewports=await review(await query('export'));value={pendingConfirmation:true,viewports}}
     else value=command.export?await query('export'):await query('command',command)
   }finally{await saved;await api('reply',{id,value})}
 }

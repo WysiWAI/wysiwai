@@ -122,19 +122,30 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false,origin
   if(!before.equals(Buffer.from(html))||!digest||hash(before)!==digest)throw Error('HTML changed')
   const page=mode==='folder'?parse(html):null
   const manual=[],edits=[],files=[]
-  const plan=styles({root,file,html,page,attribute,originals,edits,files,escape,viewport:doc.viewport})
-  const written=[],notes=doc.annotation||[]
+  const views=[doc,...doc.otherViews||[]]
+  const written=[],notes=[],rows=[]
+  for(const view of views){
+    const stamp=row=>({...row,viewport:view.viewport,variant:view.variant})
+    notes.push(...(view.annotation||[]).map(stamp))
+    rows.push(...[...view.variables||[],...view.elements].map(stamp))
+  }
+  const plan=styles({root,file,html,page,attribute,originals,edits,files,escape,points:doc.points,rows})
+  const single={...doc,otherViews:[]}
   const installed=new Map()
-  for(const row of [...doc.variables||[],...doc.elements]){
+  for(const row of rows){
     if(row.property==='annotation')continue
-    if(page&&row.plan&&!row.variable&&!doc.versionName&&doc.variant==='default'){
+    if(row.viewport&&row.viewport!=='wide'&&!row.plan||row.variant&&row.variant!=='default'){
+      manual.push({...row,reason:'view'})
+      continue
+    }
+    if(page&&row.plan&&!row.variable&&!doc.versionName&&row.variant==='default'){
       const reason=plan.add(row)
       if(reason)manual.push({...row,reason})
       else written.push({...row,file:plan.targets.get(row)})
       continue
     }
     if(page&&row.source&&!row.review){
-      const prepared=prepare(root,{...doc,elements:row.variable?[]:[row],variables:row.variable?[row]:[],groups:[]})
+      const prepared=prepare(root,{...single,viewport:'wide',elements:row.variable?[]:[row],variables:row.variable?[row]:[],groups:[]})
       if(prepared.files.length){written.push({...row,file:row.source.file});continue}
     }
     if(row.variable){manual.push(row);continue}
@@ -148,12 +159,12 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false,origin
       const id=row.imageId||/^#([\w-]+)$/.exec(row.selector)?.[1]
       const node=id&&page&&unique(page.nodes.filter(n=>attribute(n,'id')?.value===id))
       const attr=node&&attribute(node,'src')
-      if(path&&row.kind==='box'&&node&&node.tag===row.tag&&!row.review&&!doc.otherViews?.length&&!doc.versionName){
+      if(path&&row.kind==='box'&&node&&node.tag===row.tag&&!row.review&&!doc.versionName){
         const props=[['background-image',`url('${reference}')`],['background-position','center'],['background-repeat','no-repeat'],['background-size','cover']]
         if(row.hideText)props.push(['color','transparent'])
         if(plan.inline(node,props))written.push({...row,file})
         else manual.push(row)
-      }else if(path&&node?.tag==='img'&&attr?.value===row.from&&!row.review&&!doc.otherViews?.length&&!doc.versionName){
+      }else if(path&&node?.tag==='img'&&attr?.value===row.from&&!row.review&&!doc.versionName){
         written.push({...row,file})
         edits.push({...attr,value:reference})
         const sources=node.parent?.tag==='picture'?page.nodes.filter(n=>n.parent===node.parent&&n.tag==='source'):[]
@@ -164,12 +175,12 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false,origin
       }else manual.push({...row,newFile:path})
       continue
     }
-    const change=locate(doc.otherViews?.length||doc.versionName?null:page,row)
+    const change=locate(doc.versionName?null:page,row)
     if(change){edits.push(change);written.push({...row,file})}
     else manual.push(row)
   }
   const sources=written.filter(r=>r.source&&!r.plan)
-  if(sources.length)files.push(...prepare(root,{...doc,elements:sources.filter(r=>!r.variable),variables:sources.filter(r=>r.variable)}).files)
+  if(sources.length)files.push(...prepare(root,{...single,viewport:'wide',elements:sources.filter(r=>!r.variable),variables:sources.filter(r=>r.variable)}).files)
   if(originals){
     for(const row of manual)if(row.newFile&&!written.some(w=>w.property==='image'&&w.to===row.to)){
       const i=files.findIndex(f=>f.file===row.newFile)

@@ -1,3 +1,4 @@
+import {check,complete,restore,verified} from './drafts.mjs'
 import {channel} from './channel.mjs'
 import http from 'node:http'
 import {once} from 'node:events'
@@ -31,8 +32,9 @@ async function body(req){
   for await(const chunk of req){if((size+=chunk.length)>64*1024*1024)throw Error();data.push(chunk)}
   return JSON.parse(Buffer.concat(data).toString())
 }
-export async function host(target,{data,allowWrite=false}={}){
+export async function host(target,{data,allowWrite=false,launch}={}){
   const db=records(data),key=secret(),machine=secret()
+  let grace=0
   const tickets=new Map(),sessions=new Set([key])
   function invitation(){
     const token=secret()
@@ -54,27 +56,18 @@ export async function host(target,{data,allowWrite=false}={}){
   if(target)open(target)
   function info(){
     if(!active)return {recent:db.get('recent').items||[]}
-    return {epoch:state.epoch||0,viewport:state.viewport,page:page.url,path:active.path,kind:active.kind,cache:state.cache,undo:!!state.undo,changed:active.changed?.()}
+    return {checks:state.checks,epoch:state.epoch||0,viewport:state.viewport,page:page.url,path:active.path,kind:active.kind,cache:state.cache,undo:!!state.undo,changed:active.changed?.()}
   }
   function write(doc,dry){
     if(active.kind!=='folder'||active.changed())throw Error()
-    const k='wysiwai:'+JSON.stringify([active.path,doc.viewport+'@'+doc.variant])
-    const store=state.cache?.store||{}
-    if(Number(store[k+':revision']||0)!==doc.revision)throw Error('Draft changed')
-    const rows=JSON.parse(store[k]||'[]')
-    const {manual,files,id,written,notes,created}=active.write(doc,dry)
-    if(id){
-      const left=rows.filter(r=>!written.some(w=>r.selector===w.selector&&r.property===w.property&&r.to===w.to))
-      state.undo=id
-      state.viewport=doc.viewport
-      state.epoch=(state.epoch||0)+1
-      if(left.length)store[k]=JSON.stringify(left)
-      else delete store[k]
-      store[k+':revision']=String(doc.revision+1)
-      state.result={manual,written:written.length}
+    check(state,active.path,doc)
+    const result=active.write(doc,dry)
+    if(result.id){
+      complete(state,active.path,doc,result)
       db.put(name,state)
     }
-    return {files,manual,id,written,notes,created}
+    const {files,manual,id,written,notes,created}=result
+    return {files,manual,id,written,notes,created,checking:state.result?.checking}
   }
   function action(op,value){
     switch(op){
@@ -91,7 +84,20 @@ export async function host(target,{data,allowWrite=false}={}){
         const doc=pending;pending=null
         return write(doc,false)
       }
-      case 'undo':active.undo(state.undo);delete state.undo;delete state.result;state.epoch=(state.epoch||0)+1;db.put(name,state);return info()
+      case 'verified':
+        verified(state,active.path,value)
+        db.put(name,state)
+        return state.result
+      case 'undo':
+        active.undo(state.undo)
+        restore(state)
+        delete state.removed
+        delete state.checks
+        delete state.undo
+        delete state.result
+        state.epoch=(state.epoch||0)+1
+        db.put(name,state)
+        return info()
     }
     throw Error()
   }
@@ -104,7 +110,10 @@ export async function host(target,{data,allowWrite=false}={}){
     if(req.method!=='POST')throw Error()
     if(req.url==='/machine'&&permit(req.headers,shell.url,machine)){
       const result=await queue.run(await body(req))
-      if(result.browserConnected===false)result.url=invitation()
+      if(result.browserConnected===false){
+        if(Date.now()<grace)result.opened=true
+        else result.url=invitation()
+      }
       res.end(JSON.stringify(result))
       return
     }
@@ -141,8 +150,14 @@ export async function host(target,{data,allowWrite=false}={}){
     if(!active?.upgrade||req.headers.host!==new URL(page.url).host||req.headers.origin!==page.url)return socket.destroy()
     active.upgrade(req,socket,head,page.url)
   })
+  const url=shell.url+'/#'+key
+  if(launch){
+    grace=Date.now()+15000
+    try{if(!await launch(url))grace=0}
+    catch{grace=0}
+  }
   if(active)register()
-  return {url:shell.url+'/#'+key,close:()=>{
+  return {url,close:()=>{
     queue.close()
     if(active&&db.get(name+'-active').key===machine)db.put(name+'-active',{})
     return Promise.all([page.stop(),shell.stop()])

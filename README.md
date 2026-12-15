@@ -37,7 +37,7 @@ showflat ./site
 showflat mcp
 ```
 
-Ask the assistant to open the same absolute folder path you used. If `browserConnected` is false, open the complete link privately in your browser within five minutes. Wait for the page before asking again. A connected, empty selection means you need to click a layer.
+Ask the assistant to open the same absolute folder path you used. By default Showflat opens the user's browser and returns no invitation to MCP. If automatic opening fails, is disabled, or no browser connects within 15 seconds, the next tool response can include a single-use link valid for five minutes. Pass it privately to the human only. Assistants must never follow it. Anyone who uses it can reach browser confirmation controls. Wait until `browserConnected` is true. A connected, empty selection means you need to click a layer.
 
 ## Your first five minutes
 
@@ -47,7 +47,7 @@ Open **Swatches** and click a color to outline its uses. Choose **Export** to se
 
 ![Samples from the current page](docs/palette.jpg)
 
-Choose **Write to files**. Check each filename and both columns. Confirm the batch if it looks right. Otherwise cancel and revise your draft. Open the checkmark at the bottom to see the receipt or **Undo write**. A write removes completed edits from the current draft. Undo restores the files. Notes and unresolved edits stay in the editor. Use the arrow beside Write to export the change list.
+Choose **Write to files**. Check each filename and both columns. Confirm the batch if it looks right. Otherwise cancel and revise your draft. Open the checkmark at the bottom to see the receipt or **Undo write**. Review covers Wide, Tablet and Phone together. Undo restores the last batch of files and draft edits. Newer edits win when they overlap. Notes and unresolved edits stay in the editor. Use the arrow beside Write to export the change list.
 
 ![Review before writing to disk](docs/review.jpg)
 

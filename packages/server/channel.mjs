@@ -29,7 +29,9 @@ export function channel(write,allowWrite){
       if(!(allowWrite&&allow))return request({review:true})
       const doc=await request({export:true})
       const result=write(doc,false)
-      return {written:!!result.id,files:result.files,manualCount:result.manual.length}
+      const viewports=[...new Set([...result.written,...result.manual].map(r=>r.viewport))]
+      return {written:!!result.id&&!result.checking,verificationPending:!!result.checking,
+        viewports,files:result.files,manualCount:result.manual.length}
     },
     close(){for(const j of pending.values())j.finish(null)}
   }

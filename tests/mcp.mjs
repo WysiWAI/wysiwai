@@ -93,6 +93,7 @@ export async function mcp(b,run){
         assert.match(JSON.stringify(await call('export')),/Welcome/);return
       }
       const result=await call('writeback')
+      assert.deepEqual(result.viewports,['wide'])
       if(!allowWrite){
         await p.locator('dialog[open]').waitFor()
         assert.equal(readFileSync(t.page,'utf8'),html)
