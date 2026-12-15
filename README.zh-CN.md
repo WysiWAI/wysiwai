@@ -57,19 +57,19 @@ showflat mcp
 
 ## 上架以后
 
-把 `<owner>` 换成核实过的仓库账号，按所用客户端选一组。
+按所用客户端选一组。
 
 **Claude Code · 上架以后**
 
 ```sh
-claude plugin marketplace add <owner>/wysiwai
+claude plugin marketplace add WysiWAI/wysiwai
 claude plugin install showflat@wysiwai
 ```
 
 **Codex · 上架以后**
 
 ```sh
-codex plugin marketplace add <owner>/wysiwai
+codex plugin marketplace add WysiWAI/wysiwai
 codex plugin add showflat@wysiwai
 ```
 

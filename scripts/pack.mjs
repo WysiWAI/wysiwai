@@ -27,7 +27,7 @@ try{
   fs.writeFileSync(join(target,'THIRD_PARTY_NOTICES'),licenses)
   fs.writeFileSync(join(target,'modules.json'),JSON.stringify(modules,null,2))
   const {name,version,bin,author,license,engines,type}=pkg
-  const manifest={name,version,bin,author,license,engines,type,private:true,mcpName:'io.github.<owner>/showflat',description:'Review local web pages and propose edits on a shared canvas.'}
+  const manifest={name,version,bin,author,license,engines,type,private:true,mcpName:'io.github.WysiWAI/showflat',description:'Review local web pages and propose edits on a shared canvas.'}
   fs.writeFileSync(join(stage,'package.json'),JSON.stringify(manifest,null,2)+'\n')
   const file=execFileSync('npm',['pack','--offline','--silent','--ignore-scripts','--pack-destination',target],{cwd:stage,encoding:'utf8'}).trim()
   console.log(file,chunk.code.length,'characters',modules.length,'licenses')

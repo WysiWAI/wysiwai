@@ -1,6 +1,6 @@
 # Integration previews
 
-These files are draft listings. Replace `<owner>` and verify package ownership, versions, installation paths and current host schemas before use. The npx templates assume a published package. For offline use, configure your installed `showflat` command with the single argument `mcp` instead. Do not enable both a plugin and its standalone server in one host.
+These files are draft listings. Verify package ownership, versions, installation paths and current host schemas before use. The npx templates assume a published package. For offline use, configure your installed `showflat` command with the single argument `mcp` instead. Do not enable both a plugin and its standalone server in one host.
 
 - Claude Code reads the repository root `.claude-plugin/marketplace.json`. It points to the plugin under `integrations/claude/showflat`.
 - Codex reads the root `.agents/plugins/marketplace.json`. Its local source points to `integrations/codex`, which uses the compatible `.codex-plugin/plugin.json` layout.

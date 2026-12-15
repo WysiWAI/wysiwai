@@ -59,19 +59,19 @@ See the [skill](integrations/skill/SKILL.md) and [host templates](integrations/R
 
 ## After publication only
 
-Replace `<owner>` with the verified repository owner. Choose one host.
+Choose one host.
 
 **Claude Code · After publication only**
 
 ```sh
-claude plugin marketplace add <owner>/wysiwai
+claude plugin marketplace add WysiWAI/wysiwai
 claude plugin install showflat@wysiwai
 ```
 
 **Codex · After publication only**
 
 ```sh
-codex plugin marketplace add <owner>/wysiwai
+codex plugin marketplace add WysiWAI/wysiwai
 codex plugin add showflat@wysiwai
 ```
 

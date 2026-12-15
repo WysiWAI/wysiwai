@@ -31,7 +31,7 @@ export async function market(b,run){
     for(const file of ['README.md','README.zh-CN.md']){
       const guide=readFileSync(file,'utf8')
       for(const tool of ['claude','codex']){
-        assert.ok(guide.includes(tool+' plugin marketplace add <owner>/wysiwai'),tool)
+        assert.ok(guide.includes(tool+' plugin marketplace add WysiWAI/wysiwai'),tool)
         assert.ok(guide.includes(tool+' plugin '+(tool==='claude'?'install':'add')+' showflat@wysiwai'))
       }
     }

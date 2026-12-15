@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.<owner>/showflat",
+  "name": "io.github.WysiWAI/showflat",
   "description": "Propose and review edits to a local page together in WysiWAI.",
   "repository": {
-    "url": "https://github.com/<owner>/wysiwai",
+    "url": "https://github.com/WysiWAI/wysiwai",
     "source": "github"
   },
   "version": "0.1.0",

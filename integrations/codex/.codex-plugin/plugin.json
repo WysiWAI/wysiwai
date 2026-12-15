@@ -3,16 +3,16 @@
   "version": "0.1.0",
   "description": "Propose and review edits to a local page together in WysiWAI.",
   "author": {
-    "name": "<owner>"
+    "name": "WysiWAI maintainers"
   },
   "license": "MIT",
-  "repository": "https://github.com/<owner>/wysiwai",
+  "repository": "https://github.com/WysiWAI/wysiwai",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "WysiWAI",
     "shortDescription": "Propose and review edits to a local page together in WysiWAI.",
-    "developerName": "<owner>",
+    "developerName": "WysiWAI maintainers",
     "category": "Developer Tools"
   }
 }
