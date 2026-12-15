@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 // Only the workspace process and the trusted shell can access this queue.
 export function channel(write,allowWrite){
+  let seen=0
   const pending=new Map()
   function request(command){
     return new Promise((resolve,reject)=>{
@@ -14,6 +15,7 @@ export function channel(write,allowWrite){
   }
   return {
     take(){
+      seen=Date.now()
       const job=[...pending.values()].find(j=>!j.sent)
       if(!job)return {}
       job.sent=true
@@ -21,7 +23,8 @@ export function channel(write,allowWrite){
     },
     reply({id,value}){pending.get(id)?.finish(value);return {}},
     async run({tool,args,allow}){
-      if(tool==='ping')return {active:true}
+      const browserConnected=Date.now()-seen<2200
+      if(tool==='ping'||!browserConnected)return {browserConnected}
       if(tool!=='writeback')return request({tool,args})
       if(!(allowWrite&&allow))return request({review:true})
       const doc=await request({export:true})

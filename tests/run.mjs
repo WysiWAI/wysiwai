@@ -25,6 +25,7 @@ let b
 try{
   await run('logic',logic)
   b=await browser()
+  await (await import("./finish.mjs")).finish(b,run)
   await examples(b,run)
   await (await import('./appearance.mjs')).appearance(b,run)
   await (await import('./mcp.mjs')).mcp(b,run)

@@ -1,4 +1,5 @@
 export default {
+  help:"打开本地页面或启动编辑器。\n  showflat [文件夹 | 文件.html | http://localhost:5173]\n  showflat mcp [--allow-write]   标准输入输出模式。两端都明确允许才直接写入。\n  -h, --help    --version\n按 Ctrl+C 停止。",
   "stop":"按 Ctrl+C 退出。","local":"请打开本机文件夹、HTML 文件或本机 HTTP 地址，检查路径和已存草稿。",
   "hash": "哈希不符",
   "rollback": " · 已回滚 ",

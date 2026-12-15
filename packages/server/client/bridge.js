@@ -1,7 +1,7 @@
 const origin=document.querySelector('[data-shell]').dataset.shell
 const send=(action,value,id)=>parent.postMessage({action,value,id},origin)
 let flush,handle,last='',ctx,selected=[],assets={}
-async function init({cache={},path}){
+async function init({cache={},path,viewport,epoch}){
   const saved=k=>k.startsWith('wysiwai:')||['wysiwai.language','wysiwai.theme','wysiwai.intro'].includes(k)
   for(const k of Object.keys(localStorage))if(saved(k))localStorage.removeItem(k)
   for(const [k,v] of Object.entries(cache.store||{}))if(saved(k))localStorage.setItem(k,v)
@@ -16,6 +16,7 @@ async function init({cache={},path}){
   selected=cache.selected||[]
   const {mountWysiWAI}=await import('./core/index.js')
   handle=await mountWysiWAI({canvasURL:path,page:path,collaborative:true})
+  if(viewport&&viewport!=='wide')handle.setViewport(viewport)
   let busy=false
   async function sync(){
     const s=handle.session
@@ -28,7 +29,7 @@ async function init({cache={},path}){
       const signature=JSON.stringify([store,selected])
       if(signature===last)return
       Object.assign(assets,await bundle(s.draft.rows))
-      send('cache',{store,selected,assets});last=signature
+      send('cache',{store,selected,assets,epoch});last=signature
     }finally{busy=false}
   }
   flush=sync
@@ -44,7 +45,12 @@ addEventListener('message',async e=>{
       await flush()
       return send('reply',result,id)
     }
-    if(action==='export')return send('reply',JSON.parse((await handle.exportChanges()).json),id)
+    if(action==='export'){
+      const doc=JSON.parse((await handle.exportChanges()).json)
+      await flush()
+      const {annotate}=await import('./plan.js')
+      return send('reply',annotate(handle.session,doc),id)
+    }
   }catch{send('reply',null,id)}
 })
 send('ready')

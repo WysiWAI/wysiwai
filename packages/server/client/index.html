@@ -8,8 +8,8 @@ header,input,dialog{background:var(--panel,white);border-color:var(--edge,#ddd)}
 output{color:var(--alert,#994200)}
 iframe{color-scheme:light dark}
 </style>
-<header><strong>WysiWAI</strong><output></output><button hidden id="reload"></button><button hidden id="undo"></button><button hidden id="write"></button></header>
+<header><strong>WysiWAI</strong><output></output><button hidden id="details"></button><button hidden id="reload"></button><button hidden id="undo"></button><button hidden id="write"></button></header>
 <main hidden><h1>WysiWAI</h1><form><input id="target" required><button></button></form><h3></h3></main>
 <iframe hidden id="editor" name="editor" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>
-<dialog><h2></h2><pre></pre><footer><button id="cancel"></button><button id="confirm"></button></footer></dialog>
+<dialog><h2></h2><pre></pre><footer><button hidden id="export-rest"></button><button id="cancel"></button><button id="confirm"></button></footer></dialog>
 <script type="module" src="/shell.js"></script>

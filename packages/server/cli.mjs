@@ -11,7 +11,9 @@ const args=process.argv.slice(2)
 const target=args.find(a=>a!=='--allow-write')
 const allowWrite=args.includes('--allow-write')
 try{
-  if(target==='mcp')await (await import('../mcp/server.mjs')).start(allowWrite,launch)
+  if(target==='--version')console.log((await import('../../package.json',{with:{type:'json'}})).default.version)
+  else if(['--help','-h'].includes(target))console.log(msg('help'))
+  else if(target==='mcp')await (await import('../mcp/server.mjs')).start(allowWrite,launch)
   else {
     const app=await host(target,{allowWrite})
     console.log(app.url+'  '+msg('stop'))

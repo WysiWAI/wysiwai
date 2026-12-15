@@ -19,7 +19,10 @@ export function folder(target){
   const fingerprint=name=>hash(fs.readFileSync(resolveFile(root,name)))
   const originals=new Map([[file,fingerprint(file)]])
   function refresh(){
-    for(const name of originals.keys())originals.set(name,fingerprint(name))
+    for(const name of originals.keys()){
+      if(!fs.existsSync(resolve(root,name)))originals.delete(name)
+      else originals.set(name,fingerprint(name))
+    }
   }
   return {kind:'folder',identity,path:'/'+encodeURIComponent(file),
     handle(req,res){
@@ -37,7 +40,7 @@ export function folder(target){
       }catch{return true}
     },
     write(doc,dry){
-      const result=applyStatic(root,file,doc,{digest:originals.get(file),dry})
+      const result=applyStatic(root,file,doc,{digest:originals.get(file),dry,originals})
       if(!dry)refresh()
       return result
     },

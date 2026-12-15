@@ -5,7 +5,7 @@ import {shot} from './browser.mjs'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 export async function mcp(b,run){
-  for(const id of ['Join','Review','Conflict','Content','Allow','Version','Skill','Open','All'])await run('AI'+id,async()=>{
+  for(const id of ['Before','Offline','Empty','Owner','Join','Review','Conflict','Content','Allow','Version','Skill','Open','All'])await run('AI'+id,async()=>{
     if(id==='Skill'){
       for(const name of ['SKILL.md','SKILL.zh-CN.md'])assert.match(readFileSync('integrations/skill/'+name,'utf8'),/propose/)
       return
@@ -23,11 +23,22 @@ export async function mcp(b,run){
       }
       const tools=(await client.listTools()).tools.map(t=>t.name).sort()
       assert.deepEqual(tools,['changes','export','layers','open','propose','selection','versions','writeback'])
+      const selectionError=async()=> (await client.callTool({name:'selection',arguments:{}})).content[0].text
+      if(id==='Before')return assert.match(await selectionError(),/No project/i)
       const opened=await call('open',{target:t.root})
       if(app)assert.equal(new URL(opened.url).origin,new URL(app.url).origin)
-      const view=await ready(b,app?.url||opened.url)
+      if(id==='Offline'){
+        assert.equal(opened.browserConnected,false);assert.ok(new URL(opened.url).hash)
+        assert.match(await selectionError(),/ask.*http.*do not retry/i)
+      }
+      const view=await ready(b,id==='Offline'?opened.url:app?.url||opened.url)
       p=view.p
       const {u,f}=view
+      if(id==='Empty'||id==='Offline'){
+        await p.waitForTimeout(450)
+        assert.match(JSON.stringify(await call('selection')),/select a layer/i)
+        assert.equal((await call('open',{target:t.root})).browserConnected,true);return
+      }
       await f.locator('#hero').click()
       const selected=await call('selection')
       assert.match(JSON.stringify(selected),/#hero/)
@@ -46,6 +57,10 @@ export async function mcp(b,run){
       const note=u.getByLabel('Note to AI · Blue Pencil',{exact:true})
       await note.fill('Make it welcoming');await note.blur()
       assert.match(JSON.stringify(await call('changes',{section:'annotation'})),/welcoming/)
+      if(id==='Owner'){
+        const r=await call('changes')
+        assert.match(JSON.stringify(r.ownerNotes||[]),/welcoming/);assert.doesNotMatch(JSON.stringify(r.pageContent),/welcoming/);return
+      }
       const propose=()=>call('propose',{baseRevision:selected.revision,selector:'#hero',property:'text',value:'Welcome',reason:'A warmer opening'})
       if(id==='Conflict'){
         await f.locator('#hero').dblclick();await u.locator('[data-inline]').fill('Mine');await p.keyboard.press('Enter')

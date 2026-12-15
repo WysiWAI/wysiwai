@@ -33,6 +33,13 @@ async function body(req){
 }
 export async function host(target,{data,allowWrite=false}={}){
   const db=records(data),key=secret(),machine=secret()
+  const tickets=new Map(),sessions=new Set([key])
+  function invitation(){
+    const token=secret()
+    for(const [id,expires] of tickets)if(expires<Date.now())tickets.delete(id)
+    tickets.set(token,Date.now()+300000)
+    return shell.url+'/#join-'+token
+  }
   const queue=channel(write,allowWrite)
   const register=()=>db.put(name+'-active',{url:shell.url,key:machine})
   let active,state,name,page,shell,pending
@@ -47,44 +54,70 @@ export async function host(target,{data,allowWrite=false}={}){
   if(target)open(target)
   function info(){
     if(!active)return {recent:db.get('recent').items||[]}
-    return {page:page.url,path:active.path,kind:active.kind,cache:state.cache,undo:!!state.undo,changed:active.changed?.()}
+    return {epoch:state.epoch||0,viewport:state.viewport,page:page.url,path:active.path,kind:active.kind,cache:state.cache,undo:!!state.undo,changed:active.changed?.()}
   }
   function write(doc,dry){
     if(active.kind!=='folder'||active.changed())throw Error()
-    const {manual,files,id}=active.write(doc,dry)
-    if(id){state.undo=id;db.put(name,state)}
-    return {files,manual,id}
+    const k='wysiwai:'+JSON.stringify([active.path,doc.viewport+'@'+doc.variant])
+    const store=state.cache?.store||{}
+    if(Number(store[k+':revision']||0)!==doc.revision)throw Error('Draft changed')
+    const rows=JSON.parse(store[k]||'[]')
+    const {manual,files,id,written,notes,created}=active.write(doc,dry)
+    if(id){
+      const left=rows.filter(r=>!written.some(w=>r.selector===w.selector&&r.property===w.property&&r.to===w.to))
+      state.undo=id
+      state.viewport=doc.viewport
+      state.epoch=(state.epoch||0)+1
+      if(left.length)store[k]=JSON.stringify(left)
+      else delete store[k]
+      store[k+':revision']=String(doc.revision+1)
+      state.result={manual,written:written.length}
+      db.put(name,state)
+    }
+    return {files,manual,id,written,notes,created}
   }
   function action(op,value){
     switch(op){
       case 'info':return info()
       case 'open':if(!active){open(value);return info()}break
-      case 'cache':state.cache=value;db.put(name,state);return {}
+      case 'cache':if(value.epoch!==(state.epoch||0))return {stale:true}
+        state.cache=value;db.put(name,state);return {}
       case 'take':return queue.take()
       case 'reply':return queue.reply(value)
-      case 'status':return {changed:active.changed?.(),undo:!!state.undo}
+      case 'status':return {epoch:state.epoch||0,result:state.result,changed:active.changed?.(),undo:!!state.undo}
       case 'reload':open(active.identity);return info()
       case 'preview':pending=value;return write(value,true)
       case 'confirm':{
         const doc=pending;pending=null
         return write(doc,false)
       }
-      case 'undo':active.undo(state.undo);delete state.undo;db.put(name,state);return info()
+      case 'undo':active.undo(state.undo);delete state.undo;delete state.result;state.epoch=(state.epoch||0)+1;db.put(name,state);return info()
     }
     throw Error()
   }
   shell=await listen(async(req,res)=>{
     res.setHeader('Content-Security-Policy',`default-src 'self'; frame-ancestors 'none'; frame-src ${page.url}; style-src 'self' 'unsafe-inline'; base-uri 'none'`)
     if(req.method==='GET'){
-      if(!['/','/shell.js','/locales/index.js','/actions.js'].includes(req.url))throw Error()
+      if(!['/','/shell.js','/locales/index.js','/actions.js','/locales/review.js'].includes(req.url))throw Error()
       return serve(resolveFile(base,'server/client/'+(req.url==='/'?'index.html':req.url.slice(1))),res)
     }
     if(req.method!=='POST')throw Error()
     if(req.url==='/machine'&&permit(req.headers,shell.url,machine)){
-      res.end(JSON.stringify(await queue.run(await body(req))))
+      const result=await queue.run(await body(req))
+      if(result.browserConnected===false)result.url=invitation()
+      res.end(JSON.stringify(result))
       return
     }
-    if(!permit(req.headers,shell.url,key))throw Error()
+    if(req.url==='/join'){
+      const token=req.headers['x-showflat']?.slice(5)
+      if(!permit(req.headers,shell.url,'join-'+token)||!(tickets.get(token)>Date.now()))throw Error()
+      tickets.delete(token)
+      const session=secret()
+      sessions.add(session)
+      res.end(JSON.stringify({key:session}));return
+    }
+    const session=req.headers['x-showflat']
+    if(!sessions.has(session)||!permit(req.headers,shell.url,session))throw Error()
     const value=await body(req)
     res.setHeader('Content-Type','application/json')
     res.end(JSON.stringify(await action(req.url.slice(1),value)))
@@ -98,7 +131,7 @@ export async function host(target,{data,allowWrite=false}={}){
         res.setHeader('Content-Security-Policy',`frame-ancestors ${shell.url}`)
         return res.end(`<body style="margin:0"><script type="module" src="/__wai/bridge.js" data-shell="${shell.url}"></script>`)
       }
-      if(['/__wai/bridge.js','/__wai/canvas.js'].includes(route))return serve(resolveFile(base,'server/client/'+route.slice(7)),res)
+      if(['/__wai/bridge.js','/__wai/canvas.js','/__wai/plan.js'].includes(route))return serve(resolveFile(base,'server/client/'+route.slice(7)),res)
       if(route.startsWith('/__wai/core/'))return serve(resolveFile(base,route.slice(7)),res)
       if(!['GET','HEAD'].includes(req.method)&&req.headers.origin!==page.url)throw Error()
       active.handle(req,res,page.url,shell.url)

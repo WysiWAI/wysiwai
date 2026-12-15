@@ -1,3 +1,4 @@
+import {styles} from './styles.mjs'
 import {resolveFile} from './policy.mjs'
 import {prepare} from './apply.mjs'
 import {readFileSync,realpathSync,existsSync} from 'node:fs'
@@ -11,13 +12,18 @@ const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>',
 const decode=s=>s.replace(/&(amp|lt|gt|quot|#39|apos);/g,(_,k)=>({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",'#39':"'"})[k])
 const voidTag=/^(img|br|hr|input|source|meta|link|area|base|col|embed|param|track|wbr)$/
 function parse(html){
-  const nodes=[],text=[],stack=[]
+  const nodes=[],text=[],stack=[],styles=[]
+  let head
   const re=/<!--[\s\S]*?-->|<(script|style|textarea|template)\b[^>]*>[\s\S]*?<\/\1\s*>|<\/?[\w!-]+(?:[^"'<>]|"[^"]*"|'[^']*')*>|[^<]+/gi
   let at=0
   for(const m of html.matchAll(re)){
     const [raw,skip]=m
     if(m.index!==at)return
     at+=raw.length
+    if(skip?.toLowerCase()==='style'){
+      const offset=raw.indexOf('>')+1
+      styles.push({start:m.index+offset,css:raw.slice(offset,raw.lastIndexOf('<'))})
+    }
     if(skip||raw.startsWith('<!'))continue
     if(!raw.startsWith('<')){
       text.push({raw,parent:stack.at(-1),start:m.index,end:at})
@@ -27,6 +33,7 @@ function parse(html){
     if(raw.startsWith('</')){
       const node=stack.pop()
       if(node?.tag!==tag)return
+      if(tag==='head')head=m.index
       node.end=at
       continue
     }
@@ -35,7 +42,7 @@ function parse(html){
     if(!voidTag.test(tag)&&!raw.endsWith('/>'))stack.push(node)
   }
   if(stack.length||at!==html.length)return
-  return {nodes,text}
+  return {nodes,text,styles,head}
 }
 function attribute(node,name){
   const attrs=[...node.raw.matchAll(/\s+([:\w.-]+)\s*=\s*("([^"]*)"|'([^']*)')/g)].filter(m=>m[1]===name)
@@ -104,7 +111,7 @@ function install(root,row,assets,files){
   files.push({file,before:null,after:bytes})
   return file
 }
-export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
+export function applyStatic(root,file,doc,{digest,mode='folder',dry=false,originals}={}){
   root=realpathSync(root)
   if(!dry)recover(root)
   if(!/\.html?$/i.test(file))throw Error('Expected project HTML')
@@ -115,15 +122,22 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
   if(!before.equals(Buffer.from(html))||!digest||hash(before)!==digest)throw Error('HTML changed')
   const page=mode==='folder'?parse(html):null
   const manual=[],edits=[],files=[]
-  const css=doc.elements.filter(r=>r.source&&!r.review)
-  if(page&&(css.length||doc.variables?.length)){
-    const prepared=prepare(root,{...doc,elements:css,variables:doc.variables||[]})
-    files.push(...prepared.files)
-    manual.push(...prepared.manual)
-  }
+  const plan=styles({root,file,html,page,attribute,originals,edits,files,escape,viewport:doc.viewport})
+  const written=[],notes=doc.annotation||[]
   const installed=new Map()
-  for(const row of doc.elements){
-    if(page&&css.includes(row))continue
+  for(const row of [...doc.variables||[],...doc.elements]){
+    if(row.property==='annotation')continue
+    if(page&&row.plan&&!row.variable&&!doc.versionName&&doc.variant==='default'){
+      const reason=plan.add(row)
+      if(reason)manual.push({...row,reason})
+      else written.push({...row,file:plan.targets.get(row)})
+      continue
+    }
+    if(page&&row.source&&!row.review){
+      const prepared=prepare(root,{...doc,elements:row.variable?[]:[row],variables:row.variable?[row]:[],groups:[]})
+      if(prepared.files.length){written.push({...row,file:row.source.file});continue}
+    }
+    if(row.variable){manual.push(row);continue}
     if(row.property==='image'){
       let path=installed.get(row.to)
       if(!path){
@@ -135,13 +149,12 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
       const node=id&&page&&unique(page.nodes.filter(n=>attribute(n,'id')?.value===id))
       const attr=node&&attribute(node,'src')
       if(path&&row.kind==='box'&&node&&node.tag===row.tag&&!row.review&&!doc.otherViews?.length&&!doc.versionName){
-        const css=`background-image:url('${reference}');background-position:center;background-repeat:no-repeat;background-size:cover`+(row.hideText?';color:transparent':'')
-        const old=attribute(node,'style')
-        const at=node.start+node.raw.replace(/\/?>$/,'').length
-        if(old&&!/!important|[{}]/i.test(old.value))edits.push({...old,value:escape(old.value+';'+css)})
-        else if(!/\sstyle\b/i.test(node.raw))edits.push({start:at,end:at,value:' style="'+css+'"'})
+        const props=[['background-image',`url('${reference}')`],['background-position','center'],['background-repeat','no-repeat'],['background-size','cover']]
+        if(row.hideText)props.push(['color','transparent'])
+        if(plan.inline(node,props))written.push({...row,file})
         else manual.push(row)
       }else if(path&&node?.tag==='img'&&attr?.value===row.from&&!row.review&&!doc.otherViews?.length&&!doc.versionName){
+        written.push({...row,file})
         edits.push({...attr,value:reference})
         const sources=node.parent?.tag==='picture'?page.nodes.filter(n=>n.parent===node.parent&&n.tag==='source'):[]
         for(const element of [node,...sources]){
@@ -152,9 +165,19 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
       continue
     }
     const change=locate(doc.otherViews?.length||doc.versionName?null:page,row)
-    if(change)edits.push(change)
+    if(change){edits.push(change);written.push({...row,file})}
     else manual.push(row)
   }
+  const sources=written.filter(r=>r.source&&!r.plan)
+  if(sources.length)files.push(...prepare(root,{...doc,elements:sources.filter(r=>!r.variable),variables:sources.filter(r=>r.variable)}).files)
+  if(originals){
+    for(const row of manual)if(row.newFile&&!written.some(w=>w.property==='image'&&w.to===row.to)){
+      const i=files.findIndex(f=>f.file===row.newFile)
+      if(i!==-1)files.splice(i,1)
+      delete row.newFile
+    }
+  }
+  plan.flush()
   let after=html,limit=html.length
   const removed=edits.filter(edit=>edit.remove)
   const effective=edits.filter(e=>!removed.some(r=>e!==r&&e.start>r.start&&e.end<=r.end))
@@ -164,7 +187,7 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
     limit=start
   }
   if(after!==html)files.push({file,before,after})
-  return {manual,preview:after,files:files.map(f=>f.file),id:!dry&&files.length?transact(root,files):null}
+  return {manual,written,notes,created:files.filter(f=>f.before===null).map(f=>f.file),preview:after,files:files.map(f=>f.file),id:!dry&&files.length?transact(root,files):null}
 }
 
 export function stageAssets(root,doc){

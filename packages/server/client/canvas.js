@@ -19,7 +19,7 @@ function compare(versions,{left,right}){
 export async function execute(handle,{tool,args}){
   const s=handle.session
   const {offset=0,limit=20,query='',section='elements'}=args
-  let rows
+  let rows,ownerNotes
   switch(tool){
     case 'propose':return s.proposals.add(args)
     case 'selection':rows=s.units.map(describe);break
@@ -35,10 +35,13 @@ export async function execute(handle,{tool,args}){
         const text=JSON.stringify(doc),size=12000
         return {chunk:text.slice(offset,offset+size),revision:doc.revision,next:offset+size<text.length?offset+size:null}
       }
-      rows=doc[section];break
+      ownerNotes=doc.annotation.slice(offset,offset+limit)
+      rows=section==='annotation'?doc.annotation:doc[section].filter(r=>r.property!=='annotation')
+      if(section==='otherViews')rows=rows.map(({annotation,elements,...view})=>({...view,elements:elements.filter(r=>r.property!=='annotation')}))
+      break
     }
     default:throw Error()
   }
   const items=rows.slice(offset,offset+limit)
-  return {revision:s.draft.revision,total:rows.length,next:offset+limit<rows.length?offset+limit:null,items:tool==='layers'?items.map(describe):items}
+  return {ownerNotes,revision:s.draft.revision,total:rows.length,next:offset+limit<rows.length?offset+limit:null,items:section==='annotation'?[]:tool==='layers'?items.map(describe):items}
 }

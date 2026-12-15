@@ -1,4 +1,5 @@
 export default {
+  help:"Open a local page or start the editor.\n  showflat [folder | file.html | http://localhost:5173]\n  showflat mcp [--allow-write]   Start stdio. Enable direct writes only with permission on both processes.\n  -h, --help    --version\nPress Ctrl+C to stop.",
   "stop":"Press Ctrl+C to stop.","local":"Open a local folder, HTML file or HTTP localhost address. Check the path and saved data.",
   "hash": "Path or hash mismatch",
   "rollback": " · Rolled back ",
