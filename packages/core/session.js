@@ -1,4 +1,5 @@
 import {trText} from './locales/index.js'
+import {editor} from './text/text.js'
 import {remember,identity} from './recognize/identity.js'
 import {confirmAction} from './dialog.js'
 import {layerTools} from './layer-tools.js'
@@ -43,9 +44,11 @@ export function start(doc,ui,config,state){
   ctx.commands=commands(ctx)
   ctx.revisions=versions(ctx)
   ctx.cursor=pointer(ctx)
+  ctx.text=editor(ctx)
   ctx.selection=selection(ctx)
   const stop=grouping(ctx)
   const observer=new MutationObserver(records=>{
+    ctx.text.observe(records)
     if(records.some(r=>r.type!=='childList'||[...r.addedNodes,...r.removedNodes].some(n=>n.localName!=='wysiwai-paper')))schedule()
   })
   function schedule(){
@@ -128,7 +131,8 @@ export function start(doc,ui,config,state){
   function refresh(keys=ctx.units.map(key)){
     observer.disconnect()
     ctx.cursor.clear()
-    paint.render(draft.rows)
+    paint.render(draft.rows.filter(r=>!ctx.text.controlled(r)))
+    ctx.contentIndex=null
     project(ctx)
     ctx.layers.apply()
     choose(keys.map(id=>ctx.byId.get(id)))
@@ -182,6 +186,7 @@ export function start(doc,ui,config,state){
     ctx.rulers.dispose()
     ctx.layers.dispose()
     ctx.cursor.dispose()
+    ctx.text.dispose()
     ctx.selection.dispose()
     ctx.model.dispose()
     paint.restore()

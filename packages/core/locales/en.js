@@ -342,5 +342,16 @@ export default {
   "item": " item",
   "english": "English",
   "chinese": "中文",
-  "closing": "”?"
+  "closing": "”?",
+  "content": "Content",
+  "alt": "Alt text",
+  "placeholder": "Placeholder",
+  "overflow": "Seamfit · Text may clip or overlap",
+  "controlled": "Page code controls this text",
+  "pieces": "This line has {n} fragments",
+  "only": "Only here",
+  "together": "Change all {n}",
+  "uses": "{n} uses",
+  "textScope": "Text scope",
+  "inline": "Edit on canvas"
 }

@@ -342,5 +342,16 @@ export default {
   "item": " 项",
   "english": "English",
   "chinese": "中文",
-  "closing": "」。"
+  "closing": "」。",
+  "content": "内容",
+  "alt": "图片说明",
+  "placeholder": "提示字",
+  "overflow": "合缝检查 · 文字可能被截断或重叠",
+  "controlled": "这段字由页面程序控制",
+  "pieces": "这句被拆成了 {n} 段",
+  "only": "只改这处",
+  "together": "一起改 {n} 处",
+  "uses": "共 {n} 处",
+  "textScope": "文字范围",
+  "inline": "在画布上改字"
 }

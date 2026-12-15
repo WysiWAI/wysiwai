@@ -1,4 +1,5 @@
 import {trText} from './locales/index.js'
+import {setFragment} from './text/text.js'
 import {identity,match} from './recognize/identity.js'
 import {selector} from './recognize/layers.js'
 import {material,applyFilters} from './materials.js'
@@ -82,7 +83,11 @@ export function painter(doc,config){
       }
       const fx={}
       for(const [key,value] of Object.entries(styles)){
-        if(key.startsWith('filter.'))fx[key.slice(7)]=value
+        if(key.startsWith('text.')||key==='placeholder'||key==='alt'){
+          if(!setFragment(el,key,value,undo))missing.add(path)
+          else if(value.includes('\n'))set(el,'white-space','pre-wrap')
+        }
+        else if(key.startsWith('filter.'))fx[key.slice(7)]=value
         else set(el,key,value)
       }
       if(Object.keys(fx).length)applyFilters(material(el,config),fx,set,undo,path)

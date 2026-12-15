@@ -57,6 +57,7 @@ export async function buildDelivery(ctx,version){
   }
   for(const row of rows){
     delete row.source
+    if(ctx.paint.missing.has(row.selector)||version||others.length||ctx.viewport!=='wide'||ctx.variant!=='default')row.review=true
     const node=ctx.byId.get(row.selector)
     if(row.variable){
       const t=ctx.model.tokens.get(row.selector===':root'?row.variable:row.selector+'|'+row.variable)

@@ -258,14 +258,17 @@ export function properties(ctx){
       reset.title=trText('propertiesResetAllFourFilters')
       group.append(reset)
     }
-    if(el.textContent.trim() || el.matches('input,textarea')){
+    if(el.textContent.trim() || el.matches('input,textarea,img')){
       const text=section(trText('groupsText'))
+      ctx.text.panel(text,node)
+      if(!el.matches('img')){
       add(text,'font-family',trText('commandsFont'),'font')
       add(text,'font-size',trText('arrangeFontSize'))
       add(text,'font-weight',trText('commandsWeight'),'weight')
       add(text,'line-height',trText('commandsLineHeight'))
       add(text,'letter-spacing',trText('commandsTracking'))
       add(text,'color',trText('commandsColor'),'color')
+      }
     }
     if(padding.some(k=>parseFloat(cs.getPropertyValue(k)))){
       const pad=section(trText('propertiesPadding'))

@@ -80,3 +80,7 @@ main[data-panning=grabbing] * {cursor:grabbing!important}
   background:linear-gradient(to right,transparent 2px,#008bb9 2px 3px,transparent 3px)}
 .manual-guide.horizontal {left:16px;right:0;height:5px;margin-top:-2px;cursor:ns-resize;
   background:linear-gradient(to bottom,transparent 2px,#008bb9 2px 3px,transparent 3px)}
+.copy-field {display:grid;gap:5px;margin:8px 0;color:var(--muted);font-size:12px}
+.copy-field textarea,[data-inline] {font:inherit;color:var(--ink);line-height:1.55;border:1px solid var(--line);border-radius:5px;background:var(--paper);padding:6px;resize:vertical;width:100%;user-select:text}
+.copy-field textarea:focus,[data-inline]:focus {outline:2px solid var(--blue);outline-offset:1px}
+[data-inline] {position:fixed;z-index:20;resize:none;padding:3px;box-shadow:0 4px 14px #14254522}

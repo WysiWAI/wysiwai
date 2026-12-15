@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict'
+import {demo} from './examples.mjs'
+import {wait} from './new.mjs'
+import {shot} from './browser.mjs'
+import {type} from './more.mjs'
+export async function copyedit(b,run){
+  const test=(id,fn)=>run(id,async()=>{
+    const a=await demo(b)
+    a.p.setDefaultTimeout(2000)
+    try{
+      await fn(a)
+      assert.deepEqual(a.errors,[])
+      await shot(a.p,id)
+    }finally{await a.p.close()}
+  })
+  await test('T1',async({p,f,u})=>{
+    const el=f.locator('#title')
+    const old=await el.innerText()
+    await el.dblclick({position:{x:27,y:16}})
+    const box=u.locator('[data-inline]')
+    await box.waitFor()
+    assert.ok(await box.evaluate(e=>e.selectionStart>0&&e.selectionStart<e.value.length))
+    await box.evaluate(e=>{
+      e.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}))
+      e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))
+      e.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}))
+    })
+    assert.ok(await box.isVisible())
+    await box.fill('一')
+    await box.press('Shift+Enter')
+    await box.evaluate(e=>{
+      const d=new DataTransfer()
+      d.setData('text/html','<b>二</b>')
+      d.setData('text/plain','二')
+      e.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,cancelable:true,bubbles:true}))
+    })
+    await box.press('Enter')
+    assert.equal(await el.textContent(),'一\n二')
+    assert.equal(await el.locator('b').count(),0)
+    await p.keyboard.press('Enter')
+    await box.fill('cancel')
+    await box.press('Escape')
+    assert.equal(await el.textContent(),'一\n二')
+    await p.keyboard.press('Control+z')
+    assert.equal(await el.innerText(),old)
+  })
+  await test('T2',async({p,f,u,input})=>{
+    const cta=f.locator('#cta')
+    await cta.evaluate(e=>{window.oldIcon=e.firstElementChild;e.addEventListener('custom',()=>e.dataset.bound='yes')})
+    await cta.click()
+    await type(input('内容'),'Go & <see>')
+    assert.ok(await cta.evaluate(e=>{e.dispatchEvent(new Event('custom'));return window.oldIcon===e.firstElementChild&&e.dataset.bound==='yes'}))
+    await type(input('字号'),17)
+    await p.reload()
+    await wait(p)
+    assert.deepEqual(await p.evaluate(()=>{const e=wysiwai.session.doc.querySelector('#cta');return [e.textContent,e.style.fontSize]}),['Go & <see>','17px'])
+  })
+  await test('T3',async({p,u,f,input})=>{
+    const words=f.locator('li span')
+    await words.first().click()
+    await type(input('内容'),'First')
+    assert.equal(await words.last().innerText(),'湖边小径')
+    await p.keyboard.press('Control+z')
+    await input('文字范围').selectOption('all')
+    await type(input('内容'),'Both')
+    assert.deepEqual(await words.allTextContents(),['Both','Both'])
+    for(const [id,attr] of [['email','placeholder'],['portrait','alt']]){
+      await f.locator('#'+id).click()
+      await type(input('内容'),id)
+      assert.equal(await f.locator('#'+id).getAttribute(attr),id)
+    }
+  })
+  await test('T4',async({p,u,f,input,click})=>{
+    await f.locator('#title').click()
+    await type(input('内容'),'New')
+    await p.keyboard.press('Control+Alt+c')
+    await f.locator('#story').click()
+    await p.keyboard.press('Control+Alt+v')
+    await f.locator('#title').click({modifiers:['Shift']})
+    await p.keyboard.press('Control+g')
+    assert.ok(await p.evaluate(()=>wysiwai.session.draft.rows.some(r=>r.group)))
+    await click('版本')
+    await click('存为版本')
+    await input('版本名称').fill('Saved')
+    await click('保存版本')
+    await click('开始对比')
+    const pair=await u.locator('.compare iframe').evaluateAll(fs=>fs.map(f=>f.contentDocument.querySelector('#title').textContent))
+    assert.equal(pair[1],'New')
+    assert.notEqual(pair[0],pair[1])
+  })
+  await test('T7',async({p,f,u})=>{
+    const story=f.locator('#story')
+    await story.dblclick()
+    await u.locator('[data-inline]').fill('Blur')
+    await u.locator('.brand').click()
+    assert.equal(await story.innerText(),'Blur')
+    await story.evaluate(e=>e.innerHTML='<span>一</span><span>二</span><span>三</span>')
+    await p.evaluate(()=>wysiwai.refresh())
+    await story.locator('span').first().click()
+    assert.match(await u.locator('.right').innerText(),/拆成了 3 段/)
+  })
+  await test('T5',async({p,u,f,input})=>{
+    const title=f.locator('#title')
+    await title.evaluate(e=>e.style.cssText='width:100px;overflow:hidden;white-space:nowrap')
+    await title.click()
+    await type(input('内容'),'More text than this narrow heading can hold')
+    assert.match(await u.locator('.toast').textContent(),/合缝/)
+    for(let i=0;i<5;i++){
+      await title.evaluate(e=>e.firstChild.data='沿着日落，走到湖边')
+      await p.waitForTimeout(160)
+      if(!i)assert.match(await title.innerText(),/More/)
+    }
+    assert.match(await u.locator('.toast').textContent(),/页面程序/)
+  })
+}

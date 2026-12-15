@@ -235,7 +235,8 @@ export function selection(ctx){
     const step=e.shiftKey?10:1
     const shift={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key]
     const cmd=e.ctrlKey || e.metaKey
-    if(cancelDrag&&e.key==='Escape')cancelDrag()
+    if(e.key==='Enter'&&ctx.units.length===1&&ctx.text.begin(ctx.units[0])){}
+    else if(cancelDrag&&e.key==='Escape')cancelDrag()
     else if(cmd && e.key.toLowerCase()==='z')ctx.history(e.shiftKey?'redo':'undo')
     else if(cmd && e.key.toLowerCase()==='y')ctx.history('redo')
     else if(e.key==='Escape')ctx.pick(ctx.units.at(-1)?.parent,false,true)
@@ -275,7 +276,7 @@ export function selection(ctx){
   win.addEventListener('dblclick',e=>{
     if(ctx.preview||ctx.folded)return
     const n=hit(doc,ctx.nodes,e.clientX,e.clientY,false)
-    if(n)ctx.enter(n)
+    if(n&&(ctx.units[0]?.virtual||!ctx.text.begin(n,e)))ctx.enter(n)
   },opts)
   for(const w of [win,window])w.addEventListener('keyup',e=>{
     if(e.key==='Alt')show([],0)
