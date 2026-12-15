@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {div,make,track} from './ui.js'
 
 export function rulers(ctx){
@@ -41,7 +42,7 @@ export function rulers(ctx){
       const {el,i}=line
       line.pos=Math.round(((i?ev.clientY-r.y:ev.clientX-r.x)-start[i])/s)
       el.style[axes[i]]=start[i]+line.pos*s+'px'
-      el.title=line.pos+' 像素，双击删除'
+      el.title=line.pos+trText('rulersPxDoubleClickTo')
     }
     place(e)
     track(e,place,save)
@@ -49,7 +50,7 @@ export function rulers(ctx){
   const key=ctx.draft.key+':guides'
   function save(){
     try{ctx.storage.setItem(key,JSON.stringify(lines.map(({i,pos})=>({i,pos}))))}
-    catch{ctx.ui.tell('参考线未保存')}
+    catch{ctx.ui.tell(trText('rulersGuidesCouldNotBe'))}
   }
   function add(i,pos){
     const el=div('manual-guide '+(i?'horizontal':'vertical'))
@@ -65,10 +66,10 @@ export function rulers(ctx){
       if(![0,1].includes(i)||!Number.isFinite(pos))throw Error()
       add(i,pos)
     }
-  }catch{ctx.ui.tell('参考线需要核对')}
+  }catch{ctx.ui.tell(trText('rulersCheckGuides'))}
   for(const [j,bar] of bars.entries()){
     main.append(bar)
-    bar.title='拖出'+(j?'竖':'横')+'参考线'
+    bar.title=trText('rulersDragOutA')+(j?trText('rulersVertical'):trText('arrangeHorizontalAlt'))+trText('rulersGuide')
     bar.onpointerdown=e=>{
       if(e.button!==0)return
       drag(e,add(1-j,0))

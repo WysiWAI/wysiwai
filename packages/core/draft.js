@@ -1,4 +1,16 @@
+import {trText,labelId} from './locales/index.js'
 
+export function encodeRow(row){
+  const {label,name,action,...data}=row
+  data.labelId=labelId(label)||data.labelId||row.property
+  if(action)data.actionId=labelId(action)||data.actionId||row.property
+  return data
+}
+export function decodeRow(row){
+  if(!row.labelId)return row
+  return {...row,label:trText(row.labelId),name:row.group?JSON.parse(row.to).name:row.variable||row.selector,
+    action:row.actionId?trText(row.actionId):undefined}
+}
 export const keyOf = row => JSON.stringify([row.selector,row.property])
 
 export class Draft {
@@ -14,10 +26,10 @@ export class Draft {
       const saved=JSON.parse(this.snapshot || '[]')
       if (!Array.isArray(saved) || saved.some(r=>!r?.selector || !r.property || typeof r.to!=='string' ||
         (r.group&&!JSON.parse(r.to)))) throw Error()
-      this.rows=saved
+      this.rows=saved.map(decodeRow)
     } catch {
       this.blocked=true
-      warn('无法读取这份草稿，原内容仍在浏览器中')
+      warn(trText('draftDraftUnreadableOriginalPreserved'))
     }
   }
 
@@ -63,20 +75,20 @@ export class Draft {
 
   save(rows){
     this.rows=rows
-    if(this.blocked)return this.warn('原草稿损坏，请先导出当前改动')
+    if(this.blocked)return this.warn(trText('draftDamagedDraftExportChanges'))
     try {
-      const next=rows.length?JSON.stringify(rows):null
+      const next=rows.length?JSON.stringify(rows.map(encodeRow)):null
       const live=this.storage.getItem(this.key)??null
       if(live!==this.snapshot && live!==next){
         this.conflict ||= this.key+':conflict:'+Date.now()+'-'+Math.random().toString(36).slice(2)
-        this.storage.setItem(this.conflict,JSON.stringify(rows))
-        return this.warn('其他窗口已改此稿，两份均保留。请导出当前版本核对')
+        this.storage.setItem(this.conflict,JSON.stringify(rows.map(encodeRow)))
+        return this.warn(trText('draftAnotherTabChangedThis'))
       }
       if(next) this.storage.setItem(this.key,next)
       else this.storage.removeItem(this.key)
       this.snapshot=next
     } catch {
-      this.warn('草稿未写入浏览器，请在切换页面前导出')
+      this.warn(trText('draftDraftCouldNotBe'))
     }
   }
 }

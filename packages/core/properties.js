@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {make,btn,div,group,options,track,icon} from './ui.js'
 import {layoutRows,geometry,css,elementRow,round} from './apply.js'
 import {filters,readFilters} from './materials.js'
@@ -16,9 +17,9 @@ function position(ctx,groupNode){
     const field=numeric(label,last[prop],v=>ctx.commit(edits(v)),size?{min:1}:{})
     if(items.some(o=>o.start[prop]!==last[prop])){
       field.value=''
-      field.placeholder='混合'
+      field.placeholder=trText('propertiesMixed')
     }
-    const grip=make('span',{title:'左右拖动调数值，单位为像素'},label)
+    const grip=make('span',{title:trText('propertiesDragToAdjustPixels')},label)
     grip.onpointerdown=e=>{
       track(e,ev=>{
         field.value=Math.max(size?1:-Infinity,round(last[prop]+(ev.clientX-e.clientX)*(ev.shiftKey?10:1)))
@@ -38,7 +39,7 @@ function channels(value){
   return context.getImageData(0,0,1,1).data
 }
 function colorControls(label,value,change){
-  const swatch=make('input',{type:'color',ariaLabel:label+'取色'})
+  const swatch=make('input',{type:'color',ariaLabel:label+trText('propertiesPickColor')})
   const [r,g,b,a]=channels(value)
   swatch.value='#'+[r,g,b].map(n=>n.toString(16).padStart(2,'0')).join('')
   const text=make('input',{ariaLabel:label,value:a===255?swatch.value:value})
@@ -56,7 +57,7 @@ function fonts(config,label,value,change){
     if(!metrics.has(family)){
       context ||= document.createElement('canvas').getContext('2d')
       context.font='32px '+family
-      metrics.set(family,context.measureText('山海明月 WMi1_024').width)
+      metrics.set(family,context.measureText(trText('propertiesWmi')).width)
     }
     return metrics.get(family)
   }
@@ -65,8 +66,8 @@ function fonts(config,label,value,change){
     .map(v=>({name:v.trim().replaceAll('"',''),value:v.trim()}))
   const items=candidates.map(f=>({...f,font:f.value}))
   const match=items.find(f=>clean(f.value)===clean(value))
-  if(!match)items.unshift({name:'当前 · '+value.split(',')[0].replaceAll('"',''),value,font:value})
-  if(!config.fonts.length)items.push({name:'衬线',value:'serif',font:'serif'},{name:'无衬线',value:'sans-serif',font:'sans-serif'})
+  if(!match)items.unshift({name:trText('propertiesCurrent')+value.split(',')[0].replaceAll('"',''),value,font:value})
+  if(!config.fonts.length)items.push({name:trText('propertiesSerif'),value:'serif',font:'serif'},{name:trText('propertiesSansSerif'),value:'sans-serif',font:'sans-serif'})
   const current=match||items[0]
   const select=options(label,[current],current.value,change)
   const filter=()=>{
@@ -92,8 +93,9 @@ export function properties(ctx){
   let scrollOffset=0
   scroller.onscroll=()=>{scrollOffset=scroller.scrollTop}
   const tabs=make('nav')
-  const propsTab=btn('属性',()=>show(false))
-  const editsTab=btn('改动列表',()=>show(true))
+  const propsTab=btn(trText('propertiesProperties'),()=>show(false))
+  const editsTab=btn(trText('propertiesChangeList'),()=>show(true))
+  editsTab.title=trText('baste')
   tabs.append(propsTab,editsTab)
   ui.rightContent.replaceChildren(tabs,scroller)
   let changes=false
@@ -109,7 +111,7 @@ export function properties(ctx){
   }
   function breadcrumb(node){
     const trail=div('crumbs')
-    trail.ariaLabel='面包屑'
+    trail.ariaLabel=trText('propertiesBreadcrumbs')
     trail.append(btn(ctx.title,()=>ctx.select([])))
     for(const n of ancestors(node))trail.append('›',btn(n.name,()=>ctx.pick(n)))
     pane.append(trail)
@@ -123,19 +125,19 @@ export function properties(ctx){
     const wrapper=div('field',control)
     parent.append(wrapper)
     if(!t&&!isFilter){
-      const local=make('small',{className:'local'},'本元素')
-      local.title='直接值或来源无法确认，仅编辑本元素'
+      const local=make('small',{className:'local'},trText('propertiesLocal'))
+      local.title=trText('propertiesOnlyThisElementCan')
       wrapper.append(local)
     }
     if(t){
       const verify=()=>{
         model.verify(t,node,key)
-        const total='共 '+t.uses.size+' 处'
+        const total=trText('propertiesTotal')+t.uses.size+trText('navigatorUses')
         badge.querySelector('.total').textContent=total
         badge.ariaLabel=t.label+' · '+total
-        scope.options[1].textContent='一起改（'+t.uses.size+' 处）'
+        scope.options[1].textContent=trText('propertiesEditAll')+t.uses.size+trText('propertiesUses')
       }
-      const badge=btn(t.label+' · 共 '+t.uses.size+' 处',()=>{
+      const badge=btn(t.label+trText('propertiesTotalAlt')+t.uses.size+trText('navigatorUses'),()=>{
         verify()
         ctx.selection.flash(t.uses)
         const list=div('uses')
@@ -150,11 +152,11 @@ export function properties(ctx){
         if(old)old.remove()
         else wrapper.append(list)
       },null,false)
-      badge.title=t.name+' · 在画布上标出引用位置'
-      badge.append(make('span',{className:'truncate'},t.label),make('span',{className:'total'},'共 '+t.uses.size+' 处'))
-      const scope=options(label+'范围',[
-        {value:'one',name:'只改这一个'},
-        {value:'all',name:'一起改（'+t.uses.size+' 处）'}
+      badge.title=t.name+trText('propertiesHighlightUses')
+      badge.append(make('span',{className:'truncate'},t.label),make('span',{className:'total'},trText('propertiesTotal')+t.uses.size+trText('navigatorUses')))
+      const scope=options(label+trText('propertiesScope'),[
+        {value:'one',name:trText('propertiesThisOne')},
+        {value:'all',name:trText('propertiesEditAll')+t.uses.size+trText('propertiesUses')}
       ],shared?'all':'one',v=>{
         if(v==='all')verify()
         scopes.set(scopeKey,v==='all')
@@ -181,7 +183,7 @@ export function properties(ctx){
     }
     const commit=v=>{
       if(!isFilter && !CSS.supports(key,String(v))){
-        ui.tell('无法应用这个'+label+'值')
+        ui.tell(trText('propertiesCannotApply')+label+trText('propertiesValue'))
         render()
         return
       }
@@ -195,7 +197,7 @@ export function properties(ctx){
       const hue=key.endsWith('.hue')
       const range={min:hue?-180:0,max:hue?180:2,step:hue?1:.01}
       const box=numeric(label,n,commit,range)
-      const slider=make('input',{type:'range',ariaLabel:label+'滑块',value:n,...range})
+      const slider=make('input',{type:'range',ariaLabel:label+trText('propertiesSlider'),value:n,...range})
       slider.oninput=()=>{
         box.value=slider.value
         ctx.tryEdits([edit(slider.value)])
@@ -216,11 +218,11 @@ export function properties(ctx){
       const box=numeric(label,number,v=>commit(v+unit))
       if(!Number.isFinite(n)){
         box.value=''
-        box.placeholder='自动'
+        box.placeholder=trText('propertiesAuto')
       }
       if(Number.isFinite(n)){
         const grip=control.firstChild
-        grip.title='左右拖动调数值'
+        grip.title=trText('propertiesDragToAdjust')
         grip.onpointerdown=e=>{
           track(e,ev=>{
             const v=round(number+(ev.clientX-e.clientX)*(ev.shiftKey?10:1))
@@ -237,46 +239,46 @@ export function properties(ctx){
     const {el,asset}=node
     const cs=css(el)
     breadcrumb(node)
-    position(ctx,section('位置与尺寸'))
+    position(ctx,section(trText('propertiesPositionAndSize')))
     const add=(section,key,label,kind)=>field(section,node,key,label,cs.getPropertyValue(key),model.get(el,key),kind)
-    if(asset?.reason)section('素材').append(make('small',{},asset.reason))
+    if(asset?.reason)section(trText('configArtwork')).append(make('small',{},asset.reason))
     else if(asset){
-      const group=section('素材')
+      const group=section(trText('configArtwork'))
       const values=readFilters(asset)
       const rows=[]
-      for(const [key,label] of filters){
+      for(const [key,label] of filters()){
         const t=model.tokens.get(asset.vars?.[key])
         const prop='filter.'+key
         field(group,node,prop,label,values[key],t)
         rows.push(elementRow(node,prop,label,values[key],null))
         if(t && scopes.get(prop+'|'+t.name))rows.push(variableRow(t,null))
       }
-      const reset=btn('恢复原样',()=>ctx.commit(rows),'reset')
+      const reset=btn(trText('propertiesReset'),()=>ctx.commit(rows),'reset')
       reset.className='reset'
-      reset.title='恢复当前范围内的四项素材参数'
+      reset.title=trText('propertiesResetAllFourFilters')
       group.append(reset)
     }
     if(el.textContent.trim() || el.matches('input,textarea')){
-      const text=section('文字')
-      add(text,'font-family','字体','font')
-      add(text,'font-size','字号')
-      add(text,'font-weight','字重','weight')
-      add(text,'line-height','行高')
-      add(text,'letter-spacing','字距')
-      add(text,'color','颜色','color')
+      const text=section(trText('groupsText'))
+      add(text,'font-family',trText('commandsFont'),'font')
+      add(text,'font-size',trText('arrangeFontSize'))
+      add(text,'font-weight',trText('commandsWeight'),'weight')
+      add(text,'line-height',trText('commandsLineHeight'))
+      add(text,'letter-spacing',trText('commandsTracking'))
+      add(text,'color',trText('commandsColor'),'color')
     }
     if(padding.some(k=>parseFloat(cs.getPropertyValue(k)))){
-      const pad=section('内边距')
-      padding.forEach((k,i)=>add(pad,k,['上','右','下','左'][i]))
+      const pad=section(trText('propertiesPadding'))
+      padding.forEach((k,i)=>add(pad,k,[trText('propertiesTop'),trText('propertiesRight'),trText('propertiesBottom'),trText('arrangeLeft')][i]))
     }
     const radius=parseFloat(cs.borderRadius)
     const shadow=cs.boxShadow!=='none'
     const fill=cs.backgroundColor!=='rgba(0, 0, 0, 0)'
     if(radius || shadow || fill){
-      const surface=section('外观')
-      if(radius)add(surface,'border-radius','圆角')
-      if(shadow)add(surface,'box-shadow','阴影','text')
-      if(fill)add(surface,'background-color','背景色','color')
+      const surface=section(trText('propertiesAppearance'))
+      if(radius)add(surface,'border-radius',trText('commandsRadius'))
+      if(shadow)add(surface,'box-shadow',trText('commandsShadow'),'text')
+      if(fill)add(surface,'background-color',trText('commandsFill'),'color')
     }
   }
   function variable(t){
@@ -284,16 +286,16 @@ export function properties(ctx){
     const value=model.value(t)
     const change=v=>ctx.commit([variableRow(t,v)])
     const kind=t.group.kind
-    box.append(make('small',{},t.name+' · '+t.uses.size+' 处'))
-    if(t.group.id==='fontFamily')box.append(fonts(ctx.config,'字体',value,change))
-    else if(kind==='color')box.append(colorControls('颜色',value,change))
-    else if(/^-?[\d.]+rem$/.test(value))box.append(numeric('像素',parseFloat(px(value,model.rootPx)),v=>change(Number((v/model.rootPx).toFixed(6))+'rem')),' px')
+    box.append(make('small',{},t.name+' · '+t.uses.size+trText('navigatorUses')))
+    if(t.group.id==='fontFamily')box.append(fonts(ctx.config,trText('commandsFont'),value,change))
+    else if(kind==='color')box.append(colorControls(trText('commandsColor'),value,change))
+    else if(/^-?[\d.]+rem$/.test(value))box.append(numeric(trText('propertiesPixels'),parseFloat(px(value,model.rootPx)),v=>change(Number((v/model.rootPx).toFixed(6))+'rem')),' px')
     else{
       const input=make('input',{value,ariaLabel:t.label,onchange:()=>change(input.value)})
       input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
       box.append(input)
     }
-    box.append(btn('恢复原样',()=>change(null),'reset'))
+    box.append(btn(trText('propertiesReset'),()=>change(null),'reset'))
     for(const el of t.uses){
       const n=ctx.nodes.get(el)
       if(n) pane.append(btn(n.name,()=>{
@@ -304,30 +306,30 @@ export function properties(ctx){
   }
   function list(){
     if(ctx.legacy)pane.append(btn(ctx.config.importLabel,ctx.legacy))
-    if(!draft.rows.length)pane.append(div('empty','当前视口还没有改动'))
+    if(!draft.rows.length)pane.append(div('empty',trText('propertiesNoChangesInThis')))
     for(const row of draft.rows){
-      const status=ctx.paint.missing.has(row.selector)?'需要核对 · ':row.variable&&ctx.model.tokens.get(row.variable)?.original===row.to?'已落地 · ':''
+      const status=ctx.paint.missing.has(row.selector)?trText('review'):row.variable&&ctx.model.tokens.get(row.variable)?.original===row.to?trText('propertiesApplied'):''
       const label=status+row.name+' · '+row.label
-      const before=row.group?'分组':px(row.from,model.rootPx)
+      const before=row.group?trText('propertiesGroup'):px(row.from,model.rootPx)
       const after=row.group?row.name:px(row.to,model.rootPx)
-      const desc=div('',(row.variable?'变量 · ':'元素 · ')+label,make('small',{},before+' → '+after))
+      const desc=div('',(row.variable?trText('propertiesVariable'):trText('propertiesElement'))+label,make('small',{},before+' → '+after))
       desc.title=row.selector
       desc.tabIndex=0
       desc.role='button'
-      desc.ariaLabel='定位'+row.name
+      desc.ariaLabel=trText('orderPosition')+row.name
       desc.onclick=()=>{
         const token=row.variable&&[...model.tokens.values()].find(t=>t.scope===row.selector&&t.name===row.variable)
         const el=token?[...token.uses][0]:null
         const target=el?ctx.nodes.get(el):ctx.byId.get(row.selector)
-        if(!target||ctx.paint.missing.has(row.selector))return ui.tell('找不到原对象，请核对页面状态')
-        if(!ctx.layers.allowed(target))return ui.tell('请先解锁或显示该图层')
+        if(!target||ctx.paint.missing.has(row.selector))return ui.tell(trText('propertiesOriginalObjectUnavailableCheck'))
+        if(!ctx.layers.allowed(target))return ui.tell(trText('propertiesUnlockOrRevealThis'))
         ctx.pick(target)
         const items=token?[...token.uses]:ctx.picked
         items[0]?.scrollIntoView({block:'center',inline:'center',behavior:'instant'})
         ctx.selection.flash(items)
       }
       desc.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')desc.click()}
-      pane.append(div('change',desc,btn('撤掉'+label,()=>{
+      pane.append(div('change',desc,btn(trText('propertiesRevert')+label,()=>{
         draft.remove(row)
         ctx.refresh()
       },'reset',false)))
@@ -337,18 +339,18 @@ export function properties(ctx){
     const oldTop=scrollOffset
     propsTab.setAttribute('aria-pressed',String(!changes))
     editsTab.setAttribute('aria-pressed',String(changes))
-    editsTab.textContent='改动列表 · '+draft.rows.length
+    editsTab.textContent=trText('propertiesChanges')+draft.rows.length
     if(changes)list()
     else if(ctx.token)variable(ctx.token)
     else if(ctx.picked.length>1||ctx.units[0]?.virtual){
       if(ctx.units.length===1)breadcrumb(ctx.units[0])
-      pane.append(div('crumbs','已选 '+ctx.picked.length+' 个图层'))
-      position(ctx,section('位置与尺寸'))
+      pane.append(div('crumbs',trText('propertiesSelected')+ctx.picked.length+trText('propertiesLayers')))
+      position(ctx,section(trText('propertiesPositionAndSize')))
       ctx.arrange.controls(section)
       ctx.arrange.suggest(section)
     }else if(ctx.picked.length)inspect(ctx.nodes.get(ctx.picked[0]))
-    else pane.append(div('empty',icon('cursor'),make('strong',{},ctx.preview?'预览模式':'选择一个图层'),
-      ctx.preview?'可直接操作页面，关闭预览后继续编辑':'点击画布上的文字、图片或卡片'))
+    else pane.append(div('empty',icon('cursor'),make('strong',{},ctx.preview?trText('propertiesPreview'):trText('propertiesSelectALayer')),
+      ctx.preview?trText('propertiesInteractWithThePage'):trText('propertiesClickTextImagesOr')))
     if(!changes&&!ctx.token&&ctx.picked.length===1&&!ctx.units[0]?.virtual){
       ctx.arrange.suggest(section)
       ctx.arrange.controls(section)

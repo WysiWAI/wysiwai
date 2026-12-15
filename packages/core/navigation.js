@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {div,make,btn,track} from './ui.js'
 import {snapshot,mirror,fill} from './snapshot.js'
 
@@ -8,21 +9,21 @@ const editable=e=>e.composedPath()[0]?.matches?.('input,select,textarea,[content
 export function navigation({canvas,frame,stage,zoom,fit,root}){
   const map=div('map-image')
   const view=div('map-view')
-  const thumb=mirror('整页缩略图')
+  const thumb=mirror(trText('navigationPageOverview'))
   map.append(thumb,view)
-  const percent=make('input',{type:'number',min:10,max:500,step:'any',ariaLabel:'缩放百分比'})
+  const percent=make('input',{type:'number',min:10,max:500,step:'any',ariaLabel:trText('navigationZoomPercent')})
   const step=k=>change(scale()*k)
   function command(label,caption,fn){
     const b=btn(label,fn,null,false)
     b.textContent=caption
     return b
   }
-  const shrink=command('收起导航','⌄',()=>fold(true))
+  const shrink=command(trText('navigationCollapseOverview'),'⌄',()=>fold(true))
   const tools=div('map-tools',
-    command('缩小画布','−',()=>step(1/1.2)),div('percent',percent,'%'),
-    command('放大画布','＋',()=>step(1.2)),command('适应画布','适应',()=>change('fit')),
-    command('原大','100%',()=>change(1)),shrink)
-  const open=command('展开导航','导航',()=>fold(false))
+    command(trText('navigationZoomOut'),'−',()=>step(1/1.2)),div('percent',percent,'%'),
+    command(trText('navigationZoomIn'),'＋',()=>step(1.2)),command(trText('navigationFitCanvas'),trText('navigationFit'),()=>change('fit')),
+    command(trText('navigationActualSize'),'100%',()=>change(1)),shrink)
+  const open=command(trText('navigationExpandOverview'),trText('navigationOverview'),()=>fold(false))
   const box=div('minimap',map,tools,open)
   canvas.append(box)
   open.hidden=true
@@ -53,7 +54,7 @@ export function navigation({canvas,frame,stage,zoom,fit,root}){
     if(root.activeElement!==percent)percent.value=label
     if(zoom.lastChild.textContent!==label+'%'){
       zoom.lastChild.textContent=label+'%'
-      open.textContent='导航 · '+label+'%'
+      open.textContent=trText('navigationOverviewAlt')+label+'%'
     }
     if(map.hidden)return
     map.style.width=px(w*ratio)

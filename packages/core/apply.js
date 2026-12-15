@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {identity,match} from './recognize/identity.js'
 import {selector} from './recognize/layers.js'
 import {material,applyFilters} from './materials.js'
@@ -15,9 +16,9 @@ export function geometry(el,rows){
   const r=el.getBoundingClientRect()
   return {x:offset('x'),y:offset('y'),width:round(r.width),height:round(r.height)}
 }
-export const captions={x:'横移',y:'纵移',width:'宽度',height:'高度'}
+export const captions=()=>({x:trText('applyOffsetX'),y:trText('applyOffsetY'),width:trText('applyWidth'),height:trText('applyHeight')})
 export function layoutRows(node,start,changes){
-  return Object.entries(changes).map(([k,v])=>elementRow(node,k,captions[k],
+  return Object.entries(changes).map(([k,v])=>elementRow(node,k,captions()[k],
     (k==='x'||k==='y'?0:start[k])+'px',round(v)+'px'))
 }
 

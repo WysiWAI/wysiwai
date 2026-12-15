@@ -1,8 +1,9 @@
+import {trText} from '../locales/index.js'
 import {material} from '../materials.js'
 
 const control='button,a,summary,[role=button],[role=tab]'
 const skip='script,style,template,link,br,option,datalist,wysiwai-paper'
-const names={text:'文字',image:'图片',button:'按钮',box:'卡片'}
+const names=()=>({text:trText('groupsText'),image:trText('navigatorImage'),button:trText('layersButton'),box:trText('layersCard')})
 const compact=s=>s?.replace(/\s+/g,' ').trim() || ''
 const ownText=el=>compact([...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '))
 const short=s=>s.length>16?s.slice(0,16)+'…':s
@@ -98,12 +99,12 @@ export function tree(doc,config){
       const words=parts?compact([...el.children].filter(c=>shownBox(c,win)&&!drawn(c,win)).map(c=>c.innerText).join(' ')):''
       const fallback=ink&&!picture?own:el.getAttribute('aria-label') || el.alt || labelled || el.placeholder || words || text
       const caption=compact(fallback)
-      const typeName=el.matches('ol,ul')?'列表':el.matches('li')?'列表项':names[type]
+      const typeName=el.matches('ol,ul')?trText('layersList'):el.matches('li')?trText('layersListItem'):names()[type]
       const round=parseFloat(cs.borderTopLeftRadius)>=r.width*.3
-      const drawnName=icon||picture?(icon?'图标':round?'头像':'图片')+(label(el)?' · '+label(el):''):''
+      const drawnName=icon||picture?(icon?trText('layersIcon'):round?trText('layersAvatar'):trText('navigatorImage'))+(label(el)?' · '+label(el):''):''
       const role=!drawnName&&ink&&caption.length===1&&/^[A-Za-z]$/.test(caption)
-        ?(el.title||el.getAttribute('aria-label')||el.parentElement?.title||parent?.name||'成员')+' · '+caption:''
-      const name=rule?.name || drawnName || role || (el.matches('ul,ol')?'列表 · '+el.children.length+' 项':
+        ?(el.title||el.getAttribute('aria-label')||el.parentElement?.title||parent?.name||trText('layersMember'))+' · '+caption:''
+      const name=rule?.name || drawnName || role || (el.matches('ul,ol')?trText('layersListAlt')+el.children.length+trText('arrangeItems'):
         /[一-龥]/.test(caption)?short(caption):typeName+(caption?' · '+short(caption):''))
       const node={el,search:compact(fallback),name,type,parent,children:[],asset,text:!picture && (ink || single && !!text),
         leaf:single || media || picture || (ink && !el.children.length) || (!text && !!asset),configured:!!rule}

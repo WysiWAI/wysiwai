@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {div,make,btn,track} from './ui.js'
 import {snapshot,mirror,fill} from './snapshot.js'
 import {painter} from './apply.js'
@@ -9,7 +10,7 @@ export function compare(ctx,pair){
   let page
   try{page=snapshot(doc)}finally{ctx.paint.render(ctx.draft.rows)}
   const width=doc.defaultView.innerWidth
-  const dialog=make('dialog',{className:'compare',ariaLabel:'版本对比'})
+  const dialog=make('dialog',{className:'compare',ariaLabel:trText('dressing')})
   const stage=div('compare-stage')
   const frames=pair.map(v=>mirror(v.name))
   const panes=frames.map(f=>div('compare-pane',f))
@@ -30,7 +31,7 @@ export function compare(ctx,pair){
     if(!dialog.open)return
     stage.classList.toggle('swipe',swipe)
     divider.hidden=!swipe
-    toggle.textContent=toggle.ariaLabel=toggle.title=swipe?'并排对比':'滑动对比'
+    toggle.textContent=toggle.ariaLabel=toggle.title=swipe?trText('compareSideBySide'):trText('compareSwipe')
     s=Math.min(1,panes[0].clientWidth/width)*factor
     readout.textContent=Math.round(s*100)+'%'
     for(const f of frames)Object.assign(f.style,{width:width+'px',
@@ -49,14 +50,14 @@ export function compare(ctx,pair){
     ctx.selection.paint()
   }
   const readout=make('output')
-  const toggle=btn('滑动对比',()=>{swipe=!swipe;layout()})
+  const toggle=btn(trText('compareSwipe'),()=>{swipe=!swipe;layout()})
   const control=(name,label,k)=>{
     const b=btn(name,()=>zoom(k))
     b.textContent=label
     return b
   }
-  const tools=div('compare-tools',make('strong',{},'只读对比'),toggle,div('spacer'),
-    control('对比缩小','−',1/1.25),readout,control('对比放大','＋',1.25),btn('退出对比',close))
+  const tools=div('compare-tools',make('strong',{},trText('compareReadOnlyComparison')),toggle,div('spacer'),
+    control(trText('compareZoomComparisonOut'),'−',1/1.25),readout,control(trText('compareZoomComparisonIn'),'＋',1.25),btn(trText('compareExitComparison'),close))
   stage.append(...panes,divider)
   stage.addEventListener('wheel',e=>{
     e.preventDefault()

@@ -128,6 +128,7 @@ details[open]>summary svg { transform: none; }
 .coords input { background: transparent; }
 .coords span { width: 32px; text-align: center; flex: none; color: var(--muted); cursor: ew-resize; }
 .field { margin-top: 8px; }
+.app[lang=en] .row > span {width:78px}
 .row > span { width: 44px; color: var(--muted); flex: none; }
 .value { flex: 1; gap: 4px; }
 .source { margin: 2px 0 0 52px; justify-content: space-between; font-size: 11px; color: var(--muted); }

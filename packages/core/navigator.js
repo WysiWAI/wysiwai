@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {make,div,btn,icon,group} from './ui.js'
 import {ancestors} from './recognize/layers.js'
 import {px} from './export.js'
@@ -13,16 +14,17 @@ export function navigatorPanel(ctx){
   const more=new Set()
   const rows=new Map()
   const closed=new Set()
-  const layerTab=btn('图层',()=>activate(false))
-  const varsTab=btn('设计变量',()=>activate(true))
-  const history=btn('版本',()=>activate('history'))
+  const layerTab=btn(trText('navigatorLayers'),()=>activate(false))
+  const varsTab=btn(trText('exportVariables'),()=>activate(true))
+  const history=btn(trText('navigatorVersions'),()=>activate('history'))
+  varsTab.title=trText('setdress')
   tabs.append(layerTab,varsTab,history)
   ui.leftContent.replaceChildren(tabs,search,meter,list)
   let variables=false
   function activate(on,initial=false){
     variables=on
     input.value=''
-    input.placeholder=input.ariaLabel=on?'搜索设计变量':'搜索图层'
+    input.placeholder=input.ariaLabel=on?trText('navigatorFindVariables'):trText('navigatorFindLayers')
     layerTab.setAttribute('aria-pressed',String(!on))
     varsTab.setAttribute('aria-pressed',String(on===true))
     history.setAttribute('aria-pressed',String(on==='history'))
@@ -31,7 +33,7 @@ export function navigatorPanel(ctx){
   }
   function limits(){
     const sets=model.counts()
-    const labels={color:'颜色',accent:'强调色',fontSize:'字号',space:'间距',radius:'圆角'}
+    const labels={color:trText('commandsColor'),accent:trText('navigatorAccent'),fontSize:trText('arrangeFontSize'),space:trText('arrangeGap'),radius:trText('commandsRadius')}
     for(const [id,set] of Object.entries(sets)){
       const max=config.limits[id]
       const over=max!=null && set.size>max
@@ -55,8 +57,8 @@ export function navigatorPanel(ctx){
         row.title=[t.name,t.note].filter(Boolean).join(' · ')
         row.setAttribute('aria-pressed',String(t===ctx.token))
         row.append(make('span',{className:'truncate'},t.label),
-          make('small',{className:'truncate'},value.startsWith('url(')?'图片':value),
-          make('b',{},t.uses.size+' 处'))
+          make('small',{className:'truncate'},value.startsWith('url(')?trText('navigatorImage'):value),
+          make('b',{},t.uses.size+trText('navigatorUses')))
         section.append(row)
       }
       list.append(section)
@@ -84,7 +86,7 @@ export function navigatorPanel(ctx){
       row.oncontextmenu=e=>ctx.menu(e,n)
       row.onpointerenter=()=>ctx.selection.hover(n)
       row.onpointerleave=()=>ctx.selection.hover(null)
-      const arrow=btn((open?'折叠':'展开')+n.name,()=>{
+      const arrow=btn((open?trText('navigatorCollapse'):trText('navigatorExpand'))+n.name,()=>{
         if(open){
           closed.add(n.el)
           expanded.delete(n.el)
@@ -116,7 +118,7 @@ export function navigatorPanel(ctx){
       for(const [i,child] of ctx.layers.ordered(n.children).entries()){
         if(!limit||i<60||ancestors(last).includes(child))visit(child,depth+1)
       }
-      if(limit)list.append(btn('展开全部 '+n.children.length+' 项',()=>{more.add(n.el);render()}))
+      if(limit)list.append(btn(trText('navigatorShowAll')+n.children.length+trText('arrangeItems'),()=>{more.add(n.el);render()}))
     }
     for(const n of ctx.layers.ordered(ctx.roots))visit(n,0)
     if(reveal && current)current.scrollIntoView({block:'nearest'})
@@ -132,7 +134,7 @@ export function navigatorPanel(ctx){
     if(variables==='history')ctx.revisions.render(list)
     else if(variables)tokens(q)
     else layers(q,reveal)
-    if(!list.childElementCount)list.append(div('empty',q?'没有符合的结果':variables?'没有设计变量':'没有可见图层'))
+    if(!list.childElementCount)list.append(div('empty',q?trText('navigatorNoMatches'):variables?trText('navigatorNoVariables'):trText('navigatorNoVisibleLayers')))
     if(!reveal || variables)list.scrollTop=y
   }
   input.oninput=()=>render(true)

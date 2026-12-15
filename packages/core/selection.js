@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {union,align,neighbors,measure} from './guides.js'
 import {geometry,layoutRows} from './apply.js'
 import {hit,enclosed} from './recognize/layers.js'
@@ -63,7 +64,7 @@ export function selection(ctx){
       const ty=dir.includes('n')?box.top:dir.includes('s')?box.bottom:box.top+box.height/2
       const handle=put('handle',x(lx),y(ty))
       handle.dataset.handle=dir
-      handle.title='拖动调整尺寸'
+      handle.title=trText('selectionDragToResize')
       handle.style.cursor=dir+'-resize'
     }
 
@@ -107,7 +108,7 @@ export function selection(ctx){
     }
     if(!hover || active || ctx.picked.includes(hover.el)){
       const size=Math.round(box.width)+' × '+Math.round(box.height)
-      const text=ctx.picked.length>1?ctx.picked.length+' 项 · '+size:size
+      const text=ctx.picked.length>1?ctx.picked.length+trText('selectionItems')+size:size
       const tag=put('tag',0,0,text)
       const below=y(box.bottom)+8,above=y(box.top)-tag.offsetHeight-8
       const end=x(box.right)-tag.offsetWidth
@@ -216,7 +217,7 @@ export function selection(ctx){
       band=null
       if(ev.type==='pointercancel')ctx.commit([])
       else if(area)ctx.select([...(add?before:[]),...enclosed(ctx.nodes,area)])
-      else if(dragged)ctx.commit(edits,null,snapped?'移动 · 吸附':'移动')
+      else if(dragged)ctx.commit(edits,null,snapped?trText('selectionMoveSnap'):trText('selectionMove'))
       else{
         ctx.pick(node,add)
         ctx.cursor.update(e.target)
@@ -239,7 +240,7 @@ export function selection(ctx){
     else if(cmd && e.key.toLowerCase()==='y')ctx.history('redo')
     else if(e.key==='Escape')ctx.pick(ctx.units.at(-1)?.parent,false,true)
     else if(shift && ctx.picked.length){
-      ctx.commit(moved(starts(),...shift),null,'微调',e.repeat)
+      ctx.commit(moved(starts(),...shift),null,trText('selectionNudge'),e.repeat)
       show(measure(union(ctx.picked.map(el=>el.getBoundingClientRect())),neighbors(ctx.picked,ctx)))
     }
     else if(ctx.commands.key(e)!==false){}

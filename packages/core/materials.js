@@ -1,6 +1,7 @@
-export const filters=[
-  ['brightness','亮度',1],['contrast','对比度',1],
-  ['saturate','饱和度',1],['hue','色相',0]
+import {trText} from './locales/index.js'
+export const filters=()=>[
+  ['brightness',trText('materialsBrightness'),1],['contrast',trText('materialsContrast'),1],
+  ['saturate',trText('materialsSaturation'),1],['hue',trText('materialsHue'),0]
 ]
 const hasArt=cs=>cs.backgroundImage!=='none' || cs.borderImageSource!=='none'
 const computed=(el,pseudo)=>el.ownerDocument.defaultView.getComputedStyle(el,pseudo)
@@ -13,11 +14,11 @@ export function material(el,config,cs=computed(el)){
     const target=spec.layer?.startsWith('::')?el:spec.layer?el.querySelector(spec.layer):el
     if(!target)return
     const pseudo=spec.layer?.startsWith('::')?spec.layer:null
-    const vars=spec.prefix?Object.fromEntries(filters.map(([k])=>[k,spec.prefix+k])):spec.vars
+    const vars=spec.prefix?Object.fromEntries(filters().map(([k])=>[k,spec.prefix+k])):spec.vars
     return {target,pseudo,vars,split:!pseudo && hasArt(computed(target)) && !!target.textContent.trim()}
   }
   if(el.localName==='img')return {target:el}
-  if(hasArt(cs)&&cs.backgroundClip.includes('text'))return {target:el,reason:'文字与背景使用同一遮罩，请先指定独立素材层'}
+  if(hasArt(cs)&&cs.backgroundClip.includes('text'))return {target:el,reason:trText('materialsTextAndBackgroundShare')}
   if(hasArt(cs))return {target:el,split:!!el.textContent.trim()||!!el.childElementCount}
   for(const pseudo of ['::before','::after']){
     const c=computed(el,pseudo)
@@ -27,7 +28,7 @@ export function material(el,config,cs=computed(el)){
 
 export function readFilters(asset){
   const cs=computed(asset.target,asset.pseudo)
-  return Object.fromEntries(filters.map(([key,,initial])=>{
+  return Object.fromEntries(filters().map(([key,,initial])=>{
     const prop=asset.vars?.[key]
     const fn=key==='hue'?'hue-rotate':key
     const part=cs.filter.split(fn+'(')[1]

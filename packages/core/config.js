@@ -1,16 +1,17 @@
+import {trText,labelId} from './locales/index.js'
 export const DEFAULT_GROUPS = [
-  { id: 'color', label: '颜色', kind: 'color', prefixes: ['--color-', '--c-', '--colour-'] },
-  { id: 'fontSize', label: '字号', kind: 'size', prefixes: ['--fs-', '--font-size-', '--text-', '--t-'] },
-  { id: 'fontWeight', label: '字重', kind: 'weight', prefixes: ['--fw-', '--font-weight-', '--weight-'] },
-  { id: 'lineHeight', label: '行高', kind: 'lineHeight', prefixes: ['--lh-', '--line-height-', '--leading-'] },
-  { id: 'space', label: '间距', kind: 'size', prefixes: ['--space-', '--spacing-', '--gap-', '--sp-'] },
-  { id: 'radius', label: '圆角', kind: 'size', prefixes: ['--radius-', '--r-', '--rounded-'] },
-  { id: 'shadow', label: '阴影', kind: 'shadow', prefixes: ['--shadow-', '--elevation-'] },
-  { id: 'asset', label: '素材', kind: 'size', prefixes: ['--fx-'] },
+  { id: 'color', label: trText('commandsColor'), kind: 'color', prefixes: ['--color-', '--c-', '--colour-'] },
+  { id: 'fontSize', label: trText('arrangeFontSize'), kind: 'size', prefixes: ['--fs-', '--font-size-', '--text-', '--t-'] },
+  { id: 'fontWeight', label: trText('commandsWeight'), kind: 'weight', prefixes: ['--fw-', '--font-weight-', '--weight-'] },
+  { id: 'lineHeight', label: trText('commandsLineHeight'), kind: 'lineHeight', prefixes: ['--lh-', '--line-height-', '--leading-'] },
+  { id: 'space', label: trText('arrangeGap'), kind: 'size', prefixes: ['--space-', '--spacing-', '--gap-', '--sp-'] },
+  { id: 'radius', label: trText('commandsRadius'), kind: 'size', prefixes: ['--radius-', '--r-', '--rounded-'] },
+  { id: 'shadow', label: trText('commandsShadow'), kind: 'shadow', prefixes: ['--shadow-', '--elevation-'] },
+  { id: 'asset', label: trText('configArtwork'), kind: 'size', prefixes: ['--fx-'] },
 
-  { id: 'fontFamily', label: '字体', kind: 'fontFamily', prefixes: ['--font-'] },
+  { id: 'fontFamily', label: trText('commandsFont'), kind: 'fontFamily', prefixes: ['--font-'] },
 ]
-export const OTHER_GROUP={id:"other",label:"其他",kind:"other",prefixes:[]}
+export const OTHER_GROUP={id:"other",label:trText('other'),kind:"other",prefixes:[]}
 export function fitsKind(kind, value, isColor) {
   const v = value.trim();
   if (kind === 'color') return isColor(v);
@@ -35,7 +36,7 @@ export function classify(name, value, groups, isColor) {
 
 export function normalize(user){
   const groups=(user.groups || DEFAULT_GROUPS).map(g=>({
-    ...g,prefixes:[...g.prefixes,...(user.extraPrefixes?.[g.id] || [])]
+    ...g,label:trText(labelId(g.label)??g.label),prefixes:[...g.prefixes,...(user.extraPrefixes?.[g.id] || [])]
   }))
   const order=user.order || groups.map(g=>g.id)
   const rank=g=>order.includes(g.id)?order.indexOf(g.id):order.length

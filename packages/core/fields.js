@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {make,track} from './ui.js'
 import {round} from './apply.js'
 
@@ -23,7 +24,7 @@ export function numeric(label,value,change,extra={}){
   return box
 }
 export function scrub(label,box,preview,commit){
-  label.title='左右拖动调数值，按住上档键十倍调节'
+  label.title=trText('fieldsDragToAdjustHold')
   label.onpointerdown=e=>{
     const start=Number(box.value)
     const step=Number(box.step)||1

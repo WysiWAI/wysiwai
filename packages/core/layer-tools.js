@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {btn,div} from './ui.js'
 import {members,key} from './groups.js'
 import {ancestors} from './recognize/layers.js'
@@ -41,8 +42,8 @@ export function layerTools(ctx){
       ctx.nav.render()
       ui.nav.dirty()
     }
-    const lock=btn(locked.has(id)?'解锁':'锁定',()=>toggle(locked),'lock',false)
-    const eye=btn(hidden.has(id)?'显示':'隐藏',()=>toggle(hidden),'preview',false)
+    const lock=btn(locked.has(id)?trText('layer-toolsUnlock'):trText('layer-toolsLock'),()=>toggle(locked),'lock',false)
+    const eye=btn(hidden.has(id)?trText('layer-toolsShow'):trText('layer-toolsHide'),()=>toggle(hidden),'preview',false)
     lock.setAttribute('aria-pressed',locked.has(id))
     eye.setAttribute('aria-pressed',hidden.has(id))
     const tools=div('layer-tools',eye,lock)
@@ -66,7 +67,7 @@ export function layerTools(ctx){
       delete row.dataset.drop
       const from=ctx.byId.get(e.dataTransfer.getData('application/x-lab-layer'))
       if(!from||node===from||!allowed(from))return
-      if(node.el.parentElement!==from.el.parentElement)return ui.tell('只可调整同一容器内重叠图层的前后')
+      if(node.el.parentElement!==from.el.parentElement)return ui.tell(trText('layer-toolsOnlyOverlappingSiblingsCan'))
       ctx.order.run('insert',{source:from,target:node.el,above:above(e)})
     }
   }

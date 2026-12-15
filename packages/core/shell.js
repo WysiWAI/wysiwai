@@ -1,3 +1,4 @@
+import {trText,language,translateShell} from './locales/index.js'
 import {make,div,btn,options,icon,track} from './ui.js'
 
 import {navigation} from './navigation.js'
@@ -9,13 +10,13 @@ export function shell(config,act){
   const link=make('link',{rel:'stylesheet',href:new URL('style.css',import.meta.url).href})
   const ready=new Promise((resolve,reject)=>{
     link.onload=resolve
-    link.onerror=()=>reject(Error('面板样式加载失败'))
+    link.onerror=()=>reject(Error(trText('shellFailedToLoadStyles')))
   })
   const app=div('app')
   app.hidden=true
   const toolbar=make('header')
   const canvas=make('main')
-  const frame=make('iframe',{title:'样稿画布',name:'wysiwai-canvas'})
+  const frame=make('iframe',{title:trText('shellShowflatCanvas'),name:'wysiwai-canvas'})
   const overlay=div('overlay')
   const board=div('board',frame)
   const scaleInfo=make('output')
@@ -32,7 +33,7 @@ export function shell(config,act){
     clearTimeout(timer)
     timer=setTimeout(()=>toast.hidden=true,3000)
   }
-  const reopen=btn('样板间',()=>fold(false),'mark')
+  const reopen=btn(trText('shellShowflat'),()=>fold(false),'mark')
   reopen.className='reopen'
   reopen.hidden=true
   function fold(on){
@@ -41,16 +42,16 @@ export function shell(config,act){
     act.fold(on)
   }
   const command=(label,action,key,show=false)=>btn(label,()=>act[action](),key,show)
-  const undo=command('撤销','undo','undo')
-  const redo=command('重做','redo','redo')
-  const clear=command('还原全部','clear',null,true)
-  clear.title='还原当前页面所有视口的全部改动，可撤销'
-  const preview=command('预览模式','preview','preview',true)
+  const undo=command(trText('groupsUndo'),'undo','undo')
+  const redo=command(trText('shellRedo'),'redo','redo')
+  const clear=command(trText('shellResetAll'),'clear',null,true)
+  clear.title=trText('shellResetThisPageIn')
+  const preview=command(trText('propertiesPreview'),'preview','preview',true)
   preview.setAttribute('aria-pressed','false')
-  const save=command('导出改动单','export','export',true)
+  const save=command(trText('shellExport'),'export','export',true)
   save.className='primary'
-  const zoom=options('缩放',[{name:'适应',value:'fit'},{value:'100%'},{value:'manual',name:'自定'}],'fit',fit)
-  const widths=[['wide','宽屏'],['768','平板 768'],['390','手机 390']]
+  const zoom=options(trText('shellZoom'),[{name:trText('navigationFit'),value:'fit'},{value:'100%'},{value:'manual',name:trText('shellCustom')}],'fit',fit)
+  const widths=[['wide',trText('shellWide')],['768',trText('shellTablet')],['390',trText('shellPhone')]]
   for(const n of config.viewports||[])if(n>0&&![390,768].includes(+n))widths.push([String(n),n+' px'])
   const sizes=div('segment')
   for(const [id,label] of widths){
@@ -59,27 +60,33 @@ export function shell(config,act){
     sizes.append(b)
   }
   const pages=config.pages.map(p=>({name:p.name,value:new URL(p.href||p.url,location.href).href}))
-  const page=options('切换页面',pages,location.origin+location.pathname,act.page)
+  const page=options(trText('shellSwitchPage'),pages,location.origin+location.pathname,act.page)
   if(!page.value && pages.length)page.value=pages.find(p=>new URL(p.value).pathname===location.pathname)?.value||''
   if(!pages.length){
-    page.append(make('option',{},document.title||'本页'))
+    page.append(make('option',{},document.title||trText('shellThisPage')))
     page.disabled=true
   }
-  const state=options('页面状态',[{value:'default',name:'默认'},...config.states.filter(s=>s.id!=='default').map(s=>({...s,value:s.id}))],'default',act.state)
+  const state=options(trText('shellPageState'),[{value:'default',name:trText('shellDefault')},...config.states.filter(s=>s.id!=='default').map(s=>({...s,value:s.id}))],'default',act.state)
   state.hidden=!config.states.length
-  const mode=options('选取方式',[{name:'选最小对象',value:'leaf'},{name:'优先选组',value:'group'}],config.selectionMode,act.mode)
-  const change=btn('改动',act.changes)
-  const rule=btn('标尺')
-  const refresh=btn('重新分析',act.refresh,'reset',false)
+  const mode=options(trText('shellSelect'),[{name:trText('shellSmallest'),value:'leaf'},{name:trText('shellGroupsFirst'),value:'group'}],config.selectionMode,act.mode)
+  const change=btn(trText('shellChanges'),act.changes)
+  const rule=btn(trText('shellRulers'))
+  const refresh=btn(trText('shellRescan'),act.refresh,'reset',false)
+  const relabel=[]
   function side(side,area,caption){
-    const b=btn('切换'+caption+'栏',()=>{
+    const b=btn(trText('shellToggle')+caption+trText('shellPanel'),()=>{
       area.hidden=!area.hidden
       b.setAttribute('aria-pressed',String(!area.hidden))
     },side,false)
     area.hidden=innerWidth<(side==='left'?940:670)
     b.setAttribute('aria-pressed',String(!area.hidden))
     const grip=div('grip')
-    grip.title='拖动调整'+caption+'栏宽度'
+    grip.title=trText('shellResize')+caption+trText('shellPanelWidth')
+    relabel.push(()=>{
+      const text=trText(side==='left'?'navigatorLayers':'propertiesProperties')
+      b.title=b.ariaLabel=trText('shellToggle')+text+trText('shellPanel')
+      grip.title=trText('shellResize')+text+trText('shellPanelWidth')
+    })
     grip.onpointerdown=e=>{
       const start=area.offsetWidth
       const sign=side==='left'?1:-1
@@ -92,10 +99,22 @@ export function shell(config,act){
     area.append(grip)
     return b
   }
-  toolbar.append(div('brand',icon('mark'),'WysiWAI'),page,state,make('i'),
-    side('left',left,'图层'),side('right',right,'属性'),make('i'),undo,redo,
+  const languageMenu=options(trText('language'),[{value:'zh-CN',name:trText('chinese')},{value:'en',name:trText('english')}],language(),next=>{
+    translateShell({root,app},next)
+    languageMenu.title=languageMenu.ariaLabel=trText('language')
+    relabel.forEach(fn=>fn())
+    act.language()
+    fit()
+  })
+  app.lang=language()
+  languageMenu.dataset.language=''
+  page.dataset.user=''
+  rule.title=trText('guide')
+  canvas.setAttribute('aria-label',trText('measure'))
+  toolbar.append(div('brand',icon('mark'),trText('brand')),page,state,make('i'),
+    side('left',left,trText('navigatorLayers')),side('right',right,trText('propertiesProperties')),make('i'),undo,redo,
     div('spacer'),sizes,zoom,rule,mode,preview,refresh,div('spacer'),change,clear,save,
-    btn('收起样板间',()=>fold(true),'down',false))
+    btn(trText('shellCollapseShowflat'),()=>fold(true),'down',false),languageMenu)
   const leftContent=div('pane')
   const rightContent=div('pane')
   left.append(leftContent)
@@ -154,6 +173,6 @@ export function shell(config,act){
       window.removeEventListener('resize',fit)
       host.remove()
     },showRight:()=>{
-      if(right.hidden)toolbar.querySelector('[aria-label="切换属性栏"]').click()
+      if(right.hidden)toolbar.querySelector(trText('shellAriaLabelToggleProperties')).click()
     }}
 }

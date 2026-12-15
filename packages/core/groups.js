@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {identity} from './recognize/identity.js'
 import {selector,ancestors} from './recognize/layers.js'
 import {union} from './guides.js'
@@ -5,7 +6,7 @@ import {btn,div,make} from './ui.js'
 
 export const members=n=>n.virtual?n.members:[n.el]
 export const key=n=>n.virtual?n.id:selector(n.el)
-const row=(id,name,data)=>({selector:id,name,group:true,label:'设计分组',property:'group',from:'',to:data?JSON.stringify(data):null})
+const row=(id,name,data)=>({selector:id,name,group:true,label:trText('groupsGroup'),property:'group',from:'',to:data?JSON.stringify(data):null})
 
 function virtual(id,name,children,parent,auto){
   const items=children.flatMap(members)
@@ -74,7 +75,7 @@ export function project(ctx){
   for(const {items,p,id} of ctx.clusters){
     if(stored.get(id)?.split)continue
     const a=p?p.children:roots
-    const name=stored.get(id)?.name||'相邻'+(items[0].type==='text'?'文字':'组件')+' · '+items.length+' 项'
+    const name=stored.get(id)?.name||trText('groupsAdjacent')+(items[0].type==='text'?trText('groupsText'):trText('groupsComponent'))+' · '+items.length+trText('arrangeItems')
     const n=virtual(id,name,items,p,true)
     a.splice(a.indexOf(items[0]),items.length,n)
     byId.set(id,n)
@@ -130,7 +131,7 @@ export function grouping(ctx){
     let i=0
     while(ctx.draft.rows.some(r=>r.selector==='group:'+i))i++
     const id='group:'+i
-    const name='组合 '+(1+ctx.draft.rows.filter(r=>r.group).length)
+    const name=trText('groupsGroupAlt')+(1+ctx.draft.rows.filter(r=>r.group).length)
     ctx.commit([row(id,name,{name,members:ctx.units.map(key)})],[id])
   }
   ctx.ungroup=()=>{
@@ -148,7 +149,7 @@ export function grouping(ctx){
   }
   ctx.rename=(n=ctx.units.at(-1))=>{
     if(!n?.virtual)return
-    const field=make('input',{ariaLabel:'组名',value:n.name})
+    const field=make('input',{ariaLabel:trText('groupsGroupName'),value:n.name})
     const save=()=>{
       const name=field.value.trim()
       if(name)ctx.commit([row(n.id,name,{...data(n),name})],[n.id])
@@ -158,7 +159,7 @@ export function grouping(ctx){
       if(e.key==='Enter')save()
       if(e.key==='Escape')hide()
     }
-    popup.replaceChildren(field,btn('确定',save))
+    popup.replaceChildren(field,btn(trText('groupsOk'),save))
     anchor(innerWidth/2-100,innerHeight/2-32)
     field.select()
   }
@@ -168,9 +169,9 @@ export function grouping(ctx){
     e.stopImmediatePropagation()
     if(node&&!ctx.picked.includes(node.el)&&!ctx.units.includes(node))ctx.pick(node,false,true)
     const items=[]
-    if(ctx.units.length>=2)items.push(['编组',ctx.group])
-    if(ctx.units.at(-1)?.virtual)items.push(['取消编组',ctx.ungroup],['改组名',()=>ctx.rename()])
-    items.push(...ctx.commands.menu(),...ctx.arrange.menu(),...ctx.order.menu(),['撤销',()=>ctx.history('undo')])
+    if(ctx.units.length>=2)items.push([trText('arrangeGroup'),ctx.group])
+    if(ctx.units.at(-1)?.virtual)items.push([trText('arrangeUngroup'),ctx.ungroup],[trText('arrangeRenameGroup'),()=>ctx.rename()])
+    items.push(...ctx.commands.menu(),...ctx.arrange.menu(),...ctx.order.menu(),[trText('groupsUndo'),()=>ctx.history('undo')])
     popup.replaceChildren(...items.map(([label,fn])=>btn(label,()=>{hide();fn()})))
     const r=e.view===window?null:ui.frame.getBoundingClientRect()
     const s=r?r.width/ctx.doc.defaultView.innerWidth:1

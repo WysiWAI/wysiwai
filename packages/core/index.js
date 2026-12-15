@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {intro} from './commands.js'
 import {normalize} from './config.js'
 import {shell} from './shell.js'
@@ -25,7 +26,7 @@ async function openLab(user){
     preview:()=>{preview=!preview;mode()},
     page:url=>{
       const next=new URL(url,location.href)
-      if(next.origin!==location.origin)return ui.tell('只能切换同源页面')
+      if(next.origin!==location.origin)return ui.tell(trText('indexOnlySameOriginPages'))
       next.searchParams.set('lab','')
       location.assign(next)
     },
@@ -39,33 +40,39 @@ async function openLab(user){
       if(!ctx)return
       let data=await buildDelivery(ctx)
       const dialog=make('dialog')
-      const body=make('textarea',{readOnly:true,value:data.markdown,ariaLabel:'改动单预览'})
-      const choose=ctx.revisions.select('导出版本','current')
+      const body=make('textarea',{readOnly:true,value:data.markdown,ariaLabel:trText('indexPreviewChanges')})
+      const choose=ctx.revisions.select(trText('indexExportVersion'),'current')
       let generation=0
       choose.onchange=async()=>{
         const n=++generation
         const v=ctx.revisions.choices().find(v=>v.id===choose.value)
         for(const button of choices.children)button.disabled=true
-        body.value='正在整理改动…'
+        body.value=trText('indexPreparing')
         const next=await buildDelivery(ctx,v.id==='current'?null:v)
         if(n!==generation)return
         data=next
         body.value=data.markdown
         for(const button of choices.children)button.disabled=false
       }
-      const one=()=>download('改动单.md',data.markdown,'text/markdown')
-      const two=()=>download('改动.json',data.json,'application/json')
+      const one=()=>download(trText('indexChangesMd'),data.markdown,'text/markdown')
+      const two=()=>download(trText('indexChangesJson'),data.json,'application/json')
       const copy=async()=>{
-        try{await navigator.clipboard.writeText(body.value);ui.tell('已复制')}
-        catch{body.select();ui.tell('已选中，请复制')}
+        try{await navigator.clipboard.writeText(body.value);ui.tell(trText('indexCopied'))}
+        catch{body.select();ui.tell(trText('indexSelectedCopyToClipboard'))}
       }
-      const choices=div('actions',btn('复制',copy),btn('下载改动单',one),btn('下载工程文件',two),
-        btn('全部下载',()=>{one();two()}))
-      dialog.append(div('actions',make('strong',{},'改动单'),choose,div('spacer'),btn('关闭',()=>dialog.close())),
+      const choices=div('actions',btn(trText('indexCopy'),copy),btn(trText('indexDownloadNotes'),one),btn(trText('indexDownloadJson'),two),
+        btn(trText('indexDownloadBoth'),()=>{one();two()}))
+      dialog.append(div('actions',make('strong',{},trText('indexChanges')),choose,div('spacer'),btn(trText('dialogClose'),()=>dialog.close())),
         body,choices)
       dialog.onclose=()=>dialog.remove()
       ui.app.append(dialog)
       dialog.showModal()
+    },
+    language(){
+      const tour=ui.app.querySelector('.intro')
+      if(tour){tour.remove();intro(ui)}
+      Object.assign(config,normalize(user))
+      ctx?.scan()
     },
     refresh:()=>ctx?.scan(),
     mode:v=>{config.selectionMode=v;if(ctx)ctx.inside=null}
@@ -128,14 +135,14 @@ async function openLab(user){
       ui.frame.onload=async()=>{
         try{
           const doc=ui.frame.contentDocument
-          if(!doc){ui.tell('已离开可编辑的页面');return}
+          if(!doc){ui.tell(trText('indexLeftTheEditablePage'));return}
           await doc.fonts.ready
           ctx?.dispose()
           ctx=null
           if(!config.page)state.page=doc.location.pathname
           mount(doc)
           resolve()
-        }catch(e){ui.tell('分析失败：'+e.message);reject(e);console.error(e)}
+        }catch(e){ui.tell(trText('indexAnalysisFailed')+e.message);reject(e);console.error(e)}
       }
       const url=new URL(location.href)
       url.searchParams.delete('lab')

@@ -1,10 +1,11 @@
+import {trText} from './locales/index.js'
 import {members} from './groups.js'
 import {layoutRows,geometry,elementRow} from './apply.js'
 import {axes,gaps,parentBox,union,container} from './guides.js'
 import {btn,div,make,options} from './ui.js'
 import {px} from './export.js'
 
-const directions=['左对齐','水平居中','右对齐','顶对齐','垂直居中','底对齐']
+const directions=()=>[trText('arrangeAlignLeft'),trText('arrangeCenterHorizontally'),trText('arrangeAlignRight'),trText('arrangeAlignTop'),trText('arrangeCenterVertically'),trText('arrangeAlignBottom')]
 const shortcuts='LCRTMB'
 const marks=(r,[a,b],i)=>[r[a],(r[a]+r[b])/2,r[b]][i]
 const pos=(el,rows)=>geometry(el,rows)
@@ -37,14 +38,14 @@ export function arrangement(ctx){
     const axis=i<3?0:1
     const at=r=>marks(r,axes[axis],i%3)
     ctx.commit(list.flatMap(r=>edits(r.n,axis,at(ref)-at(r))),null,
-      (suggest?'建议 · ':'')+directions[i]+(parent&&!suggest?' · 父容器':' · 选区'))
-    ui.tell(directions[i]+' · '+list.length+' 项')
+      (suggest?trText('arrangeSuggest'):'')+directions()[i]+(parent&&!suggest?trText('arrangeParent'):trText('arrangeSelection')))
+    ui.tell(directions()[i]+' · '+list.length+trText('arrangeItems'))
   }
   function distribute(i,fixed,items=ctx.units,suggest=false){
-    if(items.length<(fixed==null?3:2))return ui.tell('请多选几个对象')
+    if(items.length<(fixed==null?3:2))return ui.tell(trText('arrangeSelectMoreObjects'))
     const {list,space}=gaps(boxes(items),i)
     const step=fixed??space
-    if(!Number.isFinite(step)||step<0)return ui.tell('空间不足，请在整理间距中填入非负数值')
+    if(!Number.isFinite(step)||step<0)return ui.tell(trText('arrangeNotEnoughSpaceEnter'))
     const [a,b]=axes[i]
     let cursor=list[0][a]
     const rows=list.flatMap(r=>{
@@ -52,7 +53,7 @@ export function arrangement(ctx){
       cursor+=r[b]-r[a]+step
       return Math.abs(offset)<.001?[]:edits(r.n,i,offset)
     })
-    const name=(suggest?'建议 · ':'')+(i?'纵向':'横向')+(fixed==null?'等距分布':'整理间距')+' · '+Number(step.toFixed(2))+' px'
+    const name=(suggest?trText('arrangeSuggest'):'')+(i?trText('arrangeVertical'):trText('arrangeHorizontal'))+(fixed==null?trText('arrangeSpacing'):trText('arrangeSpaceEvenly'))+' · '+Number(step.toFixed(2))+' px'
     ctx.commit(rows,null,name)
     ui.tell(name)
     ctx.selection.show(gaps(boxes(items),i).lines,3500)
@@ -68,7 +69,7 @@ export function arrangement(ctx){
         const [a,b,c,d]=axes[i]
         const coords=list.map(r=>r[a])
         const error=Math.max(...coords)-Math.min(...coords)
-        if(error>=.95&&error<=3.01)add((i?'顶':'左')+'边差 '+Math.round(error)+' px · 一键对齐',()=>align(i*3,nodes,true),els)
+        if(error>=.95&&error<=3.01)add((i?trText('arrangeTop'):trText('arrangeLeft'))+trText('arrangeDifference')+Math.round(error)+trText('arrangePxAlign'),()=>align(i*3,nodes,true),els)
         if(list.length<3 || Math.max(...list.map(x=>x[c]))>=Math.min(...list.map(x=>x[d])))continue
         const {values}=gaps(list,i)
         const sorted=values.slice().sort((a,b)=>a-b)
@@ -77,7 +78,7 @@ export function arrangement(ctx){
         const near=steps.sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid))[0]
         if(Math.abs(near-mid)<=1)mid=near
         if(sorted[0]>=0&&sorted.at(-1)-sorted[0]>.5&&values.every(x=>Math.abs(x-mid)<=2)){
-          add(values.map(x=>Math.round(x)).join('/')+' · 统一成 '+Number(mid.toFixed(1)),()=>distribute(i,mid,nodes,true),els)
+          add(values.map(x=>Math.round(x)).join('/')+trText('arrangeMatch')+Number(mid.toFixed(1)),()=>distribute(i,mid,nodes,true),els)
         }
       }
     }
@@ -88,11 +89,11 @@ export function arrangement(ctx){
       const size=[...values][0]
       if(values.size===1&&!sizes.includes(size)){
         for(const v of [sizes.filter(x=>x<size).at(-1),sizes.find(x=>x>size)].filter(Boolean)){
-          add('字号 '+size+' → '+v+' px',()=>ctx.commit(text.map(el=>elementRow(ctx.nodes.get(el),'font-size','字号',size+'px',v+'px')),null,'建议 · 字号'),text)
+          add(trText('arrangeSize')+size+' → '+v+' px',()=>ctx.commit(text.map(el=>elementRow(ctx.nodes.get(el),'font-size',trText('arrangeFontSize'),size+'px',v+'px')),null,trText('arrangeSuggestFontSize')),text)
         }
       }
     }
-    if(buttons.length)section('建议').append(...buttons)
+    if(buttons.length)section(trText('arrangeSuggestAlt')).append(...buttons)
   }
   function levels(id){
     const nums=[...ctx.model.tokens.values()].filter(t=>t.group.id===id).map(t=>px(ctx.model.value(t),ctx.model.rootPx))
@@ -102,17 +103,17 @@ export function arrangement(ctx){
   function controls(section){
     const n=ctx.units.length
     if(!n)return
-    const box=section('排列')
-    const ref=options('对齐到',[{value:'selection',name:'对齐到选区'},{value:'parent',name:'对齐到父容器'}],parent?'parent':'selection',v=>{
+    const box=section(trText('arrangeArrange'))
+    const ref=options(trText('arrangeAlignTo'),[{value:'selection',name:trText('arrangeAlignToSelection')},{value:'parent',name:trText('arrangeAlignToParent')}],parent?'parent':'selection',v=>{
       parent=v==='parent'
       ctx.props.render()
       if(parent)ctx.selection.flash([container(ctx.picked)])
     })
     const actions=div('actions',ref)
-    if(n>1)actions.append(btn('编组',ctx.group))
-    if(n===1&&ctx.units[0].virtual)actions.append(btn('改组名',()=>ctx.rename()),btn('取消编组',ctx.ungroup))
+    if(n>1)actions.append(btn(trText('arrangeGroup'),ctx.group))
+    if(n===1&&ctx.units[0].virtual)actions.append(btn(trText('arrangeRenameGroup'),()=>ctx.rename()),btn(trText('arrangeUngroup'),ctx.ungroup))
     const icons=div('icons')
-    directions.forEach((name,i)=>{
+    directions().forEach((name,i)=>{
       const b=btn(name,()=>align(i),null,false)
       b.disabled=n<2&&!parent
       b.title=name+' · '+shortcuts[i]
@@ -123,15 +124,15 @@ export function arrangement(ctx){
     if(n<2)return
     const buttons=div('actions')
     for(const i of [0,1]){
-      const b=btn((i?'纵':'横')+'向分布',()=>distribute(i))
+      const b=btn((i?trText('arrangeVerticalAlt'):trText('arrangeHorizontalAlt'))+trText('arrangeDistribution'),()=>distribute(i))
       b.disabled=n<3
-      b.title=n<3?'至少选择三项':b.ariaLabel+' · '+(i?'V':'H')
+      b.title=n<3?trText('arrangeSelectAtLeastThree'):b.ariaLabel+' · '+(i?'V':'H')
       buttons.append(b)
     }
-    const input=make('input',{type:'number',ariaLabel:'间距',min:0,step:'any',value:12})
+    const input=make('input',{type:'number',ariaLabel:trText('arrangeGap'),min:0,step:'any',value:12})
     const apply=()=>input.value&&distribute(axis,+input.value)
     input.onkeydown=e=>{if(e.key==='Enter')apply()}
-    box.append(buttons,div('actions',options('间距方向',[{name:'横向',value:'0'},{name:'纵向',value:'1'}],String(axis),v=>axis=+v),input,btn('整理间距',apply)))
+    box.append(buttons,div('actions',options(trText('arrangeGapDirection'),[{name:trText('arrangeHorizontal'),value:'0'},{name:trText('arrangeVertical'),value:'1'}],String(axis),v=>axis=+v),input,btn(trText('arrangeSpaceEvenly'),apply)))
   }
   function key(e){
     const cmd=e.ctrlKey||e.metaKey
@@ -143,7 +144,7 @@ export function arrangement(ctx){
     if(shortcuts.includes(k)&&k.length===1)return align(shortcuts.indexOf(k))
     if(k==='H'||k==='V')return distribute(k==='H'?0:1)
     if(k==='P'){parent=!parent;ctx.props.render();return}
-    if(k==='S')return ui.root.querySelector('[aria-label="间距"]')?.select()
+    if(k==='S')return ui.root.querySelector(trText('arrangeAriaLabelGap'))?.select()
     if(e.shiftKey&&['Digit1','Digit0'].includes(e.code)){
       ui.zoom.value=e.code==='Digit1'?'fit':'100%'
       ui.fit()
@@ -152,6 +153,6 @@ export function arrangement(ctx){
     return false
   }
   return {key,controls,suggest,menu:()=>ctx.units.length<2?[]:[
-    ...directions.map((n,i)=>[n,()=>align(i)]),
-    ['横向分布',()=>distribute(0)],['纵向分布',()=>distribute(1)],['整理间距',()=>key({key:'s'})]]}
+    ...directions().map((n,i)=>[n,()=>align(i)]),
+    [trText('arrangeHorizontalDistribution'),()=>distribute(0)],[trText('arrangeVerticalDistribution'),()=>distribute(1)],[trText('arrangeSpaceEvenly'),()=>key({key:'s'})]]}
 }

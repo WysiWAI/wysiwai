@@ -1,3 +1,4 @@
+import {trText} from './locales/index.js'
 import {remember,identity} from './recognize/identity.js'
 import {confirmAction} from './dialog.js'
 import {layerTools} from './layer-tools.js'
@@ -5,7 +6,7 @@ import {rulers} from './rulers.js'
 import {commands} from './commands.js'
 import {versions} from './versions.js'
 import {pointer} from './cursor.js'
-import {Draft} from './draft.js'
+import {Draft,encodeRow,decodeRow} from './draft.js'
 import {tree,ancestors} from './recognize/layers.js'
 import {painter} from './apply.js'
 import {selection} from './selection.js'
@@ -18,9 +19,9 @@ import {grouping,project,key,members} from './groups.js'
 
 
 export function start(doc,ui,config,state){
-  const title=config.pages.find(p=>new URL(p.href||p.url,doc.URL).pathname===doc.location.pathname)?.name||doc.title||'页面'
+  const title=config.pages.find(p=>new URL(p.href||p.url,doc.URL).pathname===doc.location.pathname)?.name||doc.title||trText('sessionPage')
   let storage
-  try{storage=localStorage}catch{ui.tell('本机草稿不可用')}
+  try{storage=localStorage}catch{ui.tell(trText('sessionLocalStorageUnavailable'))}
   const prefix=config.storagePrefix
   config.migrate?.(storage,prefix+':'+JSON.stringify([state.page,state.viewport+'@'+state.variant]),ui.tell)
   const draft=new Draft(storage,state.page,state.viewport+'@'+state.variant,ui.tell,prefix)
@@ -55,6 +56,9 @@ export function start(doc,ui,config,state){
     observer.takeRecords()
     observer.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','aria-expanded'],characterData:true})
   }
+  function target(row){
+    if(!row.group&&!row.variable)try{return doc.querySelector(row.selector)}catch{}
+  }
   function scan(){
     if(disposed)return
     const keys=ctx.units.map(key)
@@ -66,6 +70,11 @@ export function start(doc,ui,config,state){
     ctx.model=model(doc,config)
     Object.assign(ctx,tree(doc,config),{baseRoots:null,clusters:null,inside:null,token:null})
     for(const el of ctx.nodes.keys())remember(el)
+    for(const row of draft.rows){
+      const data=decodeRow(encodeRow(row))
+      row.label=data.label
+      row.name=ctx.nodes.get(target(row))?.name||data.name
+    }
     ctx.nav=navigatorPanel(ctx)
     ctx.props=properties(ctx)
     refresh(keys)
@@ -89,7 +98,7 @@ export function start(doc,ui,config,state){
   }
   function pick(node,add=false,fromTree=false){
     if(!node)return select([])
-    if(!ctx.layers.allowed(node))return ui.tell('请先解锁或显示该图层')
+    if(!ctx.layers.allowed(node))return ui.tell(trText('propertiesUnlockOrRevealThis'))
     const units=add?ctx.units.filter(n=>n!==node):[]
     if(!add||!ctx.units.includes(node))units.push(node)
     select(units,fromTree)
@@ -129,8 +138,8 @@ export function start(doc,ui,config,state){
     ctx.props.render()
     ui.undo.disabled=!draft.canUndo&&!lastClear
     ui.redo.disabled=!draft.canRedo
-    ui.change.textContent='改动 '+draft.rows.length
-    if(paint.missing.size)ui.tell('有 '+paint.missing.size+' 处目标已变化，请核对改动列表')
+    ui.change.textContent=trText('sessionChanges')+draft.rows.length
+    if(paint.missing.size)ui.tell(trText('sessionCheck')+paint.missing.size+trText('sessionChangedTargetsInThe'))
     ctx.selection.paint()
     watch()
   }
@@ -155,9 +164,9 @@ export function start(doc,ui,config,state){
   }
   function clear(){
     const keys=storage?Object.keys(storage).filter(k=>k.startsWith(startKey)&&k.endsWith(']')):[]
-    if(draft.blocked||draft.conflict)return ui.tell('请先导出并核对异常草稿')
-    if(!keys.length&&!draft.rows.length)return ui.tell('本页没有改动')
-    confirmAction(ui,'还原全部改动？','还原本页所有视口的改动。保存的版本会保留，可以撤销。','确认还原',()=>restoreAll(keys))
+    if(draft.blocked||draft.conflict)return ui.tell(trText('sessionExportAndCheckThe'))
+    if(!keys.length&&!draft.rows.length)return ui.tell(trText('sessionNoChangesHere'))
+    confirmAction(ui,trText('sessionResetAllChanges'),trText('sessionResetAllViewportsFor'),trText('sessionConfirmReset'),()=>restoreAll(keys))
   }
   function restoreAll(keys){
     lastClear=keys.map(k=>[k,storage.getItem(k)])

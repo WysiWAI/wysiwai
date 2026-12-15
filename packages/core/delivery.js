@@ -1,4 +1,6 @@
+import {trText} from './locales/index.js'
 import {report} from './export.js'
+import {decodeRow} from './draft.js'
 import {locate,supported,fileOK} from './source.js'
 
 function files(ctx,rows){
@@ -35,15 +37,15 @@ export async function buildDelivery(ctx,version){
       const [viewport,variant]=JSON.parse(k.slice(k.indexOf('[')))[1].split('@')
       const saved=JSON.parse(ctx.storage.getItem(k))
       if(!saved.length)continue
-      const part=report(ctx.title,viewport,saved,ctx.model.rootPx)
+      const part=report(ctx.title,viewport,saved.map(decodeRow),ctx.model.rootPx)
       others.push({...part,variant})
-    }catch{ctx.ui.tell('另一个视口的草稿已损坏，原稿保留')}
+    }catch{ctx.ui.tell(trText('deliveryAnotherViewportHasA'))}
   }
   const candidates=rows.filter(supported)
   let sources=[]
   if(candidates.length&&crypto.subtle){
     try{sources=await Promise.all(files(ctx,candidates).map(path=>read(path,ctx.doc)))}
-    catch{ctx.ui.tell('源文件读取失败，已保留改动单供工程核对')}
+    catch{ctx.ui.tell(trText('deliverySourceUnavailableReviewThe'))}
   }
   const manual=[]
   const targets={}
@@ -61,7 +63,7 @@ export async function buildDelivery(ctx,version){
       if(t)row.references=[...t.uses].map(el=>ctx.nodes.get(el)?.name).filter(Boolean)
     }else if(row.property.startsWith('filter.')&&node?.asset){
       const a=node.asset
-      row.layer=a.split?'临时纸层':a.pseudo||a.target.localName
+      row.layer=a.split?trText('deliveryTemporaryLayer'):a.pseudo||a.target.localName
       if(a.pseudo||a.split||a.target!==node.el||a.vars){
         manual.push(row.name+' · '+row.label+' · '+row.layer)
         continue
@@ -76,21 +78,21 @@ export async function buildDelivery(ctx,version){
   const json=JSON.parse(data.json)
   if(version){
     json.versionName=version.name
-    data.markdown='版本 · '+version.name+'\n\n'+data.markdown
+    data.markdown=trText('deliveryVersion')+version.name+'\n\n'+data.markdown
   }
   json.variant=ctx.variant
   json.targets=targets
   json.width=ctx.doc.defaultView.innerWidth
   json.rootPx=ctx.model.rootPx
-  json.coverage='当前已加载的可见对象，隐藏状态与其他页面需另核对'
+  json.coverage=trText('deliveryOnlyLoadedVisibleObjects')
   json.otherViews=others.map(part=>({...JSON.parse(part.json),variant:part.variant}))
   for(const part of others){
-    data.markdown+='\n\n'+part.markdown+'\n状态 · '+part.variant
-    manual.push(JSON.parse(part.json).viewport+' · '+part.variant+' 视口改动')
+    data.markdown+='\n\n'+part.markdown+trText('deliveryNstate')+part.variant
+    manual.push(JSON.parse(part.json).viewport+' · '+part.variant+trText('deliveryViewportChanges'))
   }
   json.manual=manual
   json.path=ctx.page
-  if(manual.length)data.markdown+='\n## 需工程处理\n'+manual.map(n=>'- '+n).join('\n')
-  data.markdown+='\n\n写回候选 '+rows.filter(r=>r.source).length+' 项。写回前请核对共享范围。\n'
+  if(manual.length)data.markdown+=trText('deliveryNManualReviewN')+manual.map(n=>'- '+n).join('\n')
+  data.markdown+=trText('deliveryNNcandidatesForWriteback')+rows.filter(r=>r.source).length+trText('deliveryCheckSharedUsesFirst')
   return {...data,json:JSON.stringify(json,null,2)}
 }

@@ -1,9 +1,10 @@
+import {trText} from './locales/index.js'
 import {make,btn,div} from './ui.js'
 
 export function modal(ui,title,content,actions=[]){
   const dialog=make('dialog',{className:'prompt',ariaLabel:title})
   const close=()=>{dialog.close();dialog.remove()}
-  const footer=div('actions',btn(actions.length?'取消':'关闭',close))
+  const footer=div('actions',btn(actions.length?trText('dialogCancel'):trText('dialogClose'),close))
   for(const [label,action] of actions){
     const button=btn(label,()=>{if(action()!==false)close()})
     button.className='primary'
@@ -19,8 +20,8 @@ export function confirmAction(ui,title,detail,label,fn){
   return modal(ui,title,make('p',{},detail),[[label,fn]])
 }
 export function nameDialog(ui,value,save){
-  const input=make('input',{ariaLabel:'版本名称',value})
-  const dialog=modal(ui,'给版本命名',input,[['保存版本',()=>{
+  const input=make('input',{ariaLabel:trText('dialogVersionName'),value})
+  const dialog=modal(ui,trText('dialogNameThisVersion'),input,[[trText('dialogSaveVersion'),()=>{
     if(!input.value.trim()){input.focus();return false}
     return save(input.value.trim())
   }]])
