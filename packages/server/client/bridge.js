@@ -1,6 +1,6 @@
 const origin=document.querySelector('[data-shell]').dataset.shell
 const send=(action,value,id)=>parent.postMessage({action,value,id},origin)
-let handle,last='',ctx,selected=[],assets={}
+let flush,handle,last='',ctx,selected=[],assets={}
 const {request,bundle}=await import('./core/assets/assets.js')
 const {key}=await import('./core/groups.js')
 async function init({cache={},path}){
@@ -15,7 +15,7 @@ async function init({cache={},path}){
   }
   selected=cache.selected||[]
   const {mountWysiWAI}=await import('./core/index.js')
-  handle=await mountWysiWAI({canvasURL:path,page:path})
+  handle=await mountWysiWAI({canvasURL:path,page:path,collaborative:true})
   let busy=false
   async function sync(){
     const s=handle.session
@@ -31,6 +31,7 @@ async function init({cache={},path}){
       send('cache',{store,selected,assets});last=signature
     }finally{busy=false}
   }
+  flush=sync
   await sync();setInterval(sync,160)
 }
 addEventListener('message',async e=>{
@@ -38,6 +39,11 @@ addEventListener('message',async e=>{
   const {action,value,id}=e.data
   try{
     if(action==='init')return await init(value)
+    if(action==='command'){
+      const result=await (await import('./canvas.js')).execute(handle,value)
+      await flush()
+      return send('reply',result,id)
+    }
     if(action==='export')return send('reply',JSON.parse((await handle.exportChanges()).json),id)
   }catch{send('reply',null,id)}
 })

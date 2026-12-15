@@ -1,0 +1,44 @@
+import {key} from './core/groups.js'
+import {keyOf,encodeRow} from './core/draft.js'
+function describe(n){
+  const el=n.el,cs=el&&getComputedStyle(el)
+  return {selector:key(n),type:n.type,name:n.name,text:el?.textContent.trim().slice(0,400),
+    source:{path:el?.ownerDocument.location.pathname,tag:el?.localName,selector:key(n)},
+    parent:n.parent&&key(n.parent),children:n.children?.slice(0,12).map(key),
+    style:cs&&{color:cs.color,background:cs.backgroundColor,font:cs.font,width:cs.width,height:cs.height,radius:cs.borderRadius}}
+}
+function compare(versions,{left,right}){
+  const rows=id=>new Map(versions.find(v=>v.id===id).rows.map(r=>[keyOf(r),r]))
+  const a=rows(left||versions[2]?.id||'original'),b=rows(right||'current')
+  return [...new Set([...a.keys(),...b.keys()])].flatMap(k=>{
+    const before=a.get(k),after=b.get(k)
+    if(before?.to===after?.to)return []
+    return [{...encodeRow(after||before),from:before?.to??after.from,to:after?.to??before.from}]
+  })
+}
+export async function execute(handle,{tool,args}){
+  const s=handle.session
+  const {offset=0,limit=20,query='',section='elements'}=args
+  let rows
+  switch(tool){
+    case 'propose':return s.proposals.add(args)
+    case 'selection':rows=s.units.map(describe);break
+    case 'layers':rows=[...s.byId.values()].filter(n=>!query||[n.name,n.type,n.el?.textContent].join(' ').toLowerCase().includes(query.toLowerCase()));break
+    case 'versions':{
+      if(args.action==='save'&&(!args.name||!s.revisions.add(args.name)))throw Error()
+      const versions=s.revisions.choices()
+      rows=args.action==='compare'?compare(versions,args):versions.map(({id,name,time})=>({id,name,time}));break
+    }
+    case 'export':case 'changes':{
+      const doc=JSON.parse((await handle.exportChanges()).json)
+      if(tool==='export'){
+        const text=JSON.stringify(doc),size=12000
+        return {chunk:text.slice(offset,offset+size),revision:doc.revision,next:offset+size<text.length?offset+size:null}
+      }
+      rows=doc[section];break
+    }
+    default:throw Error()
+  }
+  const items=rows.slice(offset,offset+limit)
+  return {revision:s.draft.revision,total:rows.length,next:offset+limit<rows.length?offset+limit:null,items:tool==='layers'?items.map(describe):items}
+}

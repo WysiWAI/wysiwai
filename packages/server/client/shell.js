@@ -6,6 +6,7 @@ const key=location.hash.slice(1)||sessionStorage.keyValue
 sessionStorage.keyValue=key
 history.replaceState(null,'','/')
 const callbacks=new Map()
+let saved=Promise.resolve()
 async function api(op,value=null){
   const r=await fetch('/'+op,{method:'POST',headers:{'x-showflat':key},body:JSON.stringify(value)})
   if(!r.ok)throw Error()
@@ -70,7 +71,7 @@ addEventListener('message',e=>{
     info.cache=value
     text=(value.store['wysiwai.language']||navigator.language).startsWith('zh')?zh:en
     labels()
-    api('cache',value).catch(failure)
+    saved=saved.then(()=>api('cache',value)).catch(failure)
   }
 })
 const describe=row=>typeof row==='string'?row:[row.name||row.selector,row.property,row.from,'→',row.to].join(' ')
@@ -96,3 +97,18 @@ $('#confirm').onclick=async e=>{
 $('#undo').onclick=e=>{if(e.isTrusted)api('undo').then(()=>{status.textContent='';$('#undo').hidden=true}).catch(failure)}
 $('#reload').onclick=()=>api('reload').then(()=>location.reload()).catch(failure)
 api('info').then(show).catch(failure)
+async function poll(){
+  if(!info?.page||$('#write').hidden||dialog.open)return
+  const {id,command}=await api('take')
+  if(!id)return
+  let value=null
+  try{
+    if(command.review){await review(await query('export'));value={pendingConfirmation:true}}
+    else value=command.export?await query('export'):await query('command',command)
+  }finally{await saved;await api('reply',{id,value})}
+}
+async function loop(){
+  try{await poll()}catch{failure()}
+  setTimeout(loop,250)
+}
+loop()

@@ -46,7 +46,9 @@ export function selection(ctx){
       const box=put(cls,x(r.left),y(r.top))
       box.style.width=(r.right-r.left)*s+'px'
       box.style.height=(r.bottom-r.top)*s+'px'
+      return box
     }
+    for(const el of ctx.proposals?.marks()||[])outline('proposal-mark',el.getBoundingClientRect()).append(div('proposal-tag',trText('aiMark')))
     if(band)outline('band',band)
     for(const el of flashes)outline('flash',el.getBoundingClientRect())
     if(hover?.el.isConnected && !ctx.picked.includes(hover.el) && !active){

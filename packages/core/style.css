@@ -234,3 +234,9 @@ summary {height:32px}
 .swatch small {font-size:11px;color:var(--muted)}
 .swatch i[style] {display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;outline:1px solid var(--line)}
 .swatches [data-merge] {color:var(--blue)}
+.proposals {max-height:44%;overflow:auto;padding:10px 14px;background:var(--tint);font-size:12px;overflow-wrap:anywhere;flex:none}
+.proposal {padding-top:6px;border-top:1px solid var(--line)}
+.proposal-mark {position:absolute;outline:2px dashed var(--blue);outline-offset:4px;box-shadow:0 0 0 6px #ffffff80}
+.proposal-tag {position:absolute;right:0;top:0;white-space:nowrap;background:var(--blue);color:var(--paper);border-radius:3px;padding:2px 5px;font-size:11px}
+.right:has(.proposals:not([hidden])) {display:flex;flex-direction:column}
+.right:has(.proposals:not([hidden])) .pane {flex:1;min-height:0}

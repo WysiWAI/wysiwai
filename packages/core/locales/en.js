@@ -431,5 +431,13 @@ export default {
   "swFill": "Please fill this in.",
   "swKeep": "Keep my section",
   "swNew": "Use measured section",
-  "swChoose": "Select at least one value."
+  "swChoose": "Select at least one value.",
+  "aiMark": "AI proposal",
+  "aiBox": "Suggestions · Basting Box",
+  "aiAccept": "Accept",
+  "aiNo": "Reject",
+  "aiAll": "Accept all",
+  "aiStale": "You changed this. Review before accepting.",
+  "aiMissing": "Needs review · target changed",
+  "aiVersion": "Before AI changes"
 }

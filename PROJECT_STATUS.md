@@ -14,3 +14,5 @@ Notes stay attached to hidden objects. Pending removal supports undo and conserv
 2026-12-15 · batch-5. Local CLI, project store, two origins, guarded file review and streaming proxy. Tests cover folder, file, Vite refresh, exit and restart. Nested frame focus was fixed after the first keyboard test. Previous checkpoint e59b183.
 
 2026-12-15 · batch-6a. Swatch Room, opt-in merges and document comparison. SwatchTokens reapplied 27 values. DESIGN.md lint passed with one missing-primary warning. No inferred brand role. Previous checkpoint 246ac48.
+
+2026-12-15 · batch-6b. Shared live editor over stdio MCP, eight tools and two skill translations. SDK checks include confirmation and direct opt-in, conflict handling, reload, group acceptance, version snapshots and undo. Previous checkpoint dc7c83c.

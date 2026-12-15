@@ -1,3 +1,4 @@
+import {proposals} from './proposals.js'
 import {trText} from './locales/index.js'
 import {images} from './image/image.js'
 import {editor} from './text/text.js'
@@ -49,6 +50,7 @@ export function start(doc,ui,config,state){
   ctx.images=images(ctx)
   ctx.text=editor(ctx)
   ctx.selection=selection(ctx)
+  if(config.collaborative)ctx.proposals=proposals(ctx)
   const stop=grouping(ctx)
   const observer=new MutationObserver(records=>{
     ctx.text.observe(records)
@@ -164,6 +166,7 @@ export function start(doc,ui,config,state){
     ui.nav.dirty()
     ctx.nav.render(true)
     ctx.props.render()
+    ctx.proposals?.render()
     ui.undo.disabled=!draft.canUndo&&!lastClear
     ui.redo.disabled=!draft.canRedo
     ui.change.textContent=trText('sessionChanges')+draft.rows.length
@@ -207,6 +210,7 @@ export function start(doc,ui,config,state){
     clearTimeout(timer)
     observer.disconnect()
     stop()
+    ctx.proposals?.dispose()
     ctx.rulers.dispose()
     ctx.layers.dispose()
     ctx.cursor.dispose()

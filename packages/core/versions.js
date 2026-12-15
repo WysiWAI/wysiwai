@@ -82,5 +82,5 @@ export function versions(ctx){
         div('actions',btn(trText('versionsRestore'),restore),btn(trText('versionsRename'),rename),btn(trText('versionsDeleteAlt'),remove))))
     }
   }
-  return {render,choices,select}
+  return {render,choices,select,add}
 }

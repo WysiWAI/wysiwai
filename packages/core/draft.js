@@ -76,8 +76,10 @@ export class Draft {
   }
 
   save(rows){
+    const previous=this.rows
     this.rows=rows
     this.revision++
+    this.onEdit?.(previous,rows)
     if(this.blocked)return this.warn(trText('draftDamagedDraftExportChanges'))
     try {
       const next=rows.length?JSON.stringify(rows.map(encodeRow)):null

@@ -11,8 +11,11 @@ const args=process.argv.slice(2)
 const target=args.find(a=>a!=='--allow-write')
 const allowWrite=args.includes('--allow-write')
 try{
-  const app=await host(target,{allowWrite})
-  console.log(app.url+'  '+msg('stop'))
-  launch(app.url)
-  for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>app.close())
+  if(target==='mcp')await (await import('../mcp/server.mjs')).start(allowWrite,launch)
+  else {
+    const app=await host(target,{allowWrite})
+    console.log(app.url+'  '+msg('stop'))
+    launch(app.url)
+    for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>app.close())
+  }
 }catch{console.error(msg('local'));process.exitCode=1}

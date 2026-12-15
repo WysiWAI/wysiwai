@@ -1,3 +1,4 @@
+import {channel} from './channel.mjs'
 import http from 'node:http'
 import {once} from 'node:events'
 import {randomBytes} from 'node:crypto'
@@ -31,7 +32,9 @@ async function body(req){
   return JSON.parse(Buffer.concat(data).toString())
 }
 export async function host(target,{data,allowWrite=false}={}){
-  const db=records(data),key=secret()
+  const db=records(data),key=secret(),machine=secret()
+  const queue=channel(write,allowWrite)
+  const register=()=>db.put(name+'-active',{url:shell.url,key:machine})
   let active,state,name,page,shell,pending
   function open(target){
     const next=source(target),id=db.project(next)
@@ -39,6 +42,7 @@ export async function host(target,{data,allowWrite=false}={}){
     const previous=db.get('recent').items||[]
     db.put('recent',{items:[next.identity,...previous.filter(n=>n!==next.identity)].slice(0,8)})
     active=next;state=stored;name=id
+    if(shell)register()
   }
   if(target)open(target)
   function info(){
@@ -56,6 +60,8 @@ export async function host(target,{data,allowWrite=false}={}){
       case 'info':return info()
       case 'open':if(!active){open(value);return info()}break
       case 'cache':state.cache=value;db.put(name,state);return {}
+      case 'take':return queue.take()
+      case 'reply':return queue.reply(value)
       case 'status':return {changed:active.changed?.(),undo:!!state.undo}
       case 'reload':open(active.identity);return info()
       case 'preview':pending=value;return write(value,true)
@@ -73,7 +79,12 @@ export async function host(target,{data,allowWrite=false}={}){
       if(!['/','/shell.js','/locales.js','/actions.js'].includes(req.url))throw Error()
       return serve(resolveFile(base,'server/client/'+(req.url==='/'?'index.html':req.url.slice(1))),res)
     }
-    if(req.method!=='POST'||!permit(req.headers,shell.url,key))throw Error()
+    if(req.method!=='POST')throw Error()
+    if(req.url==='/machine'&&permit(req.headers,shell.url,machine)){
+      res.end(JSON.stringify(await queue.run(await body(req))))
+      return
+    }
+    if(!permit(req.headers,shell.url,key))throw Error()
     const value=await body(req)
     res.setHeader('Content-Type','application/json')
     res.end(JSON.stringify(await action(req.url.slice(1),value)))
@@ -87,7 +98,7 @@ export async function host(target,{data,allowWrite=false}={}){
         res.setHeader('Content-Security-Policy',`frame-ancestors ${shell.url}`)
         return res.end(`<body style="margin:0"><script type="module" src="/__wai/bridge.js" data-shell="${shell.url}"></script>`)
       }
-      if(route==='/__wai/bridge.js')return serve(resolveFile(base,'server/client/bridge.js'),res)
+      if(['/__wai/bridge.js','/__wai/canvas.js'].includes(route))return serve(resolveFile(base,'server/client/'+route.slice(7)),res)
       if(route.startsWith('/__wai/core/'))return serve(resolveFile(base,route.slice(7)),res)
       if(!['GET','HEAD'].includes(req.method)&&req.headers.origin!==page.url)throw Error()
       active.handle(req,res,page.url,shell.url)
@@ -97,5 +108,10 @@ export async function host(target,{data,allowWrite=false}={}){
     if(!active?.upgrade||req.headers.host!==new URL(page.url).host||req.headers.origin!==page.url)return socket.destroy()
     active.upgrade(req,socket,head,page.url)
   })
-  return {url:shell.url+'/#'+key,close:()=>Promise.all([page.stop(),shell.stop()])}
+  if(active)register()
+  return {url:shell.url+'/#'+key,close:()=>{
+    queue.close()
+    if(active&&db.get(name+'-active').key===machine)db.put(name+'-active',{})
+    return Promise.all([page.stop(),shell.stop()])
+  }}
 }

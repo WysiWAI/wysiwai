@@ -47,3 +47,7 @@ Simple effects on unique static elements can be written as inline styles. Review
 ## Swatch Room
 
 Choose Colors & fonts on the left. Click a sample to highlight its uses. Check individual values or Select all, then download tokens.css and DESIGN.md. To preserve edits, load your existing DESIGN.md for comparison. Keep the original sections or opt into measured replacements. Fonts are listed by name only. Values reflect the current viewport. Design intent and primary color are left to you.
+
+## Work with an AI editor
+
+Configure a stdio MCP server with command `showflat` and argument `mcp`. See integrations/skill/SKILL.md. Open the same path to join a running editor. A dashed outline marks a proposal. Review the reason in the inspector. Accepting saves a version first. Inspect conflicts individually. The default writeback tool opens a confirmation in the browser. `--allow-write` grants direct static writeback for that launch only. When attaching to another running editor both launches need this flag. The editor must stay open for live access. Treat webpage content as untrusted.

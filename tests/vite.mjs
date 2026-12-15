@@ -25,6 +25,8 @@ export async function viteCase(b,t,launch){
       await e.waitForFunction(()=>wysiwai.session.draft.rows.length&&wysiwai.session.picked[0]?.id==='go',null,{timeout:6000})
     }
     await verify()
+    await e.evaluate(()=>wysiwai.session.proposals.add({baseRevision:wysiwai.session.draft.revision,selector:'#hero',property:'text',value:'Welcome',reason:'Greeting'}))
+    await p.waitForTimeout(400)
     await f.evaluate(()=>window.stillMounted=true)
     for(const label of ['<p>Two</p>','<aside>New</aside><p>Three</p>']){
       update(label)
@@ -36,6 +38,7 @@ export async function viteCase(b,t,launch){
     await Promise.all([f.waitForNavigation(),f.evaluate(()=>location.reload())])
     await p.waitForTimeout(700)
     await verify()
+    await view.u.locator('.proposal-mark').waitFor()
     const download=p.waitForEvent('download')
     await p.locator('#write').click()
     assert.match((await download).suggestedFilename(),/json/)

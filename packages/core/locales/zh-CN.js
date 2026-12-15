@@ -431,5 +431,13 @@ export default {
   "swFill": "请人来填",
   "swKeep": "保留我的段落",
   "swNew": "采用新测量的段落",
-  "swChoose": "先勾选要导出的值。"
+  "swChoose": "先勾选要导出的值。",
+  "aiMark": "AI 提议",
+  "aiBox": "AI 提议 · 疏缝盒",
+  "aiAccept": "接受",
+  "aiNo": "不要",
+  "aiAll": "全部接受",
+  "aiStale": "你改过这里，请核对再接受。",
+  "aiMissing": "需要核对 · 对象变了",
+  "aiVersion": "接受 AI 提议前"
 }
