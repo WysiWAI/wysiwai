@@ -2,7 +2,7 @@ import {trText} from '../locales/index.js'
 import {material} from '../materials.js'
 
 const control='button,a,summary,[role=button],[role=tab]'
-const skip='script,style,template,link,br,option,datalist,wysiwai-paper'
+const skip='script,style,template,link,br,option,datalist,wysiwai-paper,wysiwai-ink'
 const names=()=>({text:trText('groupsText'),image:trText('navigatorImage'),button:trText('layersButton'),box:trText('layersCard')})
 const compact=s=>s?.replace(/\s+/g,' ').trim() || ''
 const ownText=el=>compact([...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '))

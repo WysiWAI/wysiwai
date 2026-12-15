@@ -26,6 +26,7 @@ try{
   await run('logic',logic)
   b=await browser()
   await examples(b,run)
+  await (await import('./shadows.mjs')).shadows(b,run)
   await (await import('./notes.mjs')).notes(b,run)
   await (await import('./artwork.mjs')).artwork(b,run)
   await (await import('./markup.mjs')).markup(b,run)

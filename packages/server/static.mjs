@@ -56,6 +56,21 @@ function locate(page,row){
     }
   }
   if(!target)return
+  if(property==='effects'&&row.layer==='self'&&row.tag===target.tag){
+    const values=Object.entries(row.styleValues||{})
+    if(!values.length||!values.every(([name,value])=>
+      ['box-shadow','text-shadow','filter','backdrop-filter'].includes(name)&&
+      /^[\w\s.,%()+-]+$/.test(value)&&!/(?:url|expression|var)\s*\(/i.test(value)))return
+    const css=values.map(([name,value])=>name+': '+value).join('; ')
+    const old=attribute(target,'style')
+    if(old){
+      if(/!important|[{}]/i.test(old.value))return
+      return {...old,value:escape(old.value+'; '+css)}
+    }
+    if(/\sstyle\b/i.test(target.raw))return
+    const at=target.start+target.raw.replace(/\/?>$/,'').length
+    return {start:at,end:at,value:' style="'+css+'"'}
+  }
   if(property==='display'&&row.status==='pending'&&to==='none'&&target){
     if(!row.tag||['body','head','html'].includes(row.tag))return
     const words=page.text.filter(n=>n.start>target.start&&n.end<=target.end).map(n=>decode(n.raw)).join('').trim().replace(/\s+/g,' ').slice(0,80)

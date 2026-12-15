@@ -1,6 +1,8 @@
 import {trText} from './locales/index.js'
 import {make,btn,div,group,options,track,icon} from './ui.js'
 import {layoutRows,geometry,css,elementRow,round} from './apply.js'
+import {effects} from './effects/panel.js'
+import {describe} from './effects/model.js'
 import {notes} from './notes.js'
 import {filters,readFilters} from './materials.js'
 import {ancestors} from './recognize/layers.js'
@@ -278,13 +280,12 @@ export function properties(ctx){
       const pad=section(trText('propertiesPadding'))
       padding.forEach((k,i)=>add(pad,k,[trText('propertiesTop'),trText('propertiesRight'),trText('propertiesBottom'),trText('arrangeLeft')][i]))
     }
+    effects(ctx,node,section)
     const radius=parseFloat(cs.borderRadius)
-    const shadow=cs.boxShadow!=='none'
     const fill=cs.backgroundColor!=='rgba(0, 0, 0, 0)'
-    if(radius || shadow || fill){
+    if(radius || fill){
       const surface=section(trText('propertiesAppearance'))
       if(radius)add(surface,'border-radius',trText('commandsRadius'))
-      if(shadow)add(surface,'box-shadow',trText('commandsShadow'),'text')
       if(fill)add(surface,'background-color',trText('commandsFill'),'color')
     }
   }
@@ -320,8 +321,8 @@ export function properties(ctx){
       const state=row.status==='pending'?trText('pending')+' · ':
         hidden&&row.property==='annotation'?trText('hiddenNote')+' · ':''
       const label=status+state+row.name+' · '+row.label
-      const before=row.group?trText('propertiesGroup'):px(row.from,model.rootPx)
-      const after=row.group?row.name:px(row.to,model.rootPx)
+      const before=row.property==='effects'?describe(row.from):row.group?trText('propertiesGroup'):px(row.from,model.rootPx)
+      const after=row.property==='effects'?describe(row.to):row.group?row.name:px(row.to,model.rootPx)
       const desc=div('',(row.variable?trText('propertiesVariable'):trText('propertiesElement'))+label,make('small',{},before+' → '+after))
       desc.title=row.selector
       desc.tabIndex=0

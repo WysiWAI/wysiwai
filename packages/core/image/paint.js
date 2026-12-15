@@ -10,6 +10,8 @@ export function target(el){
   if(!el)return
   if(el.matches('img'))return {el,kind:'img',src:el.currentSrc||el.src}
   if(el.matches('svg'))return {el,kind:'svg',src:''}
+  const ink=el.querySelector(':scope > wysiwai-ink')
+  if(ink)return {el,kind:'maskImage',src:url(win.getComputedStyle(ink).maskImage)}
   const cs=win.getComputedStyle(el)
   for(const k of ['maskImage','borderImageSource','backgroundImage']){
     const src=url(cs[k])
@@ -78,10 +80,11 @@ export function paintImage(node,props,set,undo,config){
         for(const child of el.children)set(child,'visibility','hidden')
         set(el,'background-color','currentColor')
       }
-      set(el,'mask-image',image)
-      set(el,'mask-position',position)
-      set(el,'mask-repeat','no-repeat')
-      set(el,'mask-size',size)
+      const masked=el.querySelector(':scope > wysiwai-ink')||el
+      set(masked,'mask-image',image)
+      set(masked,'mask-position',position)
+      set(masked,'mask-repeat','no-repeat')
+      set(masked,'mask-size',size)
     }else{
       const rule=kind.startsWith(':')?style(kind):null
       const paper=el.querySelector(':scope > wysiwai-paper')

@@ -1,4 +1,5 @@
 import {trText} from './locales/index.js'
+import {applyEffects} from './effects/model.js'
 import {paintImage} from './image/paint.js'
 import {setFragment} from './text/text.js'
 import {identity,match} from './recognize/identity.js'
@@ -75,7 +76,7 @@ export function painter(doc,config){
       const el=doc.querySelector(path)
       if(!el)continue
       const cs=css(el)
-      const {x,y,width,height,image,crop,...styles}=props
+      const {x,y,width,height,image,crop,effects,...styles}=props
       if(image||crop)paintImage(el,{image,crop},set,undo,config)
       if(x || y || width || height){
         if(cs.display==='inline')set(el,'display','inline-block')
@@ -97,6 +98,7 @@ export function painter(doc,config){
         else set(el,key,value)
       }
       if(Object.keys(fx).length)applyFilters(material(el,config),fx,set,undo,path)
+      if(effects)applyEffects(el,path,effects,config,set,undo)
     }
   }
   return {render,restore,missing}

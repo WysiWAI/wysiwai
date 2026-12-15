@@ -100,6 +100,7 @@ export function shell(config,act){
     return b
   }
   const languageMenu=options(trText('language'),[{value:'zh-CN',name:trText('chinese')},{value:'en',name:trText('english')}],language(),next=>{
+    toast.hidden=true
     translateShell({root,app},next)
     languageMenu.title=languageMenu.ariaLabel=trText('language')
     relabel.forEach(fn=>fn())

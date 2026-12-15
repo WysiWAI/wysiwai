@@ -4,7 +4,7 @@ import {px} from './export.js'
 
 export const typography=['font-family','font-size','font-weight','line-height','letter-spacing','color']
 export const padding=['padding-top','padding-right','padding-bottom','padding-left']
-const fixed=[...padding,'border-radius','box-shadow','background-color','width','height']
+const fixed=[...padding,'border-radius','box-shadow','text-shadow','background-color','width','height']
 const tracked=[...typography,...fixed]
 const ref=v=>[...v.matchAll(/var\(\s*(--[\w-]+)/g)].map(m=>m[1]).join(' ')||'-'
 const parts=v=>v.match(/(?:[^\s()]+\((?:[^()]|\([^()]*\))*\)|[^\s/]+|\/)/g) || []

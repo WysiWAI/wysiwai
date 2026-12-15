@@ -95,3 +95,17 @@ main[data-panning=grabbing] * {cursor:grabbing!important}
 .image-tools + .notes, .notes {padding-inline:16px}
 .notes textarea {margin-top:5px}
 .remove-node {color:var(--red);justify-self:start;background:var(--wash)}
+.presets {display:flex;gap:4px;flex-wrap:wrap;padding-top:8px}
+.presets button,.fx-actions button {background:var(--wash);font-size:12px;padding-inline:7px}
+.fx {padding:4px 0;margin:4px 0;border-bottom:1px solid var(--line)}
+.fx > summary {padding:0;min-height:32px}
+.fx-actions,.fx-number,.fx-body label {display:flex;align-items:center;gap:5px}
+.fx-actions {width:100%}
+.fx-actions strong {font-size:12px;font-weight:500;flex:1}
+.fx-actions button {width:26px;height:26px}
+.fx-actions input[type=checkbox] {width:15px;height:15px}
+.fx-body {display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;padding:5px 0}
+.fx-body label,.fx-number {font-size:12px;color:var(--muted);justify-content:space-between}
+.fx-number span {cursor:ew-resize;flex:none}
+.fx-body input {max-width:64px}
+.app[lang=en] .fx-body {grid-template-columns:1fr}

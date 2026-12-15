@@ -27,3 +27,9 @@ Exported JSON embeds the cleaned web copy. The static writer puts files under im
 ## Notes and removal
 
 Select a layer and leave a Note to AI in Blue Pencil. Notes are exported with the element selector and its original identity. Delete element adds a pending display change. Undo restores it. The note remains attached even when the element is hidden. Reopen the page after applying a removal to verify sibling layout.
+
+## Effects
+
+Select a layer and open Effects. Start with a preset or add a shadow, inner shadow, glow, inner glow, blur or backdrop blur. Drag field labels or use arrow keys. Toggle, move or remove each entry. Text and artwork have fewer choices. Shared box and text shadows default to a local edit. Unsupported shadow colors are left untouched.
+
+Simple effects on unique static elements can be written as inline styles. Review masked artwork, pseudo-elements, separate surfaces and complex filter chains manually. For shared shadow variables, review the CSS preview separately. Check clipping and legibility in the page after writing.

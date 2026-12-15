@@ -18,7 +18,7 @@ export function material(el,config,cs=computed(el)){
     return {target,pseudo,vars,split:!pseudo && hasArt(computed(target)) && !!target.textContent.trim()}
   }
   if(el.localName==='picture')return {target:el.querySelector('img')||el}
-  if(el.matches('img,svg')||cs.maskImage&&cs.maskImage!=='none')return {target:el}
+  if(el.querySelector(':scope > wysiwai-ink')||el.matches('img,svg')||cs.maskImage&&cs.maskImage!=='none')return {target:el}
   if(hasArt(cs)&&cs.backgroundClip.includes('text'))return {target:el,reason:trText('materialsTextAndBackgroundShare')}
   if(hasArt(cs))return {target:el,split:!!el.textContent.trim()||!!el.childElementCount}
   for(const pseudo of ['::before','::after']){
@@ -38,7 +38,7 @@ export function readFilters(asset){
   }))
 }
 
-function split(el,set,undo){
+export function split(el,set,undo){
   const cs=computed(el)
   const paper=el.ownerDocument.createElement('wysiwai-paper')
   paper.style.cssText='all:initial;position:absolute;display:block;pointer-events:none;z-index:-1;box-sizing:border-box'

@@ -52,7 +52,7 @@ export function start(doc,ui,config,state){
   const stop=grouping(ctx)
   const observer=new MutationObserver(records=>{
     ctx.text.observe(records)
-    if(records.some(r=>r.type!=='childList'||[...r.addedNodes,...r.removedNodes].some(n=>n.localName!=='wysiwai-paper')))schedule()
+    if(records.some(r=>r.type!=='childList'||[...r.addedNodes,...r.removedNodes].some(n=>!['wysiwai-paper','wysiwai-ink'].includes(n.localName))))schedule()
   })
   function schedule(){
     clearTimeout(timer)

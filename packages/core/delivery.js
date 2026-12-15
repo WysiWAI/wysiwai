@@ -60,6 +60,12 @@ export async function buildDelivery(ctx,version){
     delete row.source
     if(ctx.paint.missing.has(row.selector)||version||others.length||ctx.viewport!=='wide'||ctx.variant!=='default')row.review=true
     const node=ctx.byId.get(row.selector)
+    if(!version&&node&&row.property==='effects'&&row.layer==='self'){
+      const style=ctx.doc.defaultView.getComputedStyle(node.el)
+      for(const key of ['filter','backdrop-filter']){
+        if(key in row.styleValues)row.styleValues={...row.styleValues,[key]:style.getPropertyValue(key)}
+      }
+    }
     if(row.variable){
       const t=ctx.model.tokens.get(row.selector===':root'?row.variable:row.selector+'|'+row.variable)
       if(t)row.references=[...t.uses].map(el=>ctx.nodes.get(el)?.name).filter(Boolean)

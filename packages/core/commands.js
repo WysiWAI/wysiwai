@@ -1,4 +1,6 @@
 import {trText} from './locales/index.js'
+import {surface,parse,rules} from './effects/model.js'
+import {selector} from './recognize/layers.js'
 import {css,elementRow} from './apply.js'
 import {make,div,btn} from './ui.js'
 import {modal} from './dialog.js'
@@ -14,7 +16,11 @@ export function commands(ctx){
   function copy(){
     if(ctx.picked.length!==1)return ui.tell(trText('commandsSelectOneObjectTo'))
     const cs=css(ctx.picked[0])
-    ui.copied=Object.keys(styles()).map(k=>[k,cs.getPropertyValue(k)])
+    const el=ctx.picked[0]
+    const view=surface(el,ctx.config)
+    const row=ctx.draft.rows.find(r=>r.property==='effects'&&r.selector===selector(el))
+    ui.copiedEffects=row?JSON.parse(row.to):{mode:view.mode,list:parse(view.cs,view.mode)}
+    ui.copied=Object.keys(styles()).filter(k=>k!=='box-shadow'||!ui.copiedEffects.list).map(k=>[k,cs.getPropertyValue(k)])
     ui.tell(trText('commandsCopiedTextStylesFill'))
   }
   function paste(){
@@ -22,8 +28,17 @@ export function commands(ctx){
     if(!ctx.picked.length)return ui.tell(trText('commandsSelectAPasteTarget'))
     const edits=ctx.picked.flatMap(el=>{
       const cs=css(el)
-      return ui.copied.filter(([k,v])=>v!==cs.getPropertyValue(k))
+      const changes=ui.copied.filter(([k,v])=>v!==cs.getPropertyValue(k))
         .map(([k,v])=>elementRow(ctx.nodes.get(el),k,styles()[k],cs.getPropertyValue(k),v))
+      const view=surface(el,ctx.config)
+      const data=ui.copiedEffects
+      const original=parse(view.cs,view.mode)
+      if(data?.list&&original&&view.mode===data.mode&&JSON.stringify(original)!==JSON.stringify(data.list)){
+        const before=JSON.stringify({mode:view.mode,list:original})
+        const edit=elementRow(ctx.nodes.get(el),'effects',trText('fxLabel'),before,JSON.stringify(data))
+        changes.push({...edit,tag:el.localName,styleValues:rules(data,view.cs),layer:view.placement})
+      }
+      return changes
     })
     if(edits.length)ctx.commit(edits,null,trText('commandsPasteStyle'))
     else ui.tell(trText('commandsStylesMatch'))

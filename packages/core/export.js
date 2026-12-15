@@ -1,4 +1,5 @@
 import {trText} from './locales/index.js'
+import {describe} from './effects/model.js'
 import {upgrade} from '../protocol/index.js'
 export const px=(v,root)=>/^-?[\d.]+rem$/.test(v) ? Number((parseFloat(v)*root).toFixed(3))+'px' : v
 
@@ -16,6 +17,10 @@ export function report(page,viewport,rows,root){
     lines.push('## '+group+'（'+items.length+trText('exportItems'),'')
     for(const r of items){
       const where=r.variable || r.selector
+      if(r.property==='effects'){
+        lines.push('- '+r.name+' · '+r.label+'　'+describe(r.from)+' → '+describe(r.to)+'　'+where)
+        continue
+      }
       lines.push('- '+r.name+' · '+(r.status==='pending'?trText('pending')+' · ':'')+r.label+'　'+px(r.from,root)+' → '+px(r.to,root)+'　`'+where+'`')
     }
     lines.push('')

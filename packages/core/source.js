@@ -8,6 +8,10 @@ export function supported(r){
   if(r.variable){
     if(!/^--[\w-]+$/.test(r.variable)||r.variable!==r.property||!/^(:root|[.#][\w-]+)$/.test(r.selector))return false
   }else if(!property.test(r.property)||!/^#[a-zA-Z_][\w-]*$/.test(r.selector))return false
+  if(r.variable&&['box','text'].includes(r.effectParts?.mode)){
+    const safe=value=>/^[#a-z0-9.,%() +\t-]+$/i.test(value)&&!/(url|var|expression)\s*\(/i.test(value)
+    return safe(r.from)&&safe(r.to)
+  }
   if(color.test(r.from)&&color.test(r.to))return !!r.variable||r.property.endsWith('color')
   if(r.property.endsWith('color'))return false
   return number.test(r.from)&&number.test(r.to)&&r.to.match(/[a-z%]*$/)[0]===r.from.match(/[a-z%]*$/)[0]
