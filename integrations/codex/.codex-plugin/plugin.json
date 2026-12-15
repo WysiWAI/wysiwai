@@ -1,0 +1,18 @@
+{
+  "name": "showflat",
+  "version": "0.1.0",
+  "description": "Propose and review edits to a local page together in WysiWAI.",
+  "author": {
+    "name": "<owner>"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/<owner>/wysiwai",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "WysiWAI",
+    "shortDescription": "Propose and review edits to a local page together in WysiWAI.",
+    "developerName": "<owner>",
+    "category": "Developer Tools"
+  }
+}

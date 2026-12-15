@@ -1,6 +1,7 @@
 {
   "name": "showflat",
   "private": true,
+  "scripts": {"pack:preview": "node scripts/pack.mjs"},
   "type": "module",
   "license": "MIT",
   "author": "WysiWAI maintainers",
@@ -21,6 +22,9 @@
   "version": "0.1.0",
   "files": [
     "packages",
+    "docs",
+    "examples",
+    "THIRD_PARTY_NOTICES",
     "integrations",
     "README.zh-CN.md"
   ],

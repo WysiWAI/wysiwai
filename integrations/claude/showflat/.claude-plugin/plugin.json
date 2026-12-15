@@ -1,0 +1,10 @@
+{
+  "name": "showflat",
+  "version": "0.1.0",
+  "description": "Propose and review edits to a local page together in WysiWAI.",
+  "author": {
+    "name": "<owner>"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/<owner>/wysiwai"
+}

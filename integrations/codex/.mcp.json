@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "showflat": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "showflat@0.1.0",
+        "mcp"
+      ]
+    }
+  }
+}

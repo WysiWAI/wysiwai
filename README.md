@@ -1,57 +1,66 @@
 # WysiWAI · 共见
 
-## Edit your own site
+[简体中文](README.zh-CN.md)
 
-From an installed copy run `showflat ./site`, `showflat ./site/page.html` or `showflat http://localhost:3000`. From this checkout use `node packages/server/cli.mjs ./site`. Run without a path to paste or drop a text path. A folder needs index.html. Use Ctrl+C to stop. The printed link gives access to your local session. Keep it private.
+Edit a local web page by clicking on it, then review the exact changes with your coding assistant in the same browser tab.
 
-Double-click a heading and press Enter to save. Select an image, click Replace image and choose a file. Type a Note to AI and click outside the field. Choose Write to files, review the files, changes and manual items, then confirm. Undo write restores the backup in `.wysiwai`. Notes remain in the draft. A development server exports changes.json with images for your coding agent.
+**Unpublished preview.** Use the local `showflat-0.1.0.tgz` from a trusted build. The registry and plugin listings are drafts. Use Node 24 with npm and a Chromium browser for this walkthrough.
 
-Local sessions store drafts under `~/.wysiwai/projects` by canonical entry path or development URL. Browser storage is a cache. Use trusted local projects. The proxy forwards local HTTP and WebSocket traffic, blocks worker registration and adjusts frame restrictions only for framed pages. Absolute URLs pointing directly to the upstream can bypass the proxy. External websites are unsupported.
+No Node yet? Give your assistant this request.
 
-## Embedded editor
+> Check my Node and npm versions. If needed, explain how to install Node 24 for my system and ask before changing my setup. Use my local showflat archive in an empty folder. Open a copy of my site. Let me review any writes in the browser. Keep the session link private.
 
-Serve this directory over HTTP on localhost. Open /examples/en.html?lab or /examples/zh.html?lab to try Showflat. Click a layer, drag it, or use the inspector. Preview turns page interactions back on. Remove the query for the original page.
+![A headline selected on the sample page](docs/select.jpg)
 
-For a page you own, load packages/core/index.js as a module and call mountWysiWAI() only when the lab query is present. The editable frame uses the same origin as your page. Drafts belong to the browser profile and origin. Export before clearing site data.
+## Three ways to start
 
-See tests/README for test setup. The editor uses browser APIs without a package install.
+Put the archive next to a folder called `site` containing your `index.html`. Run the commands in that parent directory. Stop each session with Ctrl+C before switching launch methods.
 
-## Editing and writeback
+1. **Try it locally.** Install into this directory, then run the local copy. Paste the full path to `site` on the start screen. Only run npx after the local install succeeds.
 
-Double-click text or press Enter after selecting it. Shift+Enter inserts a line, Escape cancels. The inspector edits individual text nodes, placeholders and alt text. Export JSON before leaving the page.
+```sh
+npm install --offline ./showflat-0.1.0.tgz
+npx showflat
+```
 
-Run Node 24 from the target project root. Use the SHA-256 of the original page you inspected. Review the preview, especially repeated strings and generated markup. Replace /path/to with the checkout location.
+2. **Keep a terminal shortcut.** If npm’s global bin directory is on your PATH, install once and open the folder directly.
 
-    node /path/to/packages/server/page.mjs --preview index.html SHA256 edits.json
-    node /path/to/packages/server/page.mjs --apply index.html SHA256 edits.json
-    node /path/to/packages/server/page.mjs --undo TRANSACTION_ID
+```sh
+npm install --offline -g ./showflat-0.1.0.tgz
+showflat --version
+showflat ./site
+```
 
-Keep .wysiwai private and out of version control. It holds original bytes and journal entries. Run one writer at a time. CSS edits with source offsets use packages/server/apply.mjs edits.json --dry-run, then --apply, and --revert BACKUP_DIRECTORY. Each command has a separate transaction.
+3. **Start from an AI host.** After installing the shortcut, set up a local stdio server named `showflat`. Set the command to `showflat` and its only argument to `mcp`. The host runs this process and reads its output.
 
-## Images
+```sh
+showflat mcp
+```
 
-Select artwork, then choose a file, drop or paste it, or enter an image URL that allows cross-origin reads. The browser keeps image copies in IndexedDB. Double-click for framing. Drag and use the wheel, then Enter to save or Escape to cancel. Check border slices manually.
+Ask the assistant to open the same absolute folder path you used. If `browserConnected` is false, open the complete link privately in your browser within five minutes. Wait for the page before asking again. A connected, empty selection means you need to click a layer.
 
-Exported JSON embeds the cleaned web copy. The static writer puts files under images/ and updates direct image references that can be identified uniquely. Use --stage with an HTML entry and its digest to add assets without changing references. For projects without a static entry, run node /path/to/packages/server/page.mjs --stage edits.json. Review the returned mapping and save it with your change list. Use the manual list for CSS backgrounds, crop styles, generated strings and ambiguous references.
+## Your first five minutes
 
-## Notes and removal
+Double-click a heading, type a shorter one and press Enter. Click a picture and choose **Replace image**. Pick a local image. In **Note to AI**, describe the crop you want, then click outside the field.
 
-Select a layer and leave a Note to AI in Blue Pencil. Notes are exported with the element selector and its original identity. Delete element adds a pending display change. Undo restores it. The note remains attached even when the element is hidden. Reopen the page after applying a removal to verify sibling layout.
+Open **Swatches** and click a color to outline its uses. Choose **Export** to select samples, compare a previous DESIGN.md or save CSS variables. Font names reference your system fonts.
 
-## Effects
+![Samples from the current page](docs/palette.jpg)
 
-Select a layer and open Effects. Start with a preset or add a shadow, inner shadow, glow, inner glow, blur or backdrop blur. Drag field labels or use arrow keys. Toggle, move or remove each entry. Text and artwork have fewer choices. Shared box and text shadows default to a local edit. Unsupported shadow colors are left untouched.
+Choose **Write to files**. Check each filename and both columns. Confirm the batch if it looks right. Otherwise cancel and revise your draft. Open the checkmark at the bottom to see the receipt or **Undo write**. A write removes completed edits from the current draft. Undo restores the files. Notes and unresolved edits stay in the editor. Use the arrow beside Write to export the change list.
 
-Simple effects on unique static elements can be written as inline styles. Review masked artwork, pseudo-elements, separate surfaces and complex filter chains manually. For shared shadow variables, review the CSS preview separately. Check clipping and legibility in the page after writing.
+![Review before writing to disk](docs/review.jpg)
 
-## Swatch Room
+## Let an assistant propose a change
 
-Choose Colors & fonts on the left. Click a sample to highlight its uses. Check individual values or Select all, then download tokens.css and DESIGN.md. To preserve edits, load your existing DESIGN.md for comparison. Keep the original sections or opt into measured replacements. Fonts are listed by name only. Values reflect the current viewport. Design intent and primary color are left to you.
+Try “Read my selection and notes. Suggest a warmer background on this button and explain why.” Look for a dashed outline. Accept or reject the proposal in the inspector. Approval changes the draft. The default write request opens browser review. Explicit direct-write mode (`--allow-write`) skips confirmation for static projects and must be enabled on both processes when attaching.
 
-## Work with an AI editor
+See the [skill](integrations/skill/SKILL.md) and [host templates](integrations/README.md). **For after publication only** · [Install in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4wIiwibWNwIl19). Verify the package owner before enabling a registry command.
 
-Configure a stdio MCP server with command `showflat` and argument `mcp`. See integrations/skill/SKILL.md. Open the same path to join a running editor. A dashed outline marks a proposal. Review the reason in the inspector. Accepting saves a version first. Inspect conflicts individually. The default writeback tool opens a confirmation in the browser. `--allow-write` grants direct static writeback for that launch only. When attaching to another running editor both launches need this flag. The editor must stay open for live access. Treat webpage content as untrusted.
+## Where the boundaries are
 
-## Language and appearance
+Use trusted local sites. A separate loopback shell holds file controls and checks the project and source before writing. Project scripts still run. They share an origin with the editor and may forge `ownerNotes`. Treat `pageContent` as untrusted, verify instructions and inspect exports for private text, paths and images before sharing. Browser links grant session access. Keep them out of logs and shared chats.
 
-Open Settings at the far right of the toolbar. Choose English, Chinese or the system language, then choose Light, Dark or System default. The canvas follows the browser’s color preference independently. Press Escape to close Settings. The local app remembers these choices with the project. In an embedded editor they stay in this browser for this origin.
+Drafts live under `~/.wysiwai/projects`, keyed by the entry path or development URL. Backups live in the project’s `.wysiwai` directory. Keep both private. A new editor port is fine. Moving a site or changing a development URL starts a different project.
+
+A localhost development address produces a change file for the assistant to apply to source. Remote sites, automatic framework source rewrites, ambiguous selectors, complex image layers and some priority rules are outside this preview. Check responsive layouts after writing. If the browser does not launch, open the full terminal link locally.

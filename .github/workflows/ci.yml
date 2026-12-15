@@ -1,0 +1,29 @@
+name: Public checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.1'
+      - run: npm ci
+      - run: npm install --prefix .evidence/tools playwright-core@1.56.1
+      - run: node .evidence/tools/node_modules/playwright-core/cli.js install --with-deps chromium
+      - name: Public suite on POSIX
+        if: runner.os != 'Windows'
+        env:
+          PLAYWRIGHT_CORE: ${{ github.workspace }}/.evidence/tools/node_modules/playwright-core
+        run: node tests/run.mjs --full
+      - name: Browser and CLI checks without POSIX wrappers or links
+        if: runner.os == 'Windows'
+        env:
+          PLAYWRIGHT_CORE: ${{ github.workspace }}/.evidence/tools/node_modules/playwright-core
+        run: node tests/run.mjs --only logic,CLI--help,CLI--version,DeskKeys,DeskWall,LocalFolder,SaveClass,ThemeKeys

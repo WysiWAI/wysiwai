@@ -10,9 +10,15 @@ const near=(a,b,t=2)=>assert.ok(Math.abs(a-b)<=t,a+' ≠ '+b)
 const frame=u=>u.locator('iframe[name=wysiwai-canvas]')
 const cursor=l=>l.evaluate(e=>getComputedStyle(e).cursor)
 async function matchBox(u,el){
-  const r=await el.boundingBox(),s=await u.locator('.selected').first().boundingBox()
+  const r=await el.boundingBox()
+  // A scroll redraw replaces the overlay children. Read both from one frame.
+  const [s,handle]=await u.evaluate(editor=>new Promise(resolve=>requestAnimationFrame(()=>{
+    const root=editor.shadowRoot||editor
+    const rect=selector=>root.querySelector(selector)?.getBoundingClientRect().toJSON()
+    resolve([rect('.selected'),rect('[data-handle=se]')])
+  })))
+  assert.ok(s&&handle,'Missing selection or resize handle')
   for(const k of ['x','y','width','height'])near(r[k],s[k])
-  const handle=await u.locator('[data-handle=se]').boundingBox()
   near(handle.x+4,r.x+r.width)
   near(handle.y+4,r.y+r.height)
 }

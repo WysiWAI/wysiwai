@@ -1,0 +1,14 @@
+{
+  "name": "wysiwai",
+  "owner": {
+    "name": "<owner>"
+  },
+  "plugins": [
+    {
+      "name": "showflat",
+      "source": "./showflat",
+      "description": "Propose and review edits to a local page together in WysiWAI.",
+      "version": "0.1.0"
+    }
+  ]
+}
