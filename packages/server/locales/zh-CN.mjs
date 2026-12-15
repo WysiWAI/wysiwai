@@ -1,4 +1,5 @@
 export default {
+  "stop":"按 Ctrl+C 退出。","local":"请打开本机文件夹、HTML 文件或本机 HTTP 地址，检查路径和已存草稿。",
   "hash": "哈希不符",
   "rollback": " · 已回滚 ",
   "css": "只支持 src 下的 CSS 文件",

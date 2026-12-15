@@ -1,0 +1,98 @@
+import {pageAction} from './actions.js'
+import {en,zh} from './locales.js'
+const $=s=>document.querySelector(s),frame=$('#editor'),dialog=$('dialog'),status=$('output')
+let text=navigator.language.startsWith('zh')?zh:en,info,serial=0
+const key=location.hash.slice(1)||sessionStorage.keyValue
+sessionStorage.keyValue=key
+history.replaceState(null,'','/')
+const callbacks=new Map()
+async function api(op,value=null){
+  const r=await fetch('/'+op,{method:'POST',headers:{'x-showflat':key},body:JSON.stringify(value)})
+  if(!r.ok)throw Error()
+  return r.json()
+}
+function failure(){status.textContent=text.error}
+function labels(){
+  for(const id of ['undo','confirm','cancel','reload'])$('#'+id).textContent=text[id]
+  $('#write').textContent=info.kind==='folder'?text.write:text.dev
+  $('h2').textContent=text.preview
+}
+function show(state){
+  info=state
+  labels()
+  if(!info.page){
+    $('main').hidden=false
+    const input=$('#target')
+    input.placeholder=input.ariaLabel=text.target
+    $('form button').textContent=text.open
+    $('h3').textContent=text.recent
+    const open=value=>api('open',value.trim()).then(show).catch(failure)
+    $('form').onsubmit=e=>{e.preventDefault();open(input.value)}
+    document.ondragover=e=>e.preventDefault()
+    document.ondrop=e=>{
+      e.preventDefault()
+      const value=e.dataTransfer.getData('text/plain')||e.dataTransfer.getData('text/uri-list')
+      input.value=value.startsWith('file:')?decodeURIComponent(new URL(value).pathname):value
+      if(!input.value)failure()
+    }
+    for(const path of info.recent){
+      const button=document.createElement('button')
+      button.textContent=path;button.onclick=()=>open(path);$('main').append(button)
+    }
+    return
+  }
+  $('main').hidden=true;frame.hidden=false
+  status.textContent=''
+  frame.src=info.page+'/__wai/editor'
+  update(info)
+  setInterval(()=>api('status').then(update).catch(failure),900)
+}
+function update({changed,undo}){
+  if(changed){status.textContent=text.changed;$('#reload').hidden=false}
+  $('#undo').hidden=!undo
+}
+function send(action,value,id){frame.contentWindow.postMessage({action,value,id},info.page)}
+function query(action,value){
+  return new Promise((resolve,reject)=>{
+    const id=++serial
+    const timer=setTimeout(()=>{callbacks.delete(id);reject(Error())},8000)
+    callbacks.set(id,r=>{clearTimeout(timer);callbacks.delete(id);if(r)resolve(r);else reject(Error())})
+    send(action,value,id)
+  })
+}
+addEventListener('message',e=>{
+  if(e.origin!==info?.page||e.source!==frame.contentWindow)return
+  const {action,value,id}=e.data||{}
+  if(!pageAction(action))return
+  if(action==='ready'){send('init',{path:info.path,cache:info.cache});$('#write').hidden=false}
+  if(action==='reply')callbacks.get(id)?.(value)
+  if(action==='cache'){
+    info.cache=value
+    text=(value.store['wysiwai.language']||navigator.language).startsWith('zh')?zh:en
+    labels()
+    api('cache',value).catch(failure)
+  }
+})
+const describe=row=>typeof row==='string'?row:[row.name||row.selector,row.property,row.from,'→',row.to].join(' ')
+async function review(doc){
+  if(info.kind==='devserver'){
+    const a=document.createElement('a')
+    a.download='changes.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);return
+  }
+  const {files,manual}=await api('preview',doc)
+  $('pre').textContent=[...files,'',...[...doc.elements,...doc.variables].map(describe),'',text.check,...manual.map(describe)].join('\n')
+  $('#confirm').disabled=!files.length
+  dialog.showModal()
+}
+$('#write').onclick=()=>query('export').then(review).catch(failure)
+$('#cancel').onclick=()=>dialog.close()
+$('#confirm').onclick=async e=>{
+  if(!e.isTrusted)return
+  dialog.close()
+  try{await api('confirm');status.textContent=text.saved;$('#undo').hidden=false}
+  catch{failure();update(await api('status'))}
+}
+$('#undo').onclick=e=>{if(e.isTrusted)api('undo').then(()=>{status.textContent='';$('#undo').hidden=true}).catch(failure)}
+$('#reload').onclick=()=>api('reload').then(()=>location.reload()).catch(failure)
+api('info').then(show).catch(failure)

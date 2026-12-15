@@ -1,3 +1,4 @@
+import {resolveFile} from './policy.mjs'
 import {prepare} from './apply.mjs'
 import {readFileSync,realpathSync,existsSync} from 'node:fs'
 import {join} from 'node:path'
@@ -105,9 +106,9 @@ function install(root,row,assets,files){
 }
 export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
   root=realpathSync(root)
-  recover(root)
-  if(!/^(?:[\w-]+\/)*[\w.-]+\.html?$/.test(file))throw Error('Expected project HTML')
-  const path=join(root,file)
+  if(!dry)recover(root)
+  if(!/\.html?$/i.test(file))throw Error('Expected project HTML')
+  const path=resolveFile(root,file)
   if(realpathSync(path)!==path)throw Error('Invalid path')
   const before=readFileSync(path)
   const html=before.toString()

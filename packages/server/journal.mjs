@@ -16,7 +16,7 @@ function safe(root,file){
     expect(fs.realpathSync(parent)===parent)
   }
   const info=fs.lstatSync(path,{throwIfNoEntry:false})
-  expect(!info||info.isFile())
+  expect(!info||info.isFile()&&fs.readdirSync(parent).includes(file.split('/').at(-1)))
   return path
 }
 function folder(root){
@@ -49,6 +49,7 @@ function checkpoint(dir,name){
   sync(dir)
 }
 function restore(root,dir){
+  expect(fs.lstatSync(join(dir,'journal.json')).isFile())
   const items=JSON.parse(fs.readFileSync(join(dir,'journal.json'),'utf8'))
   const pending=[]
   for(const {file,backup,base,next} of items){

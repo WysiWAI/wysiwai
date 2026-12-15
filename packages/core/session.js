@@ -215,7 +215,7 @@ export function start(doc,ui,config,state){
     ctx.selection.dispose()
     ctx.model.dispose()
     paint.restore()
-    doc.defaultView.removeEventListener('resize',schedule)
+    doc.defaultView?.removeEventListener('resize',schedule)
     doc.fonts.removeEventListener('loadingdone',schedule)
   }
   scan()

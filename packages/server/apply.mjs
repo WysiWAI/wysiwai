@@ -1,4 +1,5 @@
 import {msg} from './locales/index.mjs'
+import {resolveFile} from './policy.mjs'
 import {upgrade} from '../protocol/index.js'
 import {recover,transact,undo} from './journal.mjs'
 import * as fs from 'node:fs'
@@ -13,7 +14,7 @@ const save=(p,obj)=>fs.writeFileSync(p,JSON.stringify(obj,null,2)+'\n',{flag:'wx
 function check(ok,message){if(!ok)throw Error(message)}
 function pathFor(root,file){
   check(fileOK(file),msg('css'))
-  const path=join(root,file)
+  const path=resolveFile(root,file)
   check(fs.realpathSync(path)===path&&fs.lstatSync(path).isFile(),msg('path'))
   return path
 }

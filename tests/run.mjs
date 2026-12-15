@@ -26,6 +26,7 @@ try{
   await run('logic',logic)
   b=await browser()
   await examples(b,run)
+  await (await import("./local.mjs")).local(b,run)
   await (await import("./refine.mjs")).standalone(b,run)
   await (await import("./refine.mjs")).refine(b,run)
   await (await import('./shadows.mjs')).shadows(b,run)

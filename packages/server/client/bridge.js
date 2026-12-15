@@ -1,0 +1,44 @@
+const origin=document.querySelector('[data-shell]').dataset.shell
+const send=(action,value,id)=>parent.postMessage({action,value,id},origin)
+let handle,last='',ctx,selected=[],assets={}
+const {request,bundle}=await import('./core/assets/assets.js')
+const {key}=await import('./core/groups.js')
+async function init({cache={},path}){
+  const saved=k=>k.startsWith('wysiwai:')||['wysiwai.language','wysiwai.theme','wysiwai.intro'].includes(k)
+  for(const k of Object.keys(localStorage))if(saved(k))localStorage.removeItem(k)
+  for(const [k,v] of Object.entries(cache.store||{}))if(saved(k))localStorage.setItem(k,v)
+  assets=cache.assets||{}
+  for(const [id,{name,data}] of Object.entries(assets)){
+    if(!data.startsWith('data:image/'))continue
+    const web=await (await fetch(data)).blob()
+    await request('readwrite',s=>s.put({name,web,original:web},id))
+  }
+  selected=cache.selected||[]
+  const {mountWysiWAI}=await import('./core/index.js')
+  handle=await mountWysiWAI({canvasURL:path,page:path})
+  let busy=false
+  async function sync(){
+    const s=handle.session
+    if(!s||busy||!s.doc.defaultView)return
+    busy=true
+    try{
+      if(s!==ctx){ctx=s;s.select(selected.map(k=>s.byId.get(k)).filter(Boolean))}
+      selected=s.units.map(key)
+      const store=Object.fromEntries(Object.keys(localStorage).filter(saved).map(k=>[k,localStorage.getItem(k)]))
+      const signature=JSON.stringify([store,selected])
+      if(signature===last)return
+      Object.assign(assets,await bundle(s.draft.rows))
+      send('cache',{store,selected,assets});last=signature
+    }finally{busy=false}
+  }
+  await sync();setInterval(sync,160)
+}
+addEventListener('message',async e=>{
+  if(e.origin!==origin||e.source!==parent)return
+  const {action,value,id}=e.data
+  try{
+    if(action==='init')return await init(value)
+    if(action==='export')return send('reply',JSON.parse((await handle.exportChanges()).json),id)
+  }catch{send('reply',null,id)}
+})
+send('ready')

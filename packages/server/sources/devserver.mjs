@@ -1,0 +1,45 @@
+import http from 'node:http'
+import {developmentURL} from '../policy.mjs'
+export function devserver(target){
+  const u=developmentURL(target)
+  function request(req,local){
+    const headers={...req.headers,host:u.host}
+    if(headers.origin===local)headers.origin=u.origin
+    return http.request({hostname:u.hostname,port:u.port||80,path:req.url,method:req.method,headers,agent:false})
+  }
+  return {kind:'devserver',identity:u.href,path:u.pathname+u.search+u.hash,
+    handle(req,res,local,shell){
+      const upstream=request(req,local)
+      upstream.on('error',()=>{res.statusCode=502;res.end()})
+      res.on('close',()=>upstream.destroy())
+      upstream.on('response',r=>{
+        const h={...r.headers}
+        if(h.location){
+          const next=new URL(h.location,new URL(req.url,u))
+          if(next.origin!==u.origin){r.destroy();res.writeHead(403).end();return}
+          h.location=local+next.pathname+next.search+next.hash
+        }
+        if(req.headers['sec-fetch-dest']==='iframe'){
+          delete h['x-frame-options']
+          const csp=h['content-security-policy']
+          if(csp)h['content-security-policy']=csp.replace(/frame-ancestors\s+[^;,]*/gi,`frame-ancestors 'self' ${shell}`)
+        }
+        res.writeHead(r.statusCode,h)
+        r.on('error',()=>res.destroy()).pipe(res)
+      })
+      req.pipe(upstream)
+    },
+    upgrade(req,socket,head,local){
+      const up=request(req,local)
+      up.on('error',()=>socket.destroy()).on('response',r=>{r.destroy();socket.destroy()})
+      up.on('upgrade',(r,peer,rest)=>{
+        const lines=Object.entries(r.headers).map(([k,v])=>k+': '+v)
+        socket.write(['HTTP/1.1 101 Switching Protocols',...lines,'',''].join('\r\n'))
+        socket.write(rest);peer.write(head)
+        const close=()=>{peer.destroy();socket.destroy()}
+        for(const s of [peer,socket])s.on('error',close).on('close',close)
+        socket.pipe(peer).pipe(socket)
+      }).end()
+    }
+  }
+}

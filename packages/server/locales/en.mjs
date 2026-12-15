@@ -1,4 +1,5 @@
 export default {
+  "stop":"Press Ctrl+C to stop.","local":"Open a local folder, HTML file or HTTP localhost address. Check the path and saved data.",
   "hash": "Path or hash mismatch",
   "rollback": " · Rolled back ",
   "css": "Choose a CSS file under src",

@@ -150,7 +150,7 @@ async function openLab(user){
           resolve()
         }catch(e){ui.tell(trText('indexLeftTheEditablePage'));reject(e);console.error(e)}
       }
-      const url=new URL(location.href)
+      const url=new URL(config.canvasURL||location.href,location.href)
       url.searchParams.delete('lab')
       ui.frame.src=url.href
     })

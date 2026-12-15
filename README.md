@@ -1,5 +1,15 @@
 # WysiWAI · 共见
 
+## Edit your own site
+
+From an installed copy run `showflat ./site`, `showflat ./site/page.html` or `showflat http://localhost:3000`. From this checkout use `node packages/server/cli.mjs ./site`. Run without a path to paste or drop a text path. A folder needs index.html. Use Ctrl+C to stop. The printed link gives access to your local session. Keep it private.
+
+Double-click a heading and press Enter to save. Select an image, click Replace image and choose a file. Type a Note to AI and click outside the field. Choose Write to files, review the files, changes and manual items, then confirm. Undo write restores the backup in `.wysiwai`. Notes remain in the draft. A development server exports changes.json with images for your coding agent.
+
+Local sessions store drafts under `~/.wysiwai/projects` by canonical entry path or development URL. Browser storage is a cache. Use trusted local projects. The proxy forwards local HTTP and WebSocket traffic, blocks worker registration and adjusts frame restrictions only for framed pages. Absolute URLs pointing directly to the upstream can bypass the proxy. External websites are unsupported.
+
+## Embedded editor
+
 Serve this directory over HTTP on localhost. Open /examples/en.html?lab or /examples/zh.html?lab to try Showflat. Click a layer, drag it, or use the inspector. Preview turns page interactions back on. Remove the query for the original page.
 
 For a page you own, load packages/core/index.js as a module and call mountWysiWAI() only when the lab query is present. The editable frame uses the same origin as your page. Drafts belong to the browser profile and origin. Export before clearing site data.

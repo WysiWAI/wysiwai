@@ -1,5 +1,15 @@
 # WysiWAI · 共见
 
+## 打开自己的网页
+
+安装后用 `showflat ./我的网页`、`showflat ./我的网页/page.html` 或 `showflat http://localhost:3000`。源码目录里用 `node packages/server/cli.mjs ./我的网页`。文件夹入口为 index.html。不带参数打开开始页，可粘贴或拖入路径文字。按 Ctrl+C 退出。终端链接能进入本次会话，请保密。
+
+双击标题，改字后回车。点图片，选「换图片」，挑文件。点「给 AI 留言」，填完点别处。右上角「写回文件」核对文件、前后值和手工项，确认后用「退回」恢复备份。备份在项目的 `.wysiwai`，留言保留在草稿里。开发地址用「交给 AI 改源码」导出含图片的 changes.json。
+
+只打开可信本机项目。草稿按入口文件真实路径或开发地址保存在 `~/.wysiwai/projects`，浏览器用作缓存。开发代理转发本机 HTTP 和 WebSocket，限制服务工作线程，按需调整嵌入限制。直连上游的绝对网址可能绕过代理。不支持外来网址。
+
+## 嵌入方式
+
 用本机静态 HTTP 服务打开仓库根目录，在浏览器访问 /examples/zh.html?lab 或 /examples/en.html?lab。点选图层、拖动或改右栏属性。点击预览可操作网页。去掉 ?lab 回到原页面。
 
 自己的同源页面可在查询参数含 lab 时动态加载 packages/core/index.js，调用 mountWysiWAI()。草稿按浏览器、来源、页面和视口保存，清理站点数据前请导出。测试环境见 tests/README。

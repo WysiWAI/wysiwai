@@ -222,6 +222,7 @@ export function selection(ctx){
       else if(area)ctx.select([...(add?before:[]),...enclosed(ctx.nodes,area)])
       else if(dragged)ctx.commit(edits,null,snapped?trText('selectionMoveSnap'):trText('selectionMove'))
       else{
+        if(window!==window.top)win.focus()
         ctx.pick(node,add)
         ctx.cursor.update(e.target)
       }
