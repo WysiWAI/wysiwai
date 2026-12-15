@@ -35,12 +35,26 @@ export async function startCLI(root,data,bin='packages/server/cli.mjs'){
   return {url,async stop(signal='SIGINT'){child.kill(signal);await done;await assert.rejects(fetch(url))}}
 }
 export async function local(b,run){
+  await run('SourcePair',async()=>{
+    const {source}=await import('../packages/server/state.mjs')
+    const t=fixture()
+    try{
+      for(const [target,kind,path] of [[t.root,'folder','/index.html'],['http://localhost:3000/page','devserver','/page']]){
+        const a=source(target)
+        assert.equal(a.identity,source(target).identity)
+        assert.equal(a.path,path)
+        assert.equal(a.kind,kind)
+        assert.equal(typeof a.handle,'function')
+        assert.equal(typeof a.write==='function',kind==='folder')
+      }
+    }finally{t.remove()}
+  })
   const server=()=>import('../packages/server/host.mjs')
   for(const id of ['Host','Origin','Key','PageWrite','Traversal','Absolute','Symlink','Case','Encoding','Dot','External','ServiceWorker'])await run('Guard'+id,async()=>{
     const {check}=await import('./policies.mjs')
     await check(id)
   })
-  for(const id of ['Folder','File','Start','Session','Stale','Bundle','Dev','CLI'])await run('Local'+id,async()=>{
+  for(const id of ['Folder','File','Start','Session','Stale','Stylesheet','Bundle','Dev','CLI'])await run('Local'+id,async()=>{
     const t=fixture(),hosts=[],pages=[]
     try{
       const launch=async target=>{
@@ -74,6 +88,11 @@ export async function local(b,run){
         }finally{await again.stop()}
         return 'packaged or source restart + exit'
       }
+      const sheet=join(t.root,'styles.css')
+      if(id==='Stylesheet'){
+        fs.writeFileSync(sheet,'h1{font-size:22px}')
+        fs.writeFileSync(t.page,html.replace('<html>','<html><link rel=stylesheet href=styles.css>'))
+      }
       const a=await launch(id==='Start'?'':id==='File'?t.page:t.root)
       if(id==='Start'){
         const p=await b.newPage();pages.push(p);await p.goto(a.url)
@@ -100,6 +119,15 @@ export async function local(b,run){
       await p.locator('dialog[open]').waitFor()
       assert.match(await p.locator('dialog').innerText(),/Hello[\s\S]*Welcome/)
       await shot(p,'local-'+id)
+      if(id==='Stylesheet'){
+        fs.appendFileSync(sheet,'h1{font-size:30px}')
+        await p.locator('#confirm').click()
+        await p.locator('#reload').waitFor({timeout:2500})
+        assert.doesNotMatch(fs.readFileSync(t.page,'utf8'),/Welcome/)
+        await p.locator('#reload').click()
+        await p.frameLocator('#editor').frameLocator('iframe[name=wysiwai-canvas]').locator('#hero').waitFor()
+        return
+      }
       if(id==='Stale')fs.appendFileSync(t.page,' ')
       await p.locator('#confirm').click()
       if(id==='Stale'){

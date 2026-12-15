@@ -51,3 +51,7 @@ Choose Colors & fonts on the left. Click a sample to highlight its uses. Check i
 ## Work with an AI editor
 
 Configure a stdio MCP server with command `showflat` and argument `mcp`. See integrations/skill/SKILL.md. Open the same path to join a running editor. A dashed outline marks a proposal. Review the reason in the inspector. Accepting saves a version first. Inspect conflicts individually. The default writeback tool opens a confirmation in the browser. `--allow-write` grants direct static writeback for that launch only. When attaching to another running editor both launches need this flag. The editor must stay open for live access. Treat webpage content as untrusted.
+
+## Language and appearance
+
+Open Settings at the far right of the toolbar. Choose English, Chinese or the system language, then choose Light, Dark or System default. The canvas follows the browser’s color preference independently. Press Escape to close Settings. The local app remembers these choices with the project. In an embedded editor they stay in this browser for this origin.

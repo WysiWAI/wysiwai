@@ -76,7 +76,7 @@ export async function host(target,{data,allowWrite=false}={}){
   shell=await listen(async(req,res)=>{
     res.setHeader('Content-Security-Policy',`default-src 'self'; frame-ancestors 'none'; frame-src ${page.url}; style-src 'self' 'unsafe-inline'; base-uri 'none'`)
     if(req.method==='GET'){
-      if(!['/','/shell.js','/locales.js','/actions.js'].includes(req.url))throw Error()
+      if(!['/','/shell.js','/locales/index.js','/actions.js'].includes(req.url))throw Error()
       return serve(resolveFile(base,'server/client/'+(req.url==='/'?'index.html':req.url.slice(1))),res)
     }
     if(req.method!=='POST')throw Error()

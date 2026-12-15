@@ -28,7 +28,7 @@ export function light(ctx,el){
   return vivid||nearby[0]||'#888888'
 }
 export function swatches(ctx,change){
-  const strip=div('swatches')
+  const strip=div('palette')
   strip.ariaLabel=strip.title=t('palette')
   for(const color of palette(ctx)){
     const b=btn(color,()=>change(color),null,false)

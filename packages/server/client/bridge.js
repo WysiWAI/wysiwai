@@ -1,12 +1,12 @@
 const origin=document.querySelector('[data-shell]').dataset.shell
 const send=(action,value,id)=>parent.postMessage({action,value,id},origin)
 let flush,handle,last='',ctx,selected=[],assets={}
-const {request,bundle}=await import('./core/assets/assets.js')
-const {key}=await import('./core/groups.js')
 async function init({cache={},path}){
   const saved=k=>k.startsWith('wysiwai:')||['wysiwai.language','wysiwai.theme','wysiwai.intro'].includes(k)
   for(const k of Object.keys(localStorage))if(saved(k))localStorage.removeItem(k)
   for(const [k,v] of Object.entries(cache.store||{}))if(saved(k))localStorage.setItem(k,v)
+  const {request,bundle}=await import('./core/assets/assets.js')
+  const {key}=await import('./core/groups.js')
   assets=cache.assets||{}
   for(const [id,{name,data}] of Object.entries(assets)){
     if(!data.startsWith('data:image/'))continue

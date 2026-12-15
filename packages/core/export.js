@@ -14,7 +14,7 @@ export function report(page,viewport,rows,root){
   const operations=[...new Set(rows.map(r=>r.action).filter(Boolean))]
   const lines=['# '+page+trText('exportChanges'),'',viewport==='wide'?trText('exportFullWidth'):viewport+'px','']
   for(const [group,items] of [[trText('exportVariables'),variables],[trText('exportElements'),elements]]){
-    lines.push('## '+group+'（'+items.length+trText('exportItems'),'')
+    lines.push('## '+group+trText('itemOpen')+items.length+trText('exportItems',items.length),'')
     for(const r of items){
       const where=r.variable || r.selector
       if(r.property==='effects'){
@@ -25,7 +25,7 @@ export function report(page,viewport,rows,root){
     }
     lines.push('')
   }
-  if(groups.length)lines.push(trText('exportEditorGroups'),...groups.map(g=>'- '+(g.name||trText('exportSplitAutomaticGroup'))+' · '+(g.members?.length||0)+trText('arrangeItems')))
+  if(groups.length)lines.push(trText('exportEditorGroups'),...groups.map(g=>'- '+(g.name||trText('exportSplitAutomaticGroup'))+' · '+(g.members?.length||0)+trText('arrangeItems',g.members?.length)))
   if(operations.length)lines.push(trText('exportOperations'),...operations.map(op=>'- '+op))
   return {markdown:lines.join('\n'),json:JSON.stringify(upgrade({schemaVersion:3,page,viewport,variables,elements,annotation,groups,operations,revision:0}),null,2)}
 }

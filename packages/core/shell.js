@@ -1,3 +1,4 @@
+import {settings} from './settings.js'
 import {trText,language,translateShell} from './locales/index.js'
 import {make,div,btn,options,icon,track} from './ui.js'
 
@@ -99,23 +100,21 @@ export function shell(config,act){
     area.append(grip)
     return b
   }
-  const languageMenu=options(trText('language'),[{value:'zh-CN',name:trText('chinese')},{value:'en',name:trText('english')}],language(),next=>{
+  const menu=settings(app,frame,next=>{
     toast.hidden=true
     translateShell({root,app},next)
-    languageMenu.title=languageMenu.ariaLabel=trText('language')
     relabel.forEach(fn=>fn())
     act.language()
     fit()
   })
   app.lang=language()
-  languageMenu.dataset.language=''
   page.dataset.user=''
   rule.title=trText('guide')
   canvas.setAttribute('aria-label',trText('measure'))
   toolbar.append(div('brand',icon('mark'),trText('brand')),page,state,make('i'),
     side('left',left,trText('navigatorLayers')),side('right',right,trText('propertiesProperties')),make('i'),undo,redo,
     div('spacer'),sizes,zoom,rule,mode,preview,refresh,div('spacer'),change,clear,save,
-    btn(trText('shellCollapseShowflat'),()=>fold(true),'down',false),languageMenu)
+    btn(trText('shellCollapseShowflat'),()=>fold(true),'down',false),menu.el)
   const leftContent=div('pane')
   const rightContent=div('pane')
   left.append(leftContent)
@@ -169,6 +168,7 @@ export function shell(config,act){
   return {root,nav,rule,app,ready,tell,frame,canvas,overlay,leftContent,rightContent,preview,undo,redo,clear,save,
     resize,fit,page,state,right,zoom,mode,host,change,dispose(){
       nav.dispose()
+      menu.dispose()
       observer.disconnect()
       clearTimeout(timer)
       window.removeEventListener('resize',fit)

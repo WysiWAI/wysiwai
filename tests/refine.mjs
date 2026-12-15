@@ -58,7 +58,7 @@ export async function refine(b,run){
           await click('柔光')
           const list=await p.evaluate(()=>JSON.parse(wysiwai.session.draft.rows.find(r=>r.property==='effects').to).list)
           assert.notEqual(list[0].color,'#468aff')
-          assert.ok(await u.locator('.swatches button').count())
+          assert.ok(await u.locator('.palette button').count())
           await shot(p,'glow-'+name)
           await click('撤销')
         }

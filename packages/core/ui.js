@@ -5,6 +5,7 @@ export function make(tag,props={},...children){
   return el
 }
 const paths={
+  gear:'M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z',
   lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
   undo:'M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-2',
   redo:'M16 4l5 5-5 5m5-5H10a6 6 0 0 0 0 12h2',

@@ -16,20 +16,31 @@ export function folder(target){
   const root=fs.realpathSync(dir?path:dirname(path)),file=dir?'index.html':basename(path)
   if(!/\.html?$/i.test(file)||fs.lstatSync(path).isSymbolicLink())throw Error('HTML required')
   const identity=resolveFile(root,file)
-  const fingerprint=()=>hash(fs.readFileSync(resolveFile(root,file)))
-  let digest=fingerprint()
+  const fingerprint=name=>hash(fs.readFileSync(resolveFile(root,name)))
+  const originals=new Map([[file,fingerprint(file)]])
+  function refresh(){
+    for(const name of originals.keys())originals.set(name,fingerprint(name))
+  }
   return {kind:'folder',identity,path:'/'+encodeURIComponent(file),
     handle(req,res){
       const url=req.url.split('?')[0].slice(1)
       if(/%2f/i.test(url))throw Error('Invalid path')
-      serve(resolveFile(root,decodeURIComponent(url)+(url===''||url.endsWith('/')?'index.html':'')),res)
+      const name=decodeURIComponent(url)+(url===''||url.endsWith('/')?'index.html':'')
+      const resource=resolveFile(root,name)
+      if(/\.css$/i.test(name)&&!originals.has(name))originals.set(name,fingerprint(name))
+      serve(resource,res)
     },
-    changed(){try{return fingerprint()!==digest}catch{return true}},
+    changed(){
+      try{
+        for(const [name,digest] of originals)if(fingerprint(name)!==digest)return true
+        return false
+      }catch{return true}
+    },
     write(doc,dry){
-      const result=applyStatic(root,file,doc,{digest,dry})
-      if(!dry)digest=fingerprint()
+      const result=applyStatic(root,file,doc,{digest:originals.get(file),dry})
+      if(!dry)refresh()
       return result
     },
-    undo(id){undo(root,id);digest=fingerprint()}
+    undo(id){undo(root,id);refresh()}
   }
 }

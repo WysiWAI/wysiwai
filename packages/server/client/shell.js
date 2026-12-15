@@ -1,7 +1,13 @@
 import {pageAction} from './actions.js'
-import {en,zh} from './locales.js'
+import {en,zh} from './locales/index.js'
 const $=s=>document.querySelector(s),frame=$('#editor'),dialog=$('dialog'),status=$('output')
 let text=navigator.language.startsWith('zh')?zh:en,info,serial=0
+function appearance(store={}){
+  const lang=store['wysiwai.language']
+  text=(!lang||lang==='auto'?navigator.language:lang).startsWith('zh')?zh:en
+  document.documentElement.lang=text===zh?'zh-CN':'en'
+  document.body.dataset.mode=store['wysiwai.theme']||'auto'
+}
 const key=location.hash.slice(1)||sessionStorage.keyValue
 sessionStorage.keyValue=key
 history.replaceState(null,'','/')
@@ -20,6 +26,7 @@ function labels(){
 }
 function show(state){
   info=state
+  appearance(state.cache?.store)
   labels()
   if(!info.page){
     $('main').hidden=false
@@ -69,12 +76,18 @@ addEventListener('message',e=>{
   if(action==='reply')callbacks.get(id)?.(value)
   if(action==='cache'){
     info.cache=value
-    text=(value.store['wysiwai.language']||navigator.language).startsWith('zh')?zh:en
+    appearance(value.store)
     labels()
     saved=saved.then(()=>api('cache',value)).catch(failure)
   }
 })
-const describe=row=>typeof row==='string'?row:[row.name||row.selector,row.property,row.from,'→',row.to].join(' ')
+function describe(doc,row){
+  if(typeof row==='string')return row
+  const value=id=>row.property==='image'?doc.assets?.[id]?.name||id:id
+  const name=row.name||row.selector
+  const label=row.label||row.property
+  return [name,label===name?'':'· '+label,value(row.from),'→',value(row.to)].filter(Boolean).join(' ')
+}
 async function review(doc){
   if(info.kind==='devserver'){
     const a=document.createElement('a')
@@ -82,7 +95,9 @@ async function review(doc){
     setTimeout(()=>URL.revokeObjectURL(a.href),5000);return
   }
   const {files,manual}=await api('preview',doc)
-  $('pre').textContent=[...files,'',...[...doc.elements,...doc.variables].map(describe),'',text.check,...manual.map(describe)].join('\n')
+  const check=manual.map(row=>describe(doc,row))
+  const changes=[...doc.elements,...doc.variables].map(row=>describe(doc,row)).filter(line=>!check.includes(line))
+  $('pre').textContent=[...files,'',...changes,...(check.length?['',text.check,...check]:[])].join('\n')
   $('#confirm').disabled=!files.length
   dialog.showModal()
 }

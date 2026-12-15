@@ -16,3 +16,5 @@ Notes stay attached to hidden objects. Pending removal supports undo and conserv
 2026-12-15 · batch-6a. Swatch Room, opt-in merges and document comparison. SwatchTokens reapplied 27 values. DESIGN.md lint passed with one missing-primary warning. No inferred brand role. Previous checkpoint 246ac48.
 
 2026-12-15 · batch-6b. Shared live editor over stdio MCP, eight tools and two skill translations. SDK checks include confirmation and direct opt-in, conflict handling, reload, group acceptance, version snapshots and undo. Previous checkpoint dc7c83c.
+
+2026-12-15 · batch-7. Settings now follows system preferences and persists overrides. Verified keyboard focus, 12 language, theme and viewport combinations, dark tooltips and four matching pairs of page captures. The first-use test checks that review shows filenames and each note once. External changes to served static stylesheets now invalidate review as well. Previous checkpoint c60fa5b. Browser checks use Chromium. OS launch and real agent hosts remain unverified.

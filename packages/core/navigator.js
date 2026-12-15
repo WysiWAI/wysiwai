@@ -62,7 +62,7 @@ export function navigatorPanel(ctx){
         row.setAttribute('aria-pressed',String(t===ctx.token))
         row.append(make('span',{className:'truncate'},t.label),
           make('small',{className:'truncate'},value.startsWith('url(')?trText('navigatorImage'):value),
-          make('b',{},t.uses.size+trText('navigatorUses')))
+          make('b',{},t.uses.size+trText('navigatorUses',t.uses.size)))
         section.append(row)
       }
       list.append(section)

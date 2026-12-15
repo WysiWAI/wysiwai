@@ -1,4 +1,5 @@
 @import './extras.css';
+@import './theme.css';
 :host { all: initial !important; }
 * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
 [hidden] { display: none !important; }
@@ -204,7 +205,7 @@ summary {height:32px}
 .handle[data-handle^=s]::before { top: 0; }
 .handle[data-handle$=e]::before { left: 0; }
 .handle[data-handle$=w]::before { right: 0; }
-.tooltip {position:fixed;z-index:10;pointer-events:none;background:var(--ink);color:white;padding:5px 8px;border-radius:4px;font-size:12px}
+.tooltip {position:fixed;z-index:10;pointer-events:none;background:var(--ink);color:var(--paper);padding:5px 8px;border-radius:4px;font-size:12px}
 .uses {max-height:130px;overflow:auto}
 .uses button {font-size:12px;white-space:normal;text-align:left}
 .row span[title] {cursor:ew-resize}
@@ -217,7 +218,7 @@ summary {height:32px}
 .prompt h3 {font-size:16px;margin-bottom:10px}
 .prompt p {color:var(--muted)}
 .prompt .actions {margin:18px 0 0;gap:8px}
-.prompt .primary {background:var(--blue);color:white}
+.prompt .primary {background:var(--blue);color:var(--paper)}
 .change [role=button] {cursor:pointer}
 .change [role=button]:hover {color:var(--blue)}
 .left nav {display:grid;grid-template-columns:auto auto auto;gap:3px 8px;height:78px;align-content:center}

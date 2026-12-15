@@ -1,6 +1,12 @@
 <!doctype html><meta charset="utf-8"><title>WysiWAI</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:13px/1.5 system-ui;color:#242629;background:#f6f7f9}header,form,footer{display:flex;align-items:center;gap:12px}header{height:44px;padding:0 14px;background:white;border-bottom:1px solid #ddd}strong{margin-right:auto}button,input{font:inherit;background:transparent;color:inherit;padding:5px 10px;border:1px solid #aeb3ba;border-radius:6px}button{cursor:pointer}button:hover{border-color:#3272df}#write,#confirm,form button{background:#175bc9;color:white;border:0}iframe{display:block;border:0;width:100%;height:calc(100dvh - 44px)}[hidden]{display:none}main{max-width:580px;margin:20vh auto;padding:28px}input{flex:1;background:white}main>button{display:block;margin:8px 0;border-color:transparent;word-break:break-all;text-align:left}dialog{padding:22px;border:0;border-radius:12px;width:min(560px,90vw);color:inherit;background:white}dialog::backdrop{background:#1115}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;max-height:58vh;overflow:auto}footer{justify-content:end}output{color:#994200}
+body[data-mode=dark]{--bg:#12151a;--panel:#22262d;--fg:#f1f4fa;--alert:#ffb885;--edge:#424959;color-scheme:dark}
+@media(prefers-color-scheme:dark){body[data-mode=auto]{--bg:#12151a;--panel:#22262d;--fg:#f1f4fa;--alert:#ffb885;--edge:#424959;color-scheme:dark}}
+body{color:var(--fg,#242629);background:var(--bg,#f6f7f9)}
+header,input,dialog{background:var(--panel,white);border-color:var(--edge,#ddd)}
+output{color:var(--alert,#994200)}
+iframe{color-scheme:light dark}
 </style>
 <header><strong>WysiWAI</strong><output></output><button hidden id="reload"></button><button hidden id="undo"></button><button hidden id="write"></button></header>
 <main hidden><h1>WysiWAI</h1><form><input id="target" required><button></button></form><h3></h3></main>

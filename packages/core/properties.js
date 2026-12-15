@@ -139,12 +139,12 @@ export function properties(ctx){
     if(t){
       const verify=()=>{
         model.verify(t,node,key)
-        const total=trText('propertiesTotal')+t.uses.size+trText('navigatorUses')
+        const total=trText('propertiesTotal')+t.uses.size+trText('navigatorUses',t.uses.size)
         badge.querySelector('.total').textContent=total
-        badge.ariaLabel=t.label+' · '+total
-        scope.options[1].textContent=trText('propertiesEditAll')+t.uses.size+trText('propertiesUses')
+        badge.ariaLabel=t.label+trText('propertiesTotalAlt')+t.uses.size+trText('navigatorUses',t.uses.size)
+        scope.options[1].textContent=trText('propertiesEditAll')+t.uses.size+trText('propertiesUses',t.uses.size)
       }
-      const badge=btn(t.label+trText('propertiesTotalAlt')+t.uses.size+trText('navigatorUses'),()=>{
+      const badge=btn(t.label+trText('propertiesTotalAlt')+t.uses.size+trText('navigatorUses',t.uses.size),()=>{
         verify()
         ctx.selection.flash(t.uses)
         const list=div('uses')
@@ -160,10 +160,10 @@ export function properties(ctx){
         else wrapper.append(list)
       },null,false)
       badge.title=t.name+trText('propertiesHighlightUses')
-      badge.append(make('span',{className:'truncate'},t.label),make('span',{className:'total'},trText('propertiesTotal')+t.uses.size+trText('navigatorUses')))
+      badge.append(make('span',{className:'truncate'},t.label),make('span',{className:'total'},trText('propertiesTotal')+t.uses.size+trText('navigatorUses',t.uses.size)))
       const scope=options(label+trText('propertiesScope'),[
         {value:'one',name:trText('propertiesThisOne')},
-        {value:'all',name:trText('propertiesEditAll')+t.uses.size+trText('propertiesUses')}
+        {value:'all',name:trText('propertiesEditAll')+t.uses.size+trText('propertiesUses',t.uses.size)}
       ],shared?'all':'one',v=>{
         if(v==='all')verify()
         scopes.set(scopeKey,v==='all')
@@ -302,7 +302,7 @@ export function properties(ctx){
     const value=model.value(t)
     const change=v=>ctx.commit([variableRow(t,v)])
     const kind=t.group.kind
-    box.append(make('small',{},t.name+' · '+t.uses.size+trText('navigatorUses')))
+    box.append(make('small',{},t.name+' · '+t.uses.size+trText('navigatorUses',t.uses.size)))
     if(t.group.id==='fontFamily')box.append(fonts(ctx.config,trText('commandsFont'),value,change))
     else if(kind==='color')box.append(colorControls(trText('commandsColor'),value,change),swatches(ctx,change))
     else if(/^-?[\d.]+rem$/.test(value))box.append(numeric(trText('propertiesPixels'),parseFloat(px(value,model.rootPx)),v=>change(Number((v/model.rootPx).toFixed(6))+'rem')),' px')

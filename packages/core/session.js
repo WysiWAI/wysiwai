@@ -170,7 +170,7 @@ export function start(doc,ui,config,state){
     ui.undo.disabled=!draft.canUndo&&!lastClear
     ui.redo.disabled=!draft.canRedo
     ui.change.textContent=trText('sessionChanges')+draft.rows.length
-    if(paint.missing.size)ui.tell(trText('sessionCheck')+paint.missing.size+trText('sessionChangedTargetsInThe'))
+    if(paint.missing.size)ui.tell(trText('sessionCheck')+paint.missing.size+trText('sessionChangedTargetsInThe',paint.missing.size))
     ctx.selection.paint()
     watch()
   }

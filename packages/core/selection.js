@@ -234,6 +234,7 @@ export function selection(ctx){
     win.addEventListener('pointercancel',up,opts)
   }
   function key(e){
+    if(ui.root.querySelector(".settings:not([hidden])")||e.composedPath()[0]?.matches?.("[data-settings]"))return
     if(ui.root.querySelector('dialog[open]') || ctx.folded || ctx.preview || e.composedPath()[0]?.matches?.('input,textarea,select,.crop,[contenteditable=true]'))return
     if(e.isComposing)return
     if(e.key.toLowerCase()==='d'&&!e.ctrlKey&&!e.metaKey){disabled=true;again?.();return}
