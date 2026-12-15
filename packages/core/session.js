@@ -170,7 +170,7 @@ export function start(doc,ui,config,state){
     ui.undo.disabled=!draft.canUndo&&!lastClear
     ui.redo.disabled=!draft.canRedo
     const counts=[trText('sessionChanges')+draft.rows.length]
-    for(const [id,label] of [['wide','shellWide'],['768','shellTablet'],['390','shellPhone']]){
+    for(const [id,label] of [['wide','wideCount'],['768','tabletCount'],['390','phoneCount']]){
       if(id===ctx.viewport)continue
       try{
         const count=JSON.parse(storage.getItem(prefix+':'+JSON.stringify([ctx.page,id+'@'+ctx.variant]))||'[]').length

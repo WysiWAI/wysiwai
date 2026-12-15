@@ -1,3 +1,4 @@
+import {fontList} from './font.mjs'
 import {readFileSync} from 'node:fs'
 import {stylesheet,ranges} from './stylesheet.mjs'
 import {resolveFile} from './policy.mjs'
@@ -5,6 +6,7 @@ const numeric=/^-?(?:\d+|\d*\.\d+)(?:px|em|rem|%)?$/
 const simple=/^(?:width|height|font-size|font-weight|line-height|letter-spacing|border-radius|opacity|order|z-index|gap|(?:padding|margin)(?:-(?:top|right|bottom|left))?|border(?:-(?:top|right|bottom|left))?-width)$/
 function valid(name,value){
   if(typeof value!=='string'||!value||value.length>2048)return false
+  if(name==='font-family')return fontList(value)
   if(simple.test(name))return numeric.test(value)
   if(/^(?:(?:background|border(?:-(?:top|right|bottom|left))?)-)?color$/.test(name))return /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|rgba?\([\d.,% /]+\)|transparent)$/i.test(value)
   if(name==='position')return value==='relative'
@@ -43,6 +45,7 @@ export function styles(options){
   const blocks=new Map(),inlines=new Map(),targets=new Map()
   const responsive=stylesheet(options),media=ranges(points)
   function original(rule,key,viewport){
+    if(key==='font-family')return
     if(!rule?.unique||!/^[-.#\w]+$/.test(rule.selector))return
     if(viewport==='wide'?rule.media:compact(rule.media||'')!==compact(media[viewport]))return
     if(rule.file){

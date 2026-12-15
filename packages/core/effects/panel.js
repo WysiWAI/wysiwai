@@ -92,7 +92,7 @@ export function effects(ctx,node,section){
       const color=make('input',{type:'color',value:f.color,ariaLabel:t('colorFx')})
       color.oninput=()=>update({color:color.value},true)
       color.onchange=()=>update({color:color.value})
-      body.append(make('label',{},t('colorFx'),color),swatches(ctx,color=>update({color})))
+      body.append(make('label',{},t('colorFx'),color),swatches(ctx,color=>update({color}),true))
       field('alphaFx','alpha',0,100)
       if(f.type==='glow'||f.type==='innerGlow')field('sizeFx','soft',0)
       else{

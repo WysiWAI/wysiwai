@@ -144,7 +144,7 @@ export function shell(config,act){
   app.append(tip)
   function prompt(e){
     const b=e.target.closest('button[title]')
-    tip.hidden=!b||!!b.innerText.trim()
+    tip.hidden=!b||!!b.innerText.trim()||b.getAttribute('aria-expanded')==='true'
     if(tip.hidden)return
     const r=b.getBoundingClientRect()
     tip.textContent=b.title
@@ -152,7 +152,7 @@ export function shell(config,act){
     tip.style.top=(r.bottom+38>innerHeight?r.top-32:r.bottom+5)+'px'
   }
   for(const event of ['focusin','pointerover'])app.addEventListener(event,prompt)
-  for(const event of ['focusout','pointerout','pointerdown'])app.addEventListener(event,()=>tip.hidden=true)
+  for(const event of ['focusout','pointerout','pointerdown','click'])app.addEventListener(event,()=>tip.hidden=true)
   root.append(link,app)
   document.documentElement.append(host)
   let viewport='wide'
@@ -162,7 +162,8 @@ export function shell(config,act){
     const pad=folded?0:16
     const wide=viewport==='wide'
     const width=wide?innerWidth:Number(viewport)
-    const avail=canvas.clientHeight-2*pad
+    const dock=folded?0:32
+    const avail=canvas.clientHeight-2*pad-dock
     const adapted=folded?1:Math.max(.05,Math.min(1,(canvas.clientWidth-2*pad)/width))
     const scale=folded||zoom.value==='100%'?1:zoom.value==='manual'?Number(zoom.dataset.scale)||1:adapted
     const height=Math.max(1,Math.floor(viewport==='390'?Math.min(844,avail/scale):avail/scale))

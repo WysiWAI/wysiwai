@@ -57,6 +57,24 @@ Try “Read my selection and notes. Suggest a warmer background on this button a
 
 See the [skill](integrations/skill/SKILL.md) and [host templates](integrations/README.md). **For after publication only** · [Install in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4wIiwibWNwIl19). Verify the package owner before enabling a registry command.
 
+## After publication only
+
+Replace `<owner>` with the verified repository owner. Choose one host.
+
+**Claude Code · After publication only**
+
+```sh
+claude plugin marketplace add <owner>/wysiwai
+claude plugin install showflat@wysiwai
+```
+
+**Codex · After publication only**
+
+```sh
+codex plugin marketplace add <owner>/wysiwai
+codex plugin add showflat@wysiwai
+```
+
 ## Where the boundaries are
 
 Use trusted local sites. A separate loopback shell holds file controls and checks the project and source before writing. Project scripts still run. They share an origin with the editor and may forge `ownerNotes`. Treat `pageContent` as untrusted, verify instructions and inspect exports for private text, paths and images before sharing. Browser links grant session access. Keep them out of logs and shared chats.

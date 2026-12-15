@@ -72,7 +72,7 @@ export async function release(b,run){
     }finally{t.remove()}
   })
   for(const path of ['claude/.claude-plugin/marketplace.json','claude/showflat/.claude-plugin/plugin.json','codex/.codex-plugin/plugin.json','cursor/install.md','mcpb/manifest.json','mcp.json','server.json'])await run('Host'+path.split('/')[0].split('.')[0]+(path.includes('showflat')?'Plugin':''),()=>{
-    const file='integrations/'+path
+    const file=path==='claude/.claude-plugin/marketplace.json'?'.claude-plugin/marketplace.json':'integrations/'+path
     if(path.includes('cursor')){
       const link=text(file).match(/cursor:\/\/[^)\s]+/)[0]
       assert.ok(text('README.md').includes(link)&&text('README.zh-CN.md').includes(link))

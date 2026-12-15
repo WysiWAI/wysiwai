@@ -1,3 +1,4 @@
+import {fonts} from './fonts.js'
 import {swatches} from './palette.js'
 import {trText,labelId} from './locales/index.js'
 import {make,btn,div,group,options,track,icon} from './ui.js'
@@ -53,41 +54,6 @@ function colorControls(label,value,change){
   swatch.onchange=()=>change(text.value)
   return div('value',swatch,text)
 }
-const metrics=new Map()
-function fonts(config,label,value,change){
-  const clean=v=>v.replace(/["'\s]/g,'').toLowerCase()
-  let context
-  const width=family=>{
-    if(!metrics.has(family)){
-      context ||= document.createElement('canvas').getContext('2d')
-      context.font='32px '+family
-      metrics.set(family,context.measureText(trText('propertiesWmi')).width)
-    }
-    return metrics.get(family)
-  }
-  const available=family=>['monospace','serif','sans-serif'].some(base=>width(family+','+base)!==width(base))
-  const candidates=config.fonts.length?config.fonts:[...new Set([...value.split(','),...[...document.fonts].map(f=>f.family)])]
-    .map(v=>({name:v.trim().replaceAll('"',''),value:v.trim()}))
-  const items=candidates.map(f=>({...f,font:f.value}))
-  const match=items.find(f=>clean(f.value)===clean(value))
-  if(!match)items.unshift({name:trText('propertiesCurrent')+value.split(',')[0].replaceAll('"',''),value,font:value})
-  if(!config.fonts.length)items.push({name:trText('propertiesSerif'),value:'serif',font:'serif'},{name:trText('propertiesSansSerif'),value:'sans-serif',font:'sans-serif'})
-  const current=match||items[0]
-  const select=options(label,[current],current.value,change)
-  const filter=()=>{
-    const menu=options(label,items,current.value,change)
-    select.replaceChildren(...menu.children)
-    select.value=current.value
-    for(const option of [...select.options]){
-      if(!option.selected&&!available(option.value.split(',')[0]))option.remove()
-    }
-    select.onfocus=select.onpointerdown=null
-  }
-  select.onfocus=select.onpointerdown=filter
-  select.style.fontFamily=value
-  return select
-}
-
 export function properties(ctx){
   const {ui,model,draft}=ctx
   const scopes=new Map()
@@ -210,7 +176,7 @@ export function properties(ctx){
       box.oninput=()=>{slider.value=box.value}
       scrub(control.firstChild,box,v=>{slider.value=v;ctx.tryEdits([edit(v)])},commit)
       control.append(div('value',slider,box))
-    }else if(kind==='font')control.append(fonts(ctx.config,label,value,commit))
+    }else if(kind==='font')control.append(fonts(ctx,label,value,commit))
     else if(kind==='color'){
       control.append(colorControls(label,value,commit))
       wrapper.append(swatches(ctx,commit))
@@ -300,7 +266,7 @@ export function properties(ctx){
     const change=v=>ctx.commit([variableRow(t,v)])
     const kind=t.group.kind
     box.append(make('small',{},t.name+' · '+t.uses.size+trText('navigatorUses',t.uses.size)))
-    if(t.group.id==='fontFamily')box.append(fonts(ctx.config,trText('commandsFont'),value,change))
+    if(t.group.id==='fontFamily')box.append(fonts(ctx,trText('commandsFont'),value,change))
     else if(kind==='color')box.append(colorControls(trText('commandsColor'),value,change),swatches(ctx,change))
     else if(/^-?[\d.]+rem$/.test(value))box.append(numeric(trText('propertiesPixels'),parseFloat(px(value,model.rootPx)),v=>change(Number((v/model.rootPx).toFixed(6))+'rem')),' px')
     else{

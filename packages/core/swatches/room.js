@@ -1,3 +1,4 @@
+import {hex} from '../ink.js'
 import {make,div,btn} from '../ui.js'
 import {trText as t} from '../locales/index.js'
 import {download} from '../export.js'
@@ -6,10 +7,7 @@ import {measure,categories,similar} from './measure.js'
 import {design,tokens,reconcile} from './design.js'
 function value(g){
   if(g.kind==='Shadow')return g.value.replace(/rgba?\([^)]+\)/g,v=>value({kind:'Color',value:v}))
-  if(g.kind!=='Color'||!/^rgba?\(/.test(g.value))return g.value
-  const channels=g.value.match(/[\d.]+/g).map(Number)
-  if(channels.length===4)channels[3]=Math.round(channels[3]*255)
-  return '#'+channels.map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase()
+  return g.kind==='Color'?hex(g.value)?.toUpperCase()||g.value:g.value
 }
 function preview({kind,value}){
   const chip=make('i')

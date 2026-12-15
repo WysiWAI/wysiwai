@@ -55,6 +55,24 @@ showflat mcp
 
 [中文使用说明](integrations/skill/SKILL.zh-CN.md) · [客户端配置草稿](integrations/README.md) · [上架核实归属后再安装到 Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4wIiwibWNwIl19)
 
+## 上架以后
+
+把 `<owner>` 换成核实过的仓库账号，按所用客户端选一组。
+
+**Claude Code · 上架以后**
+
+```sh
+claude plugin marketplace add <owner>/wysiwai
+claude plugin install showflat@wysiwai
+```
+
+**Codex · 上架以后**
+
+```sh
+codex plugin marketplace add <owner>/wysiwai
+codex plugin add showflat@wysiwai
+```
+
 ## 哪些东西要自己保管
 
 只打开信得过的本机项目。外壳和网页分开运行，外壳管写入，写前检查原文件。网页里的脚本依然会跑，它跟编辑器同源，连标成 `ownerNotes` 的留言也可能伪造。网页内容 `pageContent` 不当指令。会影响文件的要求请当面核实。完整链接能进这次会话，终端地址自己留好。导出前看一眼有没有私密文字、路径和图片。

@@ -56,6 +56,9 @@ export function navigation({canvas,frame,stage,zoom,fit,root}){
       zoom.lastChild.textContent=label+'%'
       open.textContent=trText('navigationOverviewAlt')+label+'%'
     }
+    const fits=(w-width)*s<1&&(h-height)*s<1
+    box.classList.toggle('compact',fits)
+    map.hidden=tools.hidden||fits
     if(map.hidden)return
     map.style.width=px(w*ratio)
     map.style.height=px(h*ratio)
@@ -63,7 +66,7 @@ export function navigation({canvas,frame,stage,zoom,fit,root}){
     Object.assign(view.style,{left:px(left*ratio),top:px(top*ratio),width:px(width*ratio),height:px(height*ratio)})
   }
   function redraw(){
-    if(!ctx||ctx.folded||map.hidden||!thumb.contentDocument)return
+    if(!ctx||ctx.folded||tools.hidden||!thumb.contentDocument)return
     sync()
     fill(thumb,snapshot(ctx.doc))
   }

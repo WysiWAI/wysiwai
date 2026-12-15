@@ -9,7 +9,7 @@ export const words={
       format:'This value needs a manual edit. Export the change for AI.',
       missed:'The page did not match the preview. Undo or export this change for AI.'},
     other:'No unique match on the page. Export the change for AI to check.',
-    labels:['Fill','Text color','Font size','Weight','Line height','Tracking','Corners','Opacity','Border width','Border color','Border style','Stack','Position','Order','Width','Height','Horizontal offset','Vertical offset','Filter','Effects','Image','Text','Title','Change']},
+    labels:['Fill','Text color','Font size','Weight','Line height','Tracking','Corners','Opacity','Border width','Border color','Border style','Stack','Position','Order','Width','Height','Horizontal offset','Vertical offset','Filter','Effects','Image','Text','Title','Font','Padding','Change']},
   zh:{yes:'会写进去的',no:'写不进去的',new:'新建',notes:n=>`${n} 句留言会留着`,details:'查看详情',export:'导出改动单交给 AI',saved:(n,m)=>`写好 ${n} 处`+(m?`，还有 ${m} 处没写进去`:''),views:{wide:'宽屏',768:'平板',390:'手机'},
     failed:n=>n+' 处没生效或没能核实，请查看详情或退回。',
     reasons:{
@@ -20,9 +20,9 @@ export const words={
       format:'这个值需要手动调整。请导出改动单交给 AI。',
       missed:'重新打开后与预览不一致。可以退回，或导出改动单交给 AI。'},
     other:'没能在原稿里找到唯一对应的位置。请导出改动单让 AI 核对。',
-    labels:['底色','文字颜色','字号','字重','行高','字距','圆角','透明度','边框粗细','边框颜色','边框样式','层级','定位','排列顺序','宽度','高度','横向移动','纵向移动','滤镜','效果','图片','文字','标题','改动']}
+    labels:['底色','文字颜色','字号','字重','行高','字距','圆角','透明度','边框粗细','边框颜色','边框样式','层级','定位','排列顺序','宽度','高度','横向移动','纵向移动','滤镜','效果','图片','文字','标题','字体','内距','改动']}
 }
 export function label(w,row){
-  const names='background-color color font-size font-weight line-height letter-spacing border-radius opacity border-width border-color border-style z-index position order width height x y filter effects image text title'.split(' ')
+  const names='background-color color font-size font-weight line-height letter-spacing border-radius opacity border-width border-color border-style z-index position order width height x y filter effects image text title font-family padding'.split(' ')
   return row.variable||w.labels[names.indexOf(row.property.split('.')[0])]||(!row.label?.includes('-')&&row.label)||w.labels.at(-1)
 }

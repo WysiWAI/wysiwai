@@ -27,6 +27,7 @@ export function navigatorPanel(ctx){
   ui.leftContent.replaceChildren(tabs,search,meter,list)
   let variables=false
   function activate(on,initial=false){
+    ctx.swatchOpen=on==='room'
     variables=on
     input.value=''
     input.placeholder=input.ariaLabel=on?trText('navigatorFindVariables'):trText('navigatorFindLayers')
@@ -178,7 +179,7 @@ export function navigatorPanel(ctx){
     if(!reveal || variables)list.scrollTop=y
   }
   input.oninput=()=>render(true)
-  activate(false,true)
+  activate(ctx.swatchOpen?'room':false,true)
   return {render,reveal(keepSearch){
     const resetSearch=!keepSearch&&input.value
     if(!keepSearch)input.value=''

@@ -72,6 +72,7 @@ export function annotate(s,doc){
     for(const r of v.elements){
       const el=match(s.doc,r)
       if(!el){r.review=true;continue}
+      if(r.name===r.selector)r.name=s.nodes.get(el)?.name||el.textContent.trim().slice(0,32)||el.localName
       if(v.viewport==='wide')delete r.review
       if(r.property.startsWith('text.')||['annotation','image','alt','placeholder','display'].includes(r.property))continue
       const asset=r.property.startsWith('filter.')&&material(el,s.config)
