@@ -36,6 +36,15 @@ async function undo(p){
   return p.frame({name:'editor'}).evaluate(()=>wysiwai.session.draft.rows.map(r=>[r.property,r.to]))
 }
 export async function widths(b,run){
+  await run('WidthWords',async()=>{
+    const {words,label,readable}=await import('../packages/server/client/locales/review.js')
+    const row=property=>({property,label:'上'})
+    assert.equal(label(words.zh,row('padding-top')),'上内距')
+    assert.equal(label(words.zh,row('margin-left')),'左外距')
+    assert.equal(label(words.en,row('padding-top')),'Top padding')
+    assert.equal(readable('rgb(47, 93, 70)'),'#2f5d46')
+    assert.equal(readable('22px'),'22px')
+  })
   for(const id of ['Stack','Anchor','Reuse','Breakpoint','Combined','Mismatch','Undo','Merge','Sections','Disabled','Reasons','Counts','Changes'])await run('Width'+id,async()=>{
     const t=fixture(),path=t.root+'/showflat.css'
     const foreign='/* Site styles */\n'

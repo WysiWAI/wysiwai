@@ -7,9 +7,8 @@ export async function market(b,run){
     const version=json('package.json').version
     const claude=json('.claude-plugin/marketplace.json')
     const catalogPath='.agents/plugins/marketplace.json'
-    const staged='integrations/codex/marketplace.json'
-    assert.notEqual(existsSync(catalogPath),existsSync(staged),'Expected exactly one Codex catalog')
-    const codex=json(existsSync(catalogPath)?catalogPath:staged)
+    const codex=json(catalogPath)
+    assert.ok(!existsSync('integrations/codex/marketplace.json'))
     assert.ok(claude.description||claude.metadata?.description)
     assert.equal(claude.plugins[0].version,version)
     assert.equal(claude.plugins[0].source,'./integrations/claude/showflat')
@@ -26,7 +25,7 @@ export async function market(b,run){
       assert.ok(existsSync(folder+'/skills/showflat/SKILL.md'))
       assert.ok(json(folder+'/.mcp.json').mcpServers.showflat)
     }
-    return {version,codex:existsSync(catalogPath)?catalogPath:"staged only, move to "+catalogPath}
+    return {version,codex:catalogPath}
   })
   await run('MarketCommands',()=>{
     for(const file of ['README.md','README.zh-CN.md']){

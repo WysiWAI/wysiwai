@@ -1,4 +1,4 @@
-import {words,label} from './locales/review.js'
+import {words,label,readable} from './locales/review.js'
 import {pageAction} from './actions.js'
 import {en,zh} from './locales/index.js'
 const $=s=>document.querySelector(s),frame=$('#editor'),dialog=$('dialog'),status=$('output')
@@ -157,7 +157,7 @@ function present(doc,{files=[],written=[],manual,notes=[],created=[]},details=fa
     add('span',caption===name?name:name+' · '+caption,line)
     for(const v of [r.from,r.to]){
       const value=r.property==='image'?doc.assets?.[v]?.name||v:v
-      const cell=add('span',value??'—',line)
+      const cell=add('span',readable(value)??'—',line)
       if(CSS.supports('color',String(value))){
         const chip=document.createElement('i')
         chip.style.backgroundColor=value
