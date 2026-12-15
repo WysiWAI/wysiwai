@@ -1,3 +1,4 @@
+import {upgrade} from '../protocol/index.js'
 export const px=(v,root)=>/^-?[\d.]+rem$/.test(v) ? Number((parseFloat(v)*root).toFixed(3))+'px' : v
 
 export function report(page,viewport,rows,root){
@@ -16,7 +17,7 @@ export function report(page,viewport,rows,root){
   }
   if(groups.length)lines.push('## 设计分组（仅样板间）',...groups.map(g=>'- '+(g.name||'拆分自动组')+' · '+(g.members?.length||0)+' 项'))
   if(operations.length)lines.push('## 操作',...operations.map(op=>'- '+op))
-  return {markdown:lines.join('\n'),json:JSON.stringify({schemaVersion:2,page,viewport,variables,elements,groups,operations},null,2)}
+  return {markdown:lines.join('\n'),json:JSON.stringify(upgrade({schemaVersion:3,page,viewport,variables,elements,groups,operations,revision:rows.length}),null,2)}
 }
 
 export function download(name,text,type){

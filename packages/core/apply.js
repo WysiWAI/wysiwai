@@ -1,14 +1,13 @@
+import {identity,match} from './recognize/identity.js'
 import {selector} from './recognize/layers.js'
 import {material,applyFilters} from './materials.js'
 
 export const css=el=>el.ownerDocument.defaultView.getComputedStyle(el)
 export const round=n=>Number(n.toFixed(2))
-export function fingerprint(el){
-  return [el.localName,el.getAttribute('aria-label')||el.getAttribute('alt')||'',
-    el.textContent.trim().replace(/\s+/g,' ').slice(0,80)].join('|')
-}
+export {fingerprint} from './recognize/identity.js'
 export function elementRow(node,property,label,from,to){
-  return {selector:selector(node.el),fingerprint:fingerprint(node.el),name:node.name,property,label,from:String(from),to}
+  const ref=identity(node.el)
+  return {selector:selector(node.el),identity:ref,fingerprint:ref.fingerprint,name:node.name,property,label,from:String(from),to}
 }
 export function geometry(el,rows){
   const key=selector(el)
@@ -24,14 +23,26 @@ export function layoutRows(node,start,changes){
 
 export function painter(doc,config){
   const undo=[]
+  let serial=0
   const missing=new Set()
   const restore=()=>{
     while(undo.length)undo.pop()()
   }
   function set(el,prop,value){
     const old=el.getAttribute('style')
-    undo.push(()=>old==null?el.removeAttribute('style'):el.setAttribute('style',old))
+    const tag='data-wysiwai-style-'+(++serial)
+    el.setAttribute(tag,'')
     el.style.setProperty(prop,value,'important')
+    const applied=el.getAttribute('style')
+    undo.push(()=>{
+      const targets=el.isConnected?[el]:[el,...doc.querySelectorAll('['+tag+']')]
+      for(const target of targets){
+        target.removeAttribute(tag)
+        if(target!==el&&target.getAttribute('style')!==applied)continue
+        if(old==null)target.removeAttribute('style')
+        else target.setAttribute('style',old)
+      }
+    })
   }
   function render(rows){
     restore()
@@ -44,9 +55,8 @@ export function painter(doc,config){
         continue
       }
       if(!groups.has(r.selector)){
-        let el
-        try{el=doc.querySelector(r.selector)}catch{}
-        if(!el||r.fingerprint&&fingerprint(el)!==r.fingerprint){
+        const el=match(doc,r)
+        if(!el){
           missing.add(r.selector)
           continue
         }

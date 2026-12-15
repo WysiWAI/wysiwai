@@ -1,3 +1,4 @@
+import {remember,identity} from './recognize/identity.js'
 import {confirmAction} from './dialog.js'
 import {layerTools} from './layer-tools.js'
 import {rulers} from './rulers.js'
@@ -64,6 +65,7 @@ export function start(doc,ui,config,state){
     ctx.model?.dispose()
     ctx.model=model(doc,config)
     Object.assign(ctx,tree(doc,config),{baseRoots:null,clusters:null,inside:null,token:null})
+    for(const el of ctx.nodes.keys())remember(el)
     ctx.nav=navigatorPanel(ctx)
     ctx.props=properties(ctx)
     refresh(keys)
@@ -134,6 +136,12 @@ export function start(doc,ui,config,state){
   }
   function commit(edits,keys,action,extend=false){
     if(edits.length)lastClear=null
+    for(const row of edits)if(row.group&&row.to){
+      row.anchors=JSON.parse(row.to).members?.flatMap(selector=>{
+        const n=ctx.byId.get(selector)
+        return n&&!n.virtual?[{selector,identity:identity(n.el)}]:[]
+      })
+    }
     draft.commit(edits.map(r=>action?{...r,action}:r),extend)
     refresh(keys||ctx.units.map(key))
   }

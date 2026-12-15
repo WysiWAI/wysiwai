@@ -1,3 +1,5 @@
+import {upgrade} from '../protocol/index.js'
+import {recover,transact,undo} from './journal.mjs'
 import * as fs from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
 import {join,resolve,dirname,relative} from 'node:path'
@@ -20,7 +22,7 @@ function checked(path,hash){
   return data
 }
 function prepare(root,doc){
-  check(doc.schemaVersion===2,'需要第二版工程文件')
+  doc=upgrade(doc)
   const byFile=new Map()
   const manual=(doc.groups||[]).map(g=>g.name||g.id)
   for(const v of doc.otherViews||[])manual.push(v.viewport+' · '+v.variant+' 视口改动')
@@ -64,7 +66,7 @@ function prepare(root,doc){
   }
   return {files,manual}
 }
-function stage(root,files,manual,apply){
+function stage(root,files,manual,apply,id){
   const prefix=(apply?'backup-':'preview-')+new Date().toISOString().replace(/[:.]/g,'-')+'-'
   const store=join(root,'.wysiwai')
   fs.mkdirSync(store,{recursive:true})
@@ -86,60 +88,28 @@ function stage(root,files,manual,apply){
       fs.writeFileSync(backup,f.before,{flag:'wx'})
       checked(backup,f.base)
     }
-    save(join(dir,'manifest.json'),{root,files:files.map(({file,base,next})=>({file,base,next}))})
+    save(join(dir,'manifest.json'),{root,id,files:files.map(({file,base,next})=>({file,base,next}))})
   }
   return dir
 }
-function atomic(path,data,hash){
-  const tmp=path+'.lab-'+randomUUID()
-  const mode=fs.statSync(path).mode
-  try{
-    fs.writeFileSync(tmp,data,{flag:'wx'})
-    fs.chmodSync(tmp,mode)
-    checked(path,hash)
-    fs.renameSync(tmp,path)
-  }finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp)}
-}
-function transaction(files,step){
-  for(const f of files)checked(f.path,f.base)
-  const done=[]
-  try{
-    for(const f of files){
-      step?.(done.length)
-      atomic(f.path,f.after,f.base)
-      done.push(f)
-      checked(f.path,f.next)
-    }
-    for(const f of files)checked(f.path,f.next)
-  }catch(err){
-    const failures=[]
-    for(const f of done.reverse()){
-      try{atomic(f.path,f.before,f.next);checked(f.path,f.base)}
-      catch(e){failures.push(e.message)}
-    }
-    throw Error(err.message+(failures.length?'；需人工恢复 '+failures.join(','):'；已回滚 '+done.length+' 个文件'))
-  }
-}
 export function writeback(root,input,mode,step){
   root=fs.realpathSync(root)
+  recover(root)
   if(mode==='--revert'){
     const dir=fs.realpathSync(input)
     check(dirname(dir)===join(root,'.wysiwai'),'备份目录与项目不符')
     const manifest=json(join(dir,'manifest.json'))
     check(manifest.root===root,'项目不符')
-    const files=manifest.files.map(({file,base,next})=>{
-      const path=pathFor(root,file)
-      return {file,path,base:next,next:base,before:checked(path,next),after:checked(pathFor(dir,file),base)}
-    })
-    transaction(files,step)
-    return {reverted:files.map(f=>f.file)}
+    undo(root,manifest.id)
+    return {reverted:manifest.files.map(f=>f.file)}
   }
   check(['--apply','--dry-run'].includes(mode),'使用 <改动.json> --dry-run 或 --apply，撤回用 --revert <备份目录>，可加 --root <项目目录>')
   const {files,manual}=prepare(root,json(input))
   const apply=mode==='--apply'
-  const dir=stage(root,files,manual,apply)
+  const id='tx-'+randomUUID()
+  const dir=stage(root,files,manual,apply,id)
   if(apply){
-    try{transaction(files,step)}
+    try{transact(root,files,step,id)}
     catch(e){throw Error(e.message+'，备份 '+dir)}
   }
   return {mode,dir,files:files.map(({file,base,next})=>({file,base,next})),需工程处理:manual}

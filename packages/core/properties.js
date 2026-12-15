@@ -306,7 +306,7 @@ export function properties(ctx){
     if(ctx.legacy)pane.append(btn(ctx.config.importLabel,ctx.legacy))
     if(!draft.rows.length)pane.append(div('empty','当前视口还没有改动'))
     for(const row of draft.rows){
-      const status=ctx.paint.missing.has(row.selector)?'待重绑 · ':row.variable&&ctx.model.tokens.get(row.variable)?.original===row.to?'已落地 · ':''
+      const status=ctx.paint.missing.has(row.selector)?'需要核对 · ':row.variable&&ctx.model.tokens.get(row.variable)?.original===row.to?'已落地 · ':''
       const label=status+row.name+' · '+row.label
       const before=row.group?'分组':px(row.from,model.rootPx)
       const after=row.group?row.name:px(row.to,model.rootPx)

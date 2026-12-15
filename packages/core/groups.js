@@ -1,3 +1,4 @@
+import {identity} from './recognize/identity.js'
 import {selector,ancestors} from './recognize/layers.js'
 import {union} from './guides.js'
 import {btn,div,make} from './ui.js'
@@ -81,7 +82,11 @@ export function project(ctx){
   for(const [id,g] of stored){
     if(!g.members)continue
     const items=g.members.map(k=>byId.get(k))
-    if(items.some(n=>!n))continue
+    const anchors=rows.find(r=>r.selector===id)?.anchors
+    if(items.some(n=>!n)||anchors?.some(ref=>!byId.has(ref.selector)||identity(byId.get(ref.selector).el).fingerprint!==ref.identity.fingerprint)){
+      ctx.paint.missing.add(id)
+      continue
+    }
     const parent=ancestors(items[0]).slice(0,-1).reverse().find(p=>items.every(n=>ancestors(n).includes(p)))
     const into=parent?.children||roots
     const position=Math.min(...items.map(n=>into.indexOf(ancestors(n).find(x=>into.includes(x)))))

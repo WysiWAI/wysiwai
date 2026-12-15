@@ -26,6 +26,7 @@ try{
   await run('logic',logic)
   b=await browser()
   await examples(b,run)
+  await (await import('./foundation.mjs')).foundation(b,run)
   for(const name of ['groups','adapt','round2','actions'])await (await import('./'+name+'.mjs'))[name](b,run,chosen)
 }finally{
   await b?.close()
