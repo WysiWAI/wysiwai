@@ -228,7 +228,7 @@ export function selection(ctx){
     win.addEventListener('pointercancel',up,opts)
   }
   function key(e){
-    if(ui.root.querySelector('dialog[open]') || ctx.folded || ctx.preview || e.composedPath()[0]?.matches?.('input,textarea,select,[contenteditable=true]'))return
+    if(ui.root.querySelector('dialog[open]') || ctx.folded || ctx.preview || e.composedPath()[0]?.matches?.('input,textarea,select,.crop,[contenteditable=true]'))return
     if(e.isComposing)return
     if(e.key.toLowerCase()==='d'&&!e.ctrlKey&&!e.metaKey){disabled=true;again?.();return}
     if(e.altKey&&!e.ctrlKey&&!e.metaKey)return
@@ -276,7 +276,10 @@ export function selection(ctx){
   win.addEventListener('dblclick',e=>{
     if(ctx.preview||ctx.folded)return
     const n=hit(doc,ctx.nodes,e.clientX,e.clientY,false)
-    if(n&&(ctx.units[0]?.virtual||!ctx.text.begin(n,e)))ctx.enter(n)
+    if(!n)return
+    if(ctx.units[0]?.virtual)return ctx.enter(n)
+    if(n.type==='image'&&ctx.images.begin(n))return
+    if(!ctx.text.begin(n,e)&&!ctx.images.begin(n))ctx.enter(n)
   },opts)
   for(const w of [win,window])w.addEventListener('keyup',e=>{
     if(e.key==='Alt')show([],0)

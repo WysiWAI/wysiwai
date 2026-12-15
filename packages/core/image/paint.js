@@ -1,0 +1,103 @@
+import {load} from '../assets/assets.js'
+import {trText as t} from '../locales/index.js'
+
+function url(value){
+  return value?.match(/url\(["']?([^"')]+)/)?.[1]
+}
+export function target(el){
+  const win=el.ownerDocument.defaultView
+  if(el.matches('picture'))el=el.querySelector('img')
+  if(!el)return
+  if(el.matches('img'))return {el,kind:'img',src:el.currentSrc||el.src}
+  if(el.matches('svg'))return {el,kind:'svg',src:''}
+  const cs=win.getComputedStyle(el)
+  for(const k of ['maskImage','borderImageSource','backgroundImage']){
+    const src=url(cs[k])
+    if(src)return {el,kind:k,src}
+  }
+  for(const pseudo of ['::before','::after']){
+    const style=win.getComputedStyle(el,pseudo)
+    const src=url(style.backgroundImage)||url(style.content)
+    if(src)return {el,kind:pseudo,src,content:!!url(style.content)}
+  }
+}
+
+function attr(el,key,value,undo){
+  const old=el.getAttribute(key)
+  undo.push(()=>old==null?el.removeAttribute(key):el.setAttribute(key,old))
+  if(value===null)el.removeAttribute(key)
+  else el.setAttribute(key,value)
+}
+let counter=0
+export function paintImage(node,props,set,undo,config){
+  const info=target(node)
+  if(!info)return
+  const {el,kind,src,content}=info
+  const doc=el.ownerDocument
+  const crop=JSON.parse(props.crop||'{}')
+  const {x=50,y=50,zoom=1,fit='cover'}=crop
+  const position=x+'% '+y+'%'
+  const size=zoom===1?fit:(zoom*100)+'% auto'
+  const id=props.image
+  let valid=true,objectURL
+  undo.push(()=>{valid=false;if(objectURL)URL.revokeObjectURL(objectURL)})
+  const token=String(++counter)
+  function style(pseudo){
+    const sheet=doc.createElement('style')
+    doc.head.append(sheet)
+    undo.push(()=>sheet.remove())
+    attr(el,'data-wysiwai-art',token,undo)
+    sheet.sheet.insertRule('[data-wysiwai-art="'+token+'"]'+pseudo+'{}')
+    return sheet.sheet.cssRules[0].style
+  }
+  function apply(path){
+    if(!valid||!el.isConnected)return
+    const image='url("'+path+'")'
+    if(kind==='img'){
+      const box=el.getBoundingClientRect()
+      if(id){
+        for(const source of el.closest('picture')?.querySelectorAll('source')||[])attr(source,'srcset',null,undo)
+        attr(el,'srcset',null,undo)
+        attr(el,'src',path,undo)
+      }
+      if(box.width&&box.height){
+        set(el,'box-sizing','border-box')
+        set(el,'width',box.width+'px')
+        set(el,'height',box.height+'px')
+      }
+      set(el,'object-fit',fit)
+      set(el,'object-position',position)
+      if(zoom!==1){
+        set(el,'object-view-box','inset('+[(100-100/zoom)*y/100,(100-100/zoom)*(100-x)/100,
+          (100-100/zoom)*(100-y)/100,(100-100/zoom)*x/100].join('% ')+'%)')
+      }
+    }else if(kind==='borderImageSource'){
+      set(el.querySelector(':scope > wysiwai-paper')||el,'border-image-source',image)
+    }else if(kind==='maskImage'||kind==='svg'){
+      if(kind==='svg'){
+        for(const child of el.children)set(child,'visibility','hidden')
+        set(el,'background-color','currentColor')
+      }
+      set(el,'mask-image',image)
+      set(el,'mask-position',position)
+      set(el,'mask-repeat','no-repeat')
+      set(el,'mask-size',size)
+    }else{
+      const rule=kind.startsWith(':')?style(kind):null
+      const paper=el.querySelector(':scope > wysiwai-paper')
+      const write=(k,v)=>rule?rule.setProperty(k,v,'important'):set(paper||el,k,v)
+      if(content)write('content','""')
+      write('background-image',image)
+      write('background-position',position)
+      write('background-size',size)
+      write('background-repeat','no-repeat')
+    }
+  }
+  if(!id){if(src)apply(src);return}
+  load(id).then(asset=>{
+    if(!valid)return
+    if(!asset)throw Error()
+    objectURL=URL.createObjectURL(asset.web)
+    apply(objectURL)
+  }).catch(()=>config.notify?.(t('missingImage')))
+}

@@ -3,6 +3,7 @@ import {elementRow} from '../apply.js'
 import {trText as t} from '../locales/index.js'
 
 export function fragments(el){
+  if(el.matches('picture'))el=el.querySelector('img')||el
   if(el.matches('img'))return [{key:'alt',value:el.getAttribute('alt')||''}]
   if(el.matches('textarea,input'))return [{key:'placeholder',value:el.getAttribute('placeholder')||''}]
   const parts=[]
@@ -12,6 +13,7 @@ export function fragments(el){
   return parts
 }
 export function setFragment(el,key,value,undo){
+  if(key==='alt'&&el.matches('picture'))el=el.querySelector('img')||el
   const node=key.startsWith('text.')?el.childNodes[Number(key.slice(5))]:null
   if(node?.nodeType===3){
     const before=node.data

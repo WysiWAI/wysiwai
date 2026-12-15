@@ -17,7 +17,8 @@ export function material(el,config,cs=computed(el)){
     const vars=spec.prefix?Object.fromEntries(filters().map(([k])=>[k,spec.prefix+k])):spec.vars
     return {target,pseudo,vars,split:!pseudo && hasArt(computed(target)) && !!target.textContent.trim()}
   }
-  if(el.localName==='img')return {target:el}
+  if(el.localName==='picture')return {target:el.querySelector('img')||el}
+  if(el.matches('img,svg')||cs.maskImage&&cs.maskImage!=='none')return {target:el}
   if(hasArt(cs)&&cs.backgroundClip.includes('text'))return {target:el,reason:trText('materialsTextAndBackgroundShare')}
   if(hasArt(cs))return {target:el,split:!!el.textContent.trim()||!!el.childElementCount}
   for(const pseudo of ['::before','::after']){

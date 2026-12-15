@@ -1,5 +1,6 @@
 import {trText} from './locales/index.js'
 import {report} from './export.js'
+import {bundle} from './assets/assets.js'
 import {decodeRow} from './draft.js'
 import {locate,supported,fileOK} from './source.js'
 
@@ -91,6 +92,7 @@ export async function buildDelivery(ctx,version){
     data.markdown+='\n\n'+part.markdown+trText('deliveryNstate')+part.variant
     manual.push(JSON.parse(part.json).viewport+' · '+part.variant+trText('deliveryViewportChanges'))
   }
+  json.assets=await bundle([...rows,...json.otherViews.flatMap(v=>v.elements)])
   json.manual=manual
   json.path=ctx.page
   if(manual.length)data.markdown+=trText('deliveryNManualReviewN')+manual.map(n=>'- '+n).join('\n')

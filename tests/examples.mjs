@@ -2,7 +2,7 @@ import {launch} from './new.mjs'
 import {shot,open} from './browser.mjs'
 import assert from 'node:assert/strict'
 import {loadavg} from 'node:os'
-export const demo=(b,lang='zh')=>launch(b,'http://lab.test/examples/'+lang+'.html?lab')
+export const demo=(b,lang='zh',density=1)=>launch(b,'http://lab.test/examples/'+lang+'.html?lab',density)
 export async function examples(b,run){
   for(const lang of ['zh','en'])await run('demo-'+lang,async()=>{
     const {p,f,errors}=await demo(b,lang)

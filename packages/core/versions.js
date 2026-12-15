@@ -2,6 +2,7 @@ import {trText,language} from './locales/index.js'
 import {encodeRow,decodeRow} from './draft.js'
 import {btn,make,div,options} from './ui.js'
 import {nameDialog,confirmAction} from './dialog.js'
+import {release} from './assets/assets.js'
 import {compare} from './compare.js'
 
 const stamp=(tz,time=Date.now())=>{
@@ -66,7 +67,10 @@ export function versions(ctx){
         render(list)
       })
       const remove=()=>confirmAction(ui,trText('versionsDeleteVersion'),trText('versionsDelete')+v.name+trText('versionsThisCannotBeUndone'),trText('versionsDeleteVersionAlt'),()=>{
-        if(write(items.filter(x=>x!==v)))render(list)
+        if(write(items.filter(x=>x!==v))){
+          render(list)
+          release(ctx,v.rows).catch(()=>ui.tell(trText('cleanupError')))
+        }
       })
       const restore=()=>confirmAction(ui,trText('versionsRestoreVersion'),trText('versionsBackUpTheCurrent')+v.name+trText('closing'),trText('versionsRestoreVersionAlt'),()=>{
         if(draft.blocked||draft.conflict)return ui.tell(trText('versionsCheckDamagedDraftFirst'))

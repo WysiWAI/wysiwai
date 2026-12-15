@@ -1,5 +1,5 @@
 import {createRequire} from 'node:module'
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync} from 'node:fs'
 import {extname,resolve} from 'node:path'
 import {homedir} from 'node:os'
 import assert from 'node:assert/strict'
@@ -13,8 +13,8 @@ export async function browser(){
   const {chromium}=require(process.env.PLAYWRIGHT_CORE || (()=>{try{return require.resolve('playwright-core')}catch{}})() || resolve(homedir(),'.npm/_npx/e41f203b7505f1fb/node_modules/playwright-core'))
   return chromium.launch()
 }
-export async function open(b,legacy=false){
-  const p=await b.newPage({locale:'zh-CN',viewport:{width:1600,height:1000},reducedMotion:'reduce',serviceWorkers:'block'})
+export async function open(b,legacy=false,deviceScaleFactor=1){
+  const p=await b.newPage({locale:'zh-CN',deviceScaleFactor,viewport:{width:1600,height:1000},reducedMotion:'reduce',serviceWorkers:'block'})
   p.setDefaultTimeout(5000)
   await p.clock.setFixedTime(new Date('2026-12-14T07:30:00Z'))
   await p.addInitScript(()=>{
@@ -37,7 +37,8 @@ export async function open(b,legacy=false){
     const file=resolve(root,'.'+path)
     if(!['tests','examples','packages']
       .some(x=>file.startsWith(resolve(root,x)+'/')))return r.abort()
-    let body=readFileSync(file)
+    if(!existsSync(file))return r.fulfill({status:404,body:'Missing fixture'})
+    const body=readFileSync(file)
     
     return r.fulfill({body,contentType:(mime[extname(file)]||'application/octet-stream')})
   })

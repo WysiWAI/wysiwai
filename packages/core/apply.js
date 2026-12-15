@@ -1,4 +1,5 @@
 import {trText} from './locales/index.js'
+import {paintImage} from './image/paint.js'
 import {setFragment} from './text/text.js'
 import {identity,match} from './recognize/identity.js'
 import {selector} from './recognize/layers.js'
@@ -70,7 +71,8 @@ export function painter(doc,config){
       const el=doc.querySelector(path)
       if(!el)continue
       const cs=css(el)
-      const {x,y,width,height,...styles}=props
+      const {x,y,width,height,image,crop,...styles}=props
+      if(image||crop)paintImage(el,{image,crop},set,undo,config)
       if(x || y || width || height){
         if(cs.display==='inline')set(el,'display','inline-block')
         if(x || y){

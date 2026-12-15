@@ -1,4 +1,5 @@
 import {trText} from './locales/index.js'
+import {images} from './image/image.js'
 import {editor} from './text/text.js'
 import {remember,identity} from './recognize/identity.js'
 import {confirmAction} from './dialog.js'
@@ -44,6 +45,8 @@ export function start(doc,ui,config,state){
   ctx.commands=commands(ctx)
   ctx.revisions=versions(ctx)
   ctx.cursor=pointer(ctx)
+  config.notify=ui.tell
+  ctx.images=images(ctx)
   ctx.text=editor(ctx)
   ctx.selection=selection(ctx)
   const stop=grouping(ctx)
@@ -132,6 +135,7 @@ export function start(doc,ui,config,state){
     observer.disconnect()
     ctx.cursor.clear()
     paint.render(draft.rows.filter(r=>!ctx.text.controlled(r)))
+    ctx.imageIndex=null
     ctx.contentIndex=null
     project(ctx)
     ctx.layers.apply()
@@ -186,6 +190,7 @@ export function start(doc,ui,config,state){
     ctx.rulers.dispose()
     ctx.layers.dispose()
     ctx.cursor.dispose()
+    ctx.images.dispose()
     ctx.text.dispose()
     ctx.selection.dispose()
     ctx.model.dispose()

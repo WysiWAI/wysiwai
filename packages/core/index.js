@@ -38,7 +38,8 @@ async function openLab(user){
     clear:()=>ctx?.clear(),
     export:async()=>{
       if(!ctx)return
-      let data=await buildDelivery(ctx)
+      let data
+      try{data=await buildDelivery(ctx)}catch(e){return ui.tell(e.message)}
       const dialog=make('dialog')
       const body=make('textarea',{readOnly:true,value:data.markdown,ariaLabel:trText('indexPreviewChanges')})
       const choose=ctx.revisions.select(trText('indexExportVersion'),'current')
@@ -48,7 +49,12 @@ async function openLab(user){
         const v=ctx.revisions.choices().find(v=>v.id===choose.value)
         for(const button of choices.children)button.disabled=true
         body.value=trText('indexPreparing')
-        const next=await buildDelivery(ctx,v.id==='current'?null:v)
+        let next
+        try{next=await buildDelivery(ctx,v.id==='current'?null:v)}
+        catch(error){
+          if(n===generation)body.value=error.message
+          return
+        }
         if(n!==generation)return
         data=next
         body.value=data.markdown

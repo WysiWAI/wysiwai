@@ -239,6 +239,8 @@ export function properties(ctx){
     const {el,asset}=node
     const cs=css(el)
     breadcrumb(node)
+    const images=ctx.images.panel(node)
+    if(images)pane.append(images)
     position(ctx,section(trText('propertiesPositionAndSize')))
     const add=(section,key,label,kind)=>field(section,node,key,label,cs.getPropertyValue(key),model.get(el,key),kind)
     if(asset?.reason)section(trText('configArtwork')).append(make('small',{},asset.reason))
@@ -258,10 +260,10 @@ export function properties(ctx){
       reset.title=trText('propertiesResetAllFourFilters')
       group.append(reset)
     }
-    if(el.textContent.trim() || el.matches('input,textarea,img')){
+    if(el.textContent.trim() || el.matches('input,textarea,img,picture')){
       const text=section(trText('groupsText'))
       ctx.text.panel(text,node)
-      if(!el.matches('img')){
+      if(!el.matches('img,picture')){
       add(text,'font-family',trText('commandsFont'),'font')
       add(text,'font-size',trText('arrangeFontSize'))
       add(text,'font-weight',trText('commandsWeight'),'weight')

@@ -42,7 +42,9 @@ export function compare(ctx,pair){
     factor=Math.max(.25,Math.min(5,factor*k))
     layout()
   }
+  const painters=[]
   function close(){
+    painters.forEach(p=>p.restore())
     ctx.comparing=false
     observer.disconnect()
     dialog.close()
@@ -91,7 +93,9 @@ export function compare(ctx,pair){
   observer.observe(stage)
   for(const [i,f] of frames.entries()){
     const dest=fill(f,page)
-    painter(dest,ctx.config).render(pair[i].rows)
+    const engine=painter(dest,ctx.config)
+    painters.push(engine)
+    engine.render(pair[i].rows)
   }
   layout()
 }

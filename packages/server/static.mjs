@@ -61,6 +61,25 @@ function locate(page,row){
     if(attr&&attr.value===from)return {...attr,value:escape(to)}
   }
 }
+function install(root,row,assets,files){
+  const item=assets?.[row.to]
+  if(!item||!/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(item.data))return
+  const [header,data]=item.data.split(',')
+  const bytes=Buffer.from(data,'base64')
+  const ext=header.split('/')[1].split(';')[0].split('+')[0]
+  if(ext==='svg'){
+    const svg=bytes.toString()
+    if(!svg.startsWith('<svg')||/<(?!\/?(?:svg|g|path|rect|circle|ellipse|polygon|polyline|line|defs|linearGradient|radialGradient|stop|clipPath|mask|title|desc)\b)|\s(?:on\w+|href|style|[\w-]+:href)\s*=|url\((?!#)|&#|\\|<!/i.test(svg))throw Error('Invalid SVG')
+  }
+  const stem=item.name.replace(/\.[^.]+$/,'').replace(/[^a-z0-9_-]/gi,'-')||'image'
+  let file
+  for(let n=0;;n++){
+    file='images/'+stem+(n?'-'+n:'')+'.'+ext
+    if(!existsSync(join(root,file))&&!files.some(f=>f.file===file))break
+  }
+  files.push({file,before:null,after:bytes})
+  return file
+}
 export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
   root=realpathSync(root)
   recover(root)
@@ -72,7 +91,28 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
   if(!before.equals(Buffer.from(html))||!digest||hash(before)!==digest)throw Error('HTML changed')
   const page=mode==='folder'?parse(html):null
   const manual=[],edits=[],files=[]
+  const installed=new Map()
   for(const row of doc.elements){
+    if(row.property==='image'){
+      let path=installed.get(row.to)
+      if(!path){
+        path=install(root,row,doc.assets,files)
+        if(path)installed.set(row.to,path)
+      }
+      const reference='../'.repeat(file.split('/').length-1)+path
+      const id=row.imageId||/^#([\w-]+)$/.exec(row.selector)?.[1]
+      const node=id&&page&&unique(page.nodes.filter(n=>attribute(n,'id')?.value===id))
+      const attr=node&&attribute(node,'src')
+      if(path&&node?.tag==='img'&&attr?.value===row.from&&!row.review&&!doc.otherViews?.length&&!doc.versionName){
+        edits.push({...attr,value:reference})
+        const sources=node.parent?.tag==='picture'?page.nodes.filter(n=>n.parent===node.parent&&n.tag==='source'):[]
+        for(const element of [node,...sources]){
+          const responsive=attribute(element,'srcset')
+          if(responsive)edits.push({...responsive,value:reference})
+        }
+      }else manual.push({...row,newFile:path})
+      continue
+    }
     const change=locate(doc.otherViews?.length||doc.versionName?null:page,row)
     if(change)edits.push(change)
     else manual.push(row)
@@ -85,4 +125,16 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
   }
   if(after!==html)files.push({file,before,after})
   return {manual,preview:after,id:!dry&&files.length?transact(root,files):null}
+}
+
+export function stageAssets(root,doc){
+  root=realpathSync(root)
+  recover(root)
+  const files=[],installed=new Map()
+  const manual=doc.elements.map(row=>{
+    if(row.property!=='image')return row
+    if(!installed.has(row.to))installed.set(row.to,install(root,row,doc.assets,files))
+    return {...row,newFile:installed.get(row.to)}
+  })
+  return {manual,id:files.length?transact(root,files):null}
 }

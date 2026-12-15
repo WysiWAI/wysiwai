@@ -4,8 +4,8 @@ export const wait=async p=>p.waitForFunction(()=>window.wysiwai?.session)
 export const lab=p=>p.locator('wysiwai-editor')
 export const session=p=>p.evaluate(()=>wysiwai.session.units.map(n=>n.name))
 export const close=(a,b)=>assert.ok(Math.abs(a-b)<=.5,a+' ≠ '+b)
-export async function launch(b,name='zh'){
-  const {p,errors}=await open(b)
+export async function launch(b,name='zh',density=1){
+  const {p,errors}=await open(b,false,density)
   await p.goto(name.startsWith('http')?name:url+name+'.html?lab')
   try{await wait(p)}catch(e){throw Error(errors.join('|')||e.message)}
   const u=lab(p)

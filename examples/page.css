@@ -15,6 +15,7 @@ i,aside:before{display:block;width:23px;height:23px}
 i{background:#b84d2d;mask:url(star.svg) center/contain}
 aside:before{content:"";background:url(star.svg) center/cover}
 aside{margin-left:auto}
+#border{width:36px;height:32px;border:6px solid transparent;border-image:url(star.svg) 8 stretch}
 .tile{background:url(ridge.svg) center/cover;width:68px;height:44px}
 button,input{box-sizing:border-box;height:34px;border:1px solid #758981;font:inherit;padding:4px 12px;color:inherit;background:transparent}
 button{color:white;background:#25493f;display:flex;gap:7px;align-items:center}
