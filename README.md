@@ -23,3 +23,7 @@ Keep .wysiwai private and out of version control. It holds original bytes and jo
 Select artwork, then choose a file, drop or paste it, or enter an image URL that allows cross-origin reads. The browser keeps image copies in IndexedDB. Double-click for framing. Drag and use the wheel, then Enter to save or Escape to cancel. Check border slices manually.
 
 Exported JSON embeds the cleaned web copy. The static writer puts files under images/ and updates direct image references that can be identified uniquely. Use --stage with an HTML entry and its digest to add assets without changing references. For projects without a static entry, run node /path/to/packages/server/page.mjs --stage edits.json. Review the returned mapping and save it with your change list. Use the manual list for CSS backgrounds, crop styles, generated strings and ambiguous references.
+
+## Notes and removal
+
+Select a layer and leave a Note to AI in Blue Pencil. Notes are exported with the element selector and its original identity. Delete element adds a pending display change. Undo restores it. The note remains attached even when the element is hidden. Reopen the page after applying a removal to verify sibling layout.

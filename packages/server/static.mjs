@@ -56,6 +56,13 @@ function locate(page,row){
     }
   }
   if(!target)return
+  if(property==='display'&&row.status==='pending'&&to==='none'&&target){
+    if(!row.tag||['body','head','html'].includes(row.tag))return
+    const words=page.text.filter(n=>n.start>target.start&&n.end<=target.end).map(n=>decode(n.raw)).join('').trim().replace(/\s+/g,' ').slice(0,80)
+    const label=attribute(target,'aria-label')?.value||attribute(target,'alt')?.value||''
+    if(row.fingerprint!==[target.tag,label,words].join('|'))return
+    return {start:target.start,end:target.end,value:'',remove:true}
+  }
   if(['alt','placeholder'].includes(property)){
     const attr=attribute(target,property)
     if(attr&&attr.value===from)return {...attr,value:escape(to)}
@@ -118,7 +125,9 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false}={}){
     else manual.push(row)
   }
   let after=html,limit=html.length
-  for(const {start,end,value} of edits.sort((a,b)=>b.start-a.start)){
+  const removed=edits.filter(edit=>edit.remove)
+  const effective=edits.filter(e=>!removed.some(r=>e!==r&&e.start>r.start&&e.end<=r.end))
+  for(const {start,end,value} of effective.sort((a,b)=>b.start-a.start)){
     if(end>limit)throw Error('Overlapping edits')
     after=after.slice(0,start)+value+after.slice(end)
     limit=start

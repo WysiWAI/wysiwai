@@ -375,5 +375,11 @@ export default {
   "imageScope": "Image scope",
   "slice": "Check the existing border slices",
   "cropHelp": "Drag to pan · Wheel to zoom · Enter to save",
-  "cleanupError": "Cleanup incomplete. Original retained."
+  "cleanupError": "Cleanup incomplete. Original retained.",
+  "annotation": "Note to AI · Blue Pencil",
+  "pending": "Pending writeback",
+  "removeNode": "Delete element",
+  "noteHint": "Describe what should change",
+  "removeHint": "Hide in the draft. Check layout after writeback. Notes stay attached.",
+  "hiddenNote": "Hidden · note retained"
 }

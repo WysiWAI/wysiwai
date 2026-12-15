@@ -33,6 +33,13 @@ export async function examples(b,run){
         if(edit)await p.waitForFunction(()=>window.wysiwai?.session)
         const frame=edit?p.frames().find(f=>f.name()==='wysiwai-canvas'):p
         assert.equal(await frame.locator('span:visible').count(),3000)
+        if(edit){
+          const list=p.locator('wysiwai-editor .left .scroll')
+          await list.evaluate(el=>el.scrollTop=el.scrollHeight)
+          await p.waitForTimeout(120)
+          assert.match(await list.innerText(),/Line 2999/)
+          assert.ok(await list.locator('.layer').count()<200,'All 3000 layers mounted')
+        }
         const times=[]
         for(let i=0;i<100;i++){
           const item=frame.locator('span').nth((i*37)%3000)

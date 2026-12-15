@@ -13,6 +13,7 @@ export function navigatorPanel(ctx){
   const expanded=new Set()
   const more=new Set()
   const rows=new Map()
+  let lastSelected=[]
   const closed=new Set()
   const layerTab=btn(trText('navigatorLayers'),()=>activate(false))
   const varsTab=btn(trText('exportVariables'),()=>activate(true))
@@ -64,7 +65,7 @@ export function navigatorPanel(ctx){
       list.append(section)
     }
   }
-  function layers(q,reveal){
+  function layers(q,reveal,scrollBefore){
     const hits=new Set()
     if(q)for(const node of ctx.nodes.values()){
       if((node.name+' '+(node.search||'')).toLowerCase().includes(q))for(const p of ancestors(node))hits.add(p)
@@ -120,20 +121,50 @@ export function navigatorPanel(ctx){
       }
       if(limit)list.append(btn(trText('navigatorShowAll')+n.children.length+trText('arrangeItems'),()=>{more.add(n.el);render()}))
     }
-    for(const n of ctx.layers.ordered(ctx.roots))visit(n,0)
+    const roots=ctx.layers.ordered(ctx.roots)
+    if(!q&&roots.length>300&&roots.every(n=>n.children.length===0)){
+      const h=28
+      const total=roots.length*h
+      const top=div('spacer')
+      const bottom=div('spacer')
+      let start=-1
+      function draw(y){
+        const offset=Math.max(0,Math.floor(y/h)-16)
+        if(offset===start)return
+        start=offset
+        const end=Math.min(roots.length,start+Math.ceil(list.clientHeight/h)+32)
+        const scroll=list.scrollTop
+        list.replaceChildren(top)
+        top.style.height=start*h+'px'
+        rows.clear()
+        for(let i=start;i<end;i++)visit(roots[i],0)
+        bottom.style.height=total-end*h+'px'
+        list.append(bottom)
+        list.scrollTop=scroll
+      }
+      const at=roots.indexOf(last)
+      const y=reveal&&at>=0?Math.max(0,h*at-list.clientHeight/2):scrollBefore
+      draw(y)
+      list.scrollTop=y
+      list.onscroll=()=>draw(list.scrollTop)
+      return
+    }
+    for(const n of roots)visit(n,0)
     if(reveal && current)current.scrollIntoView({block:'nearest'})
   }
   function render(reveal=false){
+    list.onscroll=null
     const y=list.scrollTop
     meter.hidden=variables!==true
     rows.clear()
+    lastSelected=ctx.units.slice()
     meter.replaceChildren()
     list.replaceChildren()
     list.role=variables?'list':'tree'
     const q=input.value.trim().toLowerCase()
     if(variables==='history')ctx.revisions.render(list)
     else if(variables)tokens(q)
-    else layers(q,reveal)
+    else layers(q,reveal,y)
     if(!list.childElementCount)list.append(div('empty',q?trText('navigatorNoMatches'):variables?trText('navigatorNoVariables'):trText('navigatorNoVisibleLayers')))
     if(!reveal || variables)list.scrollTop=y
   }
@@ -147,10 +178,13 @@ export function navigatorPanel(ctx){
     const current=rows.get(ctx.units.at(-1))
     const viewport=list.getBoundingClientRect()
     const bounds=current?.getBoundingClientRect()
-    for(const [n,row] of rows){
+    for(const n of new Set([...lastSelected,...ctx.units])){
+      const row=rows.get(n)
+      if(!row)continue
       const selected=String(ctx.units.includes(n))
       if(row.getAttribute('aria-selected')!==selected)row.setAttribute('aria-selected',selected)
     }
+    lastSelected=ctx.units.slice()
     if(bounds&&(bounds.top<viewport.top||bounds.bottom>viewport.bottom)){
       current.scrollIntoView({block:'nearest'})
     }

@@ -1,6 +1,7 @@
 import {trText} from './locales/index.js'
 import {make,btn,div,group,options,track,icon} from './ui.js'
 import {layoutRows,geometry,css,elementRow,round} from './apply.js'
+import {notes} from './notes.js'
 import {filters,readFilters} from './materials.js'
 import {ancestors} from './recognize/layers.js'
 import {variableRow,padding} from './variables.js'
@@ -242,6 +243,7 @@ export function properties(ctx){
     const images=ctx.images.panel(node)
     if(images)pane.append(images)
     position(ctx,section(trText('propertiesPositionAndSize')))
+    pane.append(notes(ctx,node))
     const add=(section,key,label,kind)=>field(section,node,key,label,cs.getPropertyValue(key),model.get(el,key),kind)
     if(asset?.reason)section(trText('configArtwork')).append(make('small',{},asset.reason))
     else if(asset){
@@ -314,7 +316,10 @@ export function properties(ctx){
     if(!draft.rows.length)pane.append(div('empty',trText('propertiesNoChangesInThis')))
     for(const row of draft.rows){
       const status=ctx.paint.missing.has(row.selector)?trText('review'):row.variable&&ctx.model.tokens.get(row.variable)?.original===row.to?trText('propertiesApplied'):''
-      const label=status+row.name+' · '+row.label
+      const hidden=draft.rows.some(r=>r.selector===row.selector&&r.status==='pending')
+      const state=row.status==='pending'?trText('pending')+' · ':
+        hidden&&row.property==='annotation'?trText('hiddenNote')+' · ':''
+      const label=status+state+row.name+' · '+row.label
       const before=row.group?trText('propertiesGroup'):px(row.from,model.rootPx)
       const after=row.group?row.name:px(row.to,model.rootPx)
       const desc=div('',(row.variable?trText('propertiesVariable'):trText('propertiesElement'))+label,make('small',{},before+' → '+after))

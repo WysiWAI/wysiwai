@@ -53,6 +53,10 @@ export function painter(doc,config){
     const groups=new Map()
     for(const r of rows){
       if(r.group)continue
+      if(r.property==='annotation'){
+        if(!match(doc,r))missing.add(r.selector)
+        continue
+      }
       if(r.variable){
         for(const el of doc.querySelectorAll(r.selector))set(el,r.variable,r.to)
         continue

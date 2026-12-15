@@ -92,3 +92,6 @@ main[data-panning=grabbing] * {cursor:grabbing!important}
 .image-tools button {padding-inline:5px}
 .crop {position:fixed;z-index:20;outline:2px solid var(--blue);cursor:move;box-shadow:0 0 0 100vmax #15233444}
 .crop span {position:absolute;bottom:100%;background:var(--blue);color:#fff;white-space:nowrap;padding:4px 9px;font-size:12px;border-radius:5px}
+.image-tools + .notes, .notes {padding-inline:16px}
+.notes textarea {margin-top:5px}
+.remove-node {color:var(--red);justify-self:start;background:var(--wash)}

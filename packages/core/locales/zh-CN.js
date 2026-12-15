@@ -375,5 +375,11 @@ export default {
   "imageScope": "换图范围",
   "slice": "请核对原来的边框切片",
   "cropHelp": "拖动挪位置 · 滚轮缩放 · 回车确定",
-  "cleanupError": "清理未完成，原图仍保留"
+  "cleanupError": "清理未完成，原图仍保留",
+  "annotation": "给 AI 留言 · 蓝铅笔",
+  "pending": "待写回",
+  "removeNode": "删掉",
+  "noteHint": "在这里写下想改的地方",
+  "removeHint": "先在草稿中隐藏，写回后请重新打开核对布局。留言保留。",
+  "hiddenNote": "已隐藏，留言保留"
 }
