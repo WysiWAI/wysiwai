@@ -1,6 +1,7 @@
 import {logic,dir} from './logic.mjs'
 import {browser,shot} from './browser.mjs'
 import {examples} from './examples.mjs'
+import {realRuler} from './real-ruler.mjs'
 import {resolve} from 'node:path'
 import {writeFileSync} from 'node:fs'
 const args=process.argv.slice(2)
@@ -25,6 +26,7 @@ let b
 try{
   await run('logic',logic)
   b=await browser()
+  await realRuler(b,run)
   await (await import('./layout.mjs')).layout(b,run)
   await (await import('./market.mjs')).market(b,run)
   await (await import("./invite.mjs")).invite(run)

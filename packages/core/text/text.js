@@ -1,5 +1,6 @@
 import {make,div,options} from '../ui.js'
 import {elementRow} from '../apply.js'
+import {resolve} from '../recognize/layers.js'
 import {trText as t} from '../locales/index.js'
 
 export function fragments(el){
@@ -152,7 +153,7 @@ export function editor(ctx){
     for(const r of records){
       if(r.type!=='characterData')continue
       const el=r.target.parentElement
-      const row=ctx.draft.rows.find(x=>x.kind==='content'&&ctx.doc.querySelector(x.selector)===el&&x.to!==r.target.data)
+      const row=ctx.draft.rows.find(x=>x.kind==='content'&&resolve(ctx.doc,x.selector)===el&&x.to!==r.target.data)
       if(!row)continue
       const prev=counts.get(row.selector)||[]
       const times=prev.filter(time=>performance.now()-time<2000)

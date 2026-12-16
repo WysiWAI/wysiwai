@@ -3,7 +3,7 @@ import {applyEffects} from './effects/model.js'
 import {paintImage} from './image/paint.js'
 import {setFragment} from './text/text.js'
 import {identity,match} from './recognize/identity.js'
-import {selector} from './recognize/layers.js'
+import {selector,resolve} from './recognize/layers.js'
 import {material,applyFilters} from './materials.js'
 
 export const css=el=>el.ownerDocument.defaultView.getComputedStyle(el)
@@ -74,7 +74,7 @@ export function painter(doc,config){
       if(r.property==='image'&&r.hideText)groups.get(r.selector).color='transparent'
     }
     for(const [path,props] of groups){
-      const el=doc.querySelector(path)
+      const el=resolve(doc,path)
       if(!el)continue
       const cs=css(el)
       const {x,y,width,height,image,crop,effects,...styles}=props

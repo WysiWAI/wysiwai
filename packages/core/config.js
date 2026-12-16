@@ -42,7 +42,7 @@ export function normalize(user){
   const rank=g=>order.includes(g.id)?order.indexOf(g.id):order.length
   return {
     targets:[], labels:{}, pages:[], accents:[], colorIgnore:[], hide:[], states:[],
-    selectionMode:'leaf', storagePrefix:'wysiwai',
+    selectionMode:'leaf', storagePrefix:'wysiwai',recognition:'next',
     ...user,
     limits:{color:5,accent:3,...user.limits},
     groups, displayGroups:[...groups].sort((a,b)=>rank(a)-rank(b)),

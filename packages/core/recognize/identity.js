@@ -1,3 +1,5 @@
+import {resolve} from './selector.js'
+
 const originals=new WeakMap()
 export function fingerprint(el){
   return [el.localName,el.getAttribute('aria-label')||el.getAttribute('alt')||'',
@@ -18,10 +20,15 @@ export function identity(el){
 }
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 export function match(doc,row){
-  let candidates
-  try{candidates=doc.querySelectorAll(row.selector)}catch{return}
-  if(candidates.length!==1)return
-  const el=candidates[0]
+  let el
+  try{
+    const candidates=doc.querySelectorAll(row.selector)
+    if(candidates.length!==1)return
+    el=candidates[0]
+  }catch{
+    el=resolve(doc,row.selector)
+  }
+  if(!el)return
   const ref=row.identity
   if(!ref)return !row.fingerprint||fingerprint(el)===row.fingerprint?el:null
   if(fingerprint(el)!==ref.fingerprint||!same(stable(el),ref.attributes))return

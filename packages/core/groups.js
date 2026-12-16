@@ -62,9 +62,24 @@ export function project(ctx){
   }
   ctx.baseRoots ||= roots.slice()
   roots.splice(0,roots.length,...ctx.baseRoots)
+  const register=list=>{
+    for(const n of list){
+      if(n.virtual)byId.set(key(n),n)
+      register(n.children)
+    }
+  }
+  register(roots)
   if(!ctx.clusters){
     ctx.clusters=[]
-    for(const p of [null,...nodes.values()]){
+    if(ctx.config.recognition==='next'){
+      const collect=list=>{
+        for(const n of list){
+          if(n.virtual&&n.auto)ctx.clusters.push({items:n.children,p:n.parent,id:n.id})
+          collect(n.children)
+        }
+      }
+      collect(roots)
+    }else for(const p of [null,...nodes.values()]){
       const all=p?p.children:roots
       if(!p || all.length<2 || p.configured || p.el.matches('li,button,ol,ul'))continue
       for(const items of clusters(all,16)){
@@ -72,7 +87,7 @@ export function project(ctx){
       }
     }
   }
-  for(const {items,p,id} of ctx.clusters){
+  if(ctx.config.recognition!=='next')for(const {items,p,id} of ctx.clusters){
     if(stored.get(id)?.split)continue
     const a=p?p.children:roots
     const name=stored.get(id)?.name||trText('groupsAdjacent')+(items[0].type==='text'?trText('groupsText'):trText('groupsComponent'))+' · '+items.length+trText('arrangeItems')

@@ -10,7 +10,7 @@ import {commands} from './commands.js'
 import {versions} from './versions.js'
 import {pointer} from './cursor.js'
 import {Draft,encodeRow,decodeRow} from './draft.js'
-import {tree,ancestors} from './recognize/layers.js'
+import {tree,ancestors,resolve as resolveSelector} from './recognize/layers.js'
 import {painter} from './apply.js'
 import {selection} from './selection.js'
 import {properties} from './properties.js'
@@ -65,7 +65,7 @@ export function start(doc,ui,config,state){
     observer.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','aria-expanded'],characterData:true})
   }
   function target(row){
-    if(!row.group&&!row.variable)try{return doc.querySelector(row.selector)}catch{}
+    if(!row.group&&!row.variable)try{return resolveSelector(doc,row.selector)}catch{}
   }
   function scan(){
     if(disposed)return
