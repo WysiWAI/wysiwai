@@ -211,7 +211,9 @@ export function properties(ctx){
   function inspect(node){
     const {el,asset}=node
     const cs=css(el)
-    const note=notes(ctx,node,breadcrumb(node))
+    const trail=breadcrumb(node)
+    trail.append(ctx.commands.brushButton())
+    const note=notes(ctx,node,trail)
     const images=ctx.images.panel(node)
     const add=(section,key,label,kind)=>field(section,node,key,label,cs.getPropertyValue(key),model.get(el,key),kind)
     if(el.textContent.trim() || el.matches('input,textarea,img,picture')){

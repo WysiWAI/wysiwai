@@ -4,7 +4,7 @@ import {shot} from './browser.mjs'
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 export async function desk(b,run){
-  for(const id of ['Bar','Bin','Tabs','Local','Placement','Card','Wall','Ink','Samples','Tour','Dialog','Receipt','Keys'])await run('Desk'+id,async()=>{
+  for(const id of ['Bar','Bin','Brush','Tabs','Local','Placement','Card','Wall','Ink','Samples','Tour','Dialog','Receipt','Keys'])await run('Desk'+id,async()=>{
     const t=fixture()
     writeFileSync(t.page,`<!doctype html><html><head><style>article{color:#203d36;padding:12px;border-radius:8px;background:#fff;box-shadow:0 2px 5px #ddd}h2{font-size:24px}p{color:var(--ink)}:root{--ink:#203d36}</style></head><body><article id="card"><h2 id="title">Cocoa</h2><p id="copy">Made after three every day</p><img src="before.svg" width="44" height="44"></article><p>Third</p></body></html>`)
     const app=await host(t.root,{data:t.data})
@@ -19,6 +19,19 @@ export async function desk(b,run){
         assert.equal(await u.locator('header #write').innerText(),'Write to files');return
       }
       if(id==='Bin')return assert.equal(await u.locator('.remove-node svg').count(),1)
+      if(id==='Brush'){
+        const size=()=>f.locator('#copy').evaluate(el=>getComputedStyle(el).fontSize)
+        const brush=u.locator('.style-brush')
+        await brush.click();assert.equal(await brush.getAttribute('aria-pressed'),'true')
+        await shot(p,'brush')
+        await p.keyboard.press('Escape');assert.equal(await brush.getAttribute('aria-pressed'),'false')
+        assert.equal(await e.evaluate(()=>wysiwai.session.picked[0].id),'title')
+        await f.locator('#copy').click();assert.equal(await size(),'16px')
+        await f.locator('#title').click();await brush.click();await f.locator('#copy').click()
+        assert.equal(await size(),'24px');assert.equal(await brush.getAttribute('aria-pressed'),'false')
+        await u.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await size(),'16px')
+        await f.locator('#title').click();assert.equal(await size(),'16px');return
+      }
       if(id==='Tabs'){
         const y=await u.locator('.left nav button').evaluateAll(ns=>ns.map(n=>n.offsetTop))
         assert.equal(y.length,4);assert.equal(new Set(y).size,1);return

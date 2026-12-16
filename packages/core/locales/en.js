@@ -79,6 +79,7 @@ export default {
   "commandsOpacity": "Opacity",
   "commandsSelectOneObjectTo": "Select one object to copy styles",
   "commandsCopiedTextStylesFill": "Copied text styles, fill, radius, shadow and opacity",
+  "commandsBrushHint": "Click a layer to apply · Esc cancels",
   "commandsCopyStylesFirst": "Copy styles first",
   "commandsSelectAPasteTarget": "Select a paste target",
   "commandsPasteStyle": "Paste style",

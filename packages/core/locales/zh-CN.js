@@ -79,6 +79,7 @@ export default {
   "commandsOpacity": "不透明度",
   "commandsSelectOneObjectTo": "选一个对象复制样式",
   "commandsCopiedTextStylesFill": "已复制文字、背景色、圆角、阴影和不透明度",
+  "commandsBrushHint": "点别的图层就刷过去 · Esc 取消",
   "commandsCopyStylesFirst": "请先复制样式",
   "commandsSelectAPasteTarget": "请选择要粘贴的对象",
   "commandsPasteStyle": "粘贴样式",

@@ -108,11 +108,13 @@ export function start(doc,ui,config,state){
     }
   }
   function pick(node,add=false,fromTree=false){
-    if(!node)return select([])
+    if(!node){ctx.commands.drop();return select([])}
     if(!ctx.layers.allowed(node))return ui.tell(trText('propertiesUnlockOrRevealThis'))
     const units=add?ctx.units.filter(n=>n!==node):[]
     if(!add||!ctx.units.includes(node))units.push(node)
+    const paste=ctx.commands.take(units)
     select(units,fromTree)
+    paste?.()
   }
   function choose(items){
     const all=[...new Set(items.map(x=>ctx.nodes.get(x)||x).filter(Boolean).filter(ctx.layers.allowed))]

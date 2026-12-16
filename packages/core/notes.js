@@ -25,6 +25,6 @@ export function notes(ctx,node,trail){
   trail.append(remove)
   remove.title=t('removeHint')
   remove.className='remove-node'
-  return div('copy-field notes',make('label',{},t('annotation'),field))
+  return div('copy-field notes',make('label',{},make('span',{className:'titled'},icon('note'),t('annotation')),field))
 }
 

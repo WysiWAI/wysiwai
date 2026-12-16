@@ -13,6 +13,7 @@ const styles=()=>({
 
 export function commands(ctx){
   const {ui}=ctx
+  let source=null
   function copy(){
     if(ctx.picked.length!==1)return ui.tell(trText('commandsSelectOneObjectTo'))
     const cs=css(ctx.picked[0])
@@ -43,6 +44,31 @@ export function commands(ctx){
     if(edits.length)ctx.commit(edits,null,trText('commandsPasteStyle'))
     else ui.tell(trText('commandsStylesMatch'))
   }
+  function brush(){
+    if(drop())return
+    copy()
+    if(ctx.picked.length!==1)return
+    source=ctx.picked[0]
+    ctx.props.select()
+    ui.tell(trText('commandsBrushHint'))
+  }
+  function drop(){
+    if(!source)return false
+    source=null
+    ctx.props.select()
+    return true
+  }
+  function take(units){
+    if(!source||units.some(n=>n.el===source))return
+    source=null
+    return paste
+  }
+  function brushButton(){
+    const button=btn(trText('commandsCopyStyle'),brush,'brush',false)
+    button.className='style-brush'
+    button.setAttribute('aria-pressed',String(!!source))
+    return button
+  }
   function key(e){
     if(e.key==='?'||e.shiftKey&&e.code==='Slash')return help(ui)
     if(!e.altKey||!(e.metaKey||e.ctrlKey))return false
@@ -50,7 +76,7 @@ export function commands(ctx){
     if(e.code==='KeyV')return paste()
     return false
   }
-  return {key,menu:()=>ctx.picked.length?[[trText('commandsCopyStyle'),copy],[trText('commandsPasteStyle'),paste]]:[]}
+  return {key,drop,take,brushButton,menu:()=>ctx.picked.length?[[trText('commandsCopyStyle'),copy],[trText('commandsPasteStyle'),paste]]:[]}
 }
 function help(ui){
   const list=div('reference')

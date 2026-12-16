@@ -52,7 +52,7 @@ export function shell(config,act){
   const save=command(trText('shellExport'),'export','export',true)
   let primary=save
   if(config.onReview){
-    const write=btn(trText(config.kind==='folder'?'deskWrite':'deskDev'),config.onReview)
+    const write=btn(trText(config.kind==='folder'?'deskWrite':'deskDev'),config.onReview,config.kind==='folder'?'pen':'propose')
     write.id='write'
     const menu=div('export-menu',save)
     function toggle(open){

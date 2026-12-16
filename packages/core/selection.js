@@ -248,6 +248,7 @@ export function selection(ctx){
     else if(cancelDrag&&e.key==='Escape')cancelDrag()
     else if(cmd && e.key.toLowerCase()==='z')ctx.history(e.shiftKey?'redo':'undo')
     else if(cmd && e.key.toLowerCase()==='y')ctx.history('redo')
+    else if(e.key==='Escape'&&ctx.commands.drop()){}
     else if(e.key==='Escape')ctx.pick(ctx.units.at(-1)?.parent,false,true)
     else if(shift && ctx.picked.length){
       ctx.commit(moved(starts(),...shift),null,trText('selectionNudge'),e.repeat)

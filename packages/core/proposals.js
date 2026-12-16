@@ -1,5 +1,5 @@
 import {trText as t} from './locales/index.js'
-import {btn,div,make} from './ui.js'
+import {btn,div,icon,make} from './ui.js'
 import {elementRow,css} from './apply.js'
 import {fragments} from './text/text.js'
 import {keyOf} from './draft.js'
@@ -55,7 +55,7 @@ export function proposals(ctx){
     ui.showRight()
     const all=btn(t('aiAll'),()=>accept(items))
     all.disabled=items.some(i=>!resolve(i)||resolve(i).stale)
-    drawer.append(div('row',make('strong',{},t('aiBox')),all))
+    drawer.append(div('row',make('strong',{className:'titled'},icon('propose'),t('aiBox')),all))
     for(const item of items){
       const m=resolve(item),yes=btn(t('aiAccept'),()=>accept([item])),no=btn(t('aiNo'),()=>remove([item]))
       yes.disabled=!m;yes.dataset.accept='';no.dataset.decline=''
