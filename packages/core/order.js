@@ -5,13 +5,13 @@ import {trText} from './locales/index.js'
 
 import {css,elementRow} from './apply.js'
 import {members} from './groups.js'
-import {make} from './ui.js'
+import {icon,make} from './ui.js'
 
 const verbs=()=>[
-  [trText('orderBringToFront'),'front','M5 4h14M12 20V8m-5 5 5-5 5 5','⌥⌘]'],
-  [trText('orderBringForward'),'forward','M12 20V6m-5 5 5-5 5 5','⌘]'],
-  [trText('orderSendBackward'),'backward','M12 4v14m-5-5 5 5 5-5','⌘['],
-  [trText('orderSendToBack'),'back','M12 4v12m-5-5 5 5 5-5M5 20h14','⌥⌘[']
+  [trText('orderBringToFront'),'front','⌥⌘]'],
+  [trText('orderBringForward'),'forward','⌘]'],
+  [trText('orderSendBackward'),'backward','⌘['],
+  [trText('orderSendToBack'),'back','⌥⌘[']
 ]
 const flexy=el=>/flex|grid/.test(css(el.parentElement).display)
 const applies=el=>css(el).position!=='static'||flexy(el)
@@ -93,15 +93,9 @@ export function ordering(ctx){
   }
   function buttons(){
     const box=make('div',{className:'icons',role:'group',ariaLabel:trText('orderStack')})
-    for(const [label,kind,d,keys] of verbs()){
+    for(const [label,kind,keys] of verbs()){
       const b=make('button',{type:'button',title:label+' · '+keys,ariaLabel:label,onclick:()=>run(kind)})
-      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
-      svg.setAttribute('viewBox','0 0 24 24')
-      svg.setAttribute('aria-hidden','true')
-      const path=document.createElementNS(svg.namespaceURI,'path')
-      path.setAttribute('d',d)
-      svg.append(path)
-      b.append(svg)
+      b.append(icon(kind==='back'?'bottom':kind))
       box.append(b)
     }
     return box

@@ -42,8 +42,8 @@ export function layerTools(ctx){
       ctx.nav.render()
       ui.nav.dirty()
     }
-    const lock=btn(locked.has(id)?trText('layer-toolsUnlock'):trText('layer-toolsLock'),()=>toggle(locked),'lock',false)
-    const eye=btn(hidden.has(id)?trText('layer-toolsShow'):trText('layer-toolsHide'),()=>toggle(hidden),'preview',false)
+    const lock=btn(locked.has(id)?trText('layer-toolsUnlock'):trText('layer-toolsLock'),()=>toggle(locked),locked.has(id)?'lock':'unlock',false)
+    const eye=btn(hidden.has(id)?trText('layer-toolsShow'):trText('layer-toolsHide'),()=>toggle(hidden),hidden.has(id)?'hidden':'preview',false)
     lock.setAttribute('aria-pressed',locked.has(id))
     eye.setAttribute('aria-pressed',hidden.has(id))
     const tools=div('layer-tools',eye,lock)

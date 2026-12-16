@@ -1,5 +1,6 @@
 import {trText} from './locales/index.js'
 import {div,make,btn,track} from './ui.js'
+import {paths} from './icons.js'
 import {snapshot,mirror,fill} from './snapshot.js'
 
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
@@ -14,14 +15,14 @@ export function navigation({canvas,frame,stage,zoom,fit,root}){
   const percent=make('input',{type:'number',min:10,max:500,step:'any',ariaLabel:trText('navigationZoomPercent')})
   const step=k=>change(scale()*k)
   function command(label,caption,fn){
-    const b=btn(label,fn,null,false)
-    b.textContent=caption
+    const b=btn(label,fn,paths[caption]?caption:null,false)
+    if(!paths[caption])b.textContent=caption
     return b
   }
-  const shrink=command(trText('navigationCollapseOverview'),'⌄',()=>fold(true))
+  const shrink=command(trText('navigationCollapseOverview'),'down',()=>fold(true))
   const tools=div('map-tools',
-    command(trText('navigationZoomOut'),'−',()=>step(1/1.2)),div('percent',percent,'%'),
-    command(trText('navigationZoomIn'),'＋',()=>step(1.2)),command(trText('navigationFitCanvas'),trText('navigationFit'),()=>change('fit')),
+    command(trText('navigationZoomOut'),'minus',()=>step(1/1.2)),div('percent',percent,'%'),
+    command(trText('navigationZoomIn'),'add',()=>step(1.2)),command(trText('navigationFitCanvas'),trText('navigationFit'),()=>change('fit')),
     command(trText('navigationActualSize'),'100%',()=>change(1)),shrink)
   const open=command(trText('navigationExpandOverview'),trText('navigationOverview'),()=>fold(false))
   const box=div('minimap',map,tools,open)

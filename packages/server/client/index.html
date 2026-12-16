@@ -8,7 +8,7 @@ header,input,dialog{background:var(--panel,white);border-color:var(--edge,#ddd)}
 output{color:var(--alert,#994200)}
 iframe{color-scheme:light dark}
 header,#receipt{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel,white);border:1px solid var(--edge,#ddd);box-shadow:0 4px 18px #0002;border-radius:9px;z-index:2}
-#receipt{width:32px;height:32px;color:inherit}
+#receipt{width:32px;height:32px;padding:0;color:inherit}#receipt:not([hidden]){display:grid;place-items:center}
 h1{font-size:18px}h2{margin:0;font-size:15px}h3{font-size:13px;margin:16px 0 6px}
 #review strong{font-weight:500;color:var(--alert,#625540);display:block;margin-top:8px}
 .pair{display:grid;grid-template-columns:2fr 1.3fr 16px 1.3fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--edge,#eee)}
@@ -18,7 +18,7 @@ footer{margin-top:22px}button:focus-visible,input:focus-visible{outline:2px soli
 #review b{display:block;margin-top:10px;font-weight:500}
 #review h3{font-size:14px}
 </style>
-<button id="receipt" hidden>✓</button><header hidden><output></output><button hidden id="details"></button><button hidden id="reload"></button><button hidden id="undo"></button></header>
+<button id="receipt" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.8l4.5 4.5L19 7.5"/></svg></button><header hidden><output></output><button hidden id="details"></button><button hidden id="reload"></button><button hidden id="undo"></button></header>
 <main hidden><h1>WysiWAI</h1><form><input id="target" required><button></button></form><h3></h3></main>
 <iframe hidden id="editor" name="editor" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>
 <dialog><h2></h2><div id="review"></div><footer><button hidden id="export-rest"></button><button id="cancel"></button><button id="confirm"></button></footer></dialog>

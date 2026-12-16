@@ -114,7 +114,7 @@ export function navigatorPanel(ctx){
         const target=n.virtual?n.members[0]:n.el
         target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
         ctx.selection.hover(null)
-      },n.type,false)
+      },n.virtual?'group':n.type,false)
       name.className='name'
       if(n.virtual)name.ondblclick=()=>ctx.rename(n)
       name.append(make('span',{},display))

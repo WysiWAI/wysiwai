@@ -53,13 +53,9 @@ export function compare(ctx,pair){
   }
   const readout=make('output')
   const toggle=btn(trText('compareSwipe'),()=>{swipe=!swipe;layout()})
-  const control=(name,label,k)=>{
-    const b=btn(name,()=>zoom(k))
-    b.textContent=label
-    return b
-  }
+  const control=(name,key,k)=>btn(name,()=>zoom(k),key,false)
   const tools=div('compare-tools',make('strong',{},trText('compareReadOnlyComparison')),toggle,div('spacer'),
-    control(trText('compareZoomComparisonOut'),'−',1/1.25),readout,control(trText('compareZoomComparisonIn'),'＋',1.25),btn(trText('compareExitComparison'),close))
+    control(trText('compareZoomComparisonOut'),'minus',1/1.25),readout,control(trText('compareZoomComparisonIn'),'add',1.25),btn(trText('compareExitComparison'),close))
   stage.append(...panes,divider)
   stage.addEventListener('wheel',e=>{
     e.preventDefault()

@@ -67,12 +67,9 @@ export function effects(ctx,node,section){
   list.forEach((f,i)=>{
     const update=(patch,preview=false)=>apply(list.map((item,j)=>j===i?{...item,...patch}:item),undefined,preview)
     const enabled=make('input',{type:'checkbox',checked:f.on,title:t('toggleFx'),ariaLabel:t('toggleFx'),onchange:()=>update({on:enabled.checked})})
-    const up=btn(t('upFx'),()=>move(i,-1))
-    const down=btn(t('downFx'),()=>move(i,1))
-    const remove=btn(t('deleteFx'),()=>apply(list.filter((_,j)=>j!==i)))
-    up.textContent='↑'
-    down.textContent='↓'
-    remove.textContent='×'
+    const up=btn(t('upFx'),()=>move(i,-1),'up',false)
+    const down=btn(t('downFx'),()=>move(i,1),'down',false)
+    const remove=btn(t('deleteFx'),()=>apply(list.filter((_,j)=>j!==i)),'trash',false)
     up.disabled=!i
     down.disabled=i===list.length-1
     const controls=div('fx-actions',enabled,make('strong',{},t(f.type)),up,down,remove)
@@ -104,7 +101,6 @@ export function effects(ctx,node,section){
     }
   })
   const type=options(t('typeFx'),choices.map(value=>({value,name:t(value)})),choices[0],()=>{})
-  const add=btn(t('addFx'),()=>apply([...list,{...fresh(type.value),...(/glow/i.test(type.value)?{color:light(ctx,el)}:{})}]))
-  add.textContent='＋'
+  const add=btn(t('addFx'),()=>apply([...list,{...fresh(type.value),...(/glow/i.test(type.value)?{color:light(ctx,el)}:{})}]),'add',false)
   panel.append(div('actions',type,add))
 }

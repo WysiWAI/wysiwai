@@ -82,8 +82,7 @@ export function intro(ui){
   function show(i){
     const end=i===2
     const next=btn(end?trText('commandsDone'):trText('commandsNext'),end?close:()=>show(i+1))
-    const skip=btn(trText('commandsCloseTour'),close)
-    skip.textContent='×'
+    const skip=btn(trText('commandsCloseTour'),close,'close',false)
     box.replaceChildren(div('intro-title',make('strong',{},(i+1)+' / 3　'+steps[i][0]),skip),
       make('p',{},steps[i][1]),next)
   }

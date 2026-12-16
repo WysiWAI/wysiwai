@@ -9,17 +9,7 @@ const directions=()=>[trText('arrangeAlignLeft'),trText('arrangeCenterHorizontal
 const shortcuts='LCRTMB'
 const marks=(r,[a,b],i)=>[r[a],(r[a]+r[b])/2,r[b]][i]
 const pos=(el,rows)=>geometry(el,rows)
-function alignIcon(i){
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
-  svg.setAttribute('viewBox','0 0 24 24')
-  const path=document.createElementNS(svg.namespaceURI,'path')
-  const x=[4,12,20][i%3]
-  const start=w=>x-(i%3)*w/2
-  path.setAttribute('d','M'+x+' 2v20M'+start(14)+' 6h14v3h-14zM'+start(8)+' 15h8v3h-8z')
-  if(i>=3)path.setAttribute('transform','matrix(0,1,1,0,0,0)')
-  svg.append(path)
-  return svg
-}
+const alignIcons=['alignleft','aligncenter','alignright','aligntop','alignmiddle','alignbottom']
 export function arrangement(ctx){
   const {ui}=ctx
   let parent=false,axis=0
@@ -114,10 +104,9 @@ export function arrangement(ctx){
     if(n===1&&ctx.units[0].virtual)actions.append(btn(trText('arrangeRenameGroup'),()=>ctx.rename()),btn(trText('arrangeUngroup'),ctx.ungroup))
     const icons=div('icons')
     directions().forEach((name,i)=>{
-      const b=btn(name,()=>align(i),null,false)
+      const b=btn(name,()=>align(i),alignIcons[i],false)
       b.disabled=n<2&&!parent
       b.title=name+' · '+shortcuts[i]
-      b.append(alignIcon(i))
       icons.append(b)
     })
     box.append(actions,icons,ctx.order.buttons())
