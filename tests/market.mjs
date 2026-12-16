@@ -42,7 +42,7 @@ export async function market(b,run){
   await run('MarketIcon',async()=>{
     const {p,u}=await demo(b)
     try{
-      const mark=await u.locator('.brand svg').evaluate(n=>n.outerHTML)
+      const mark=await u.locator('.brand svg').first().evaluate(n=>n.outerHTML)
       await p.setViewportSize({width:512,height:512})
       await p.setContent('<body style="margin:0;background:#195ecc"><style>svg{width:100%;height:100%;fill:none;stroke:#fcfdff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}</style>'+mark)
       const png=await p.screenshot({path:'.evidence/market-icon.png'})

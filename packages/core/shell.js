@@ -1,3 +1,4 @@
+import {wordmark} from './wordmark.js'
 import {settings} from './settings.js'
 import {trText,language,translateShell} from './locales/index.js'
 import {make,div,btn,options,icon,track} from './ui.js'
@@ -131,7 +132,7 @@ export function shell(config,act){
   page.dataset.user=''
   rule.title=trText('guide')
   canvas.setAttribute('aria-label',trText('measure'))
-  toolbar.append(div('brand',icon('mark'),trText('brand')),page,state,make('i'),
+  toolbar.append(div('brand',icon('mark'),wordmark(trText('brand'))),page,state,make('i'),
     side('left',left,trText('navigatorLayers')),side('right',right,trText('propertiesProperties')),make('i'),undo,redo,
     div('spacer'),sizes,zoom,rule,mode,preview,refresh,div('spacer'),change,clear,primary,
     btn(trText('shellCollapseShowflat'),()=>fold(true),'down',false),menu.el)

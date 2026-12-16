@@ -361,7 +361,7 @@ export default {
   "setdress": "设计变量 · 布景",
   "dressing": "版本对比 · 试衣间",
   "baste": "改动列表 · 疏缝盒",
-  "brand": "WysiWAI · 共见",
+  "brand": "WysiWAI 共见",
   "item": " 项",
   "english": "English",
   "chinese": "中文",

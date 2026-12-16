@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 export async function languages(b,run){
   await run('locale',async()=>{
     const {p,u,f}=await demo(b,'en')
+    const brand=()=>u.locator('.wordmark').evaluate(el=>[el.getAttribute('aria-label'),el.querySelector('.paired').getBoundingClientRect().width>0,getComputedStyle(el).width])
     try{
       await f.locator('#title').click()
       await p.keyboard.press('ArrowRight')
@@ -12,6 +13,7 @@ export async function languages(b,run){
       await u.locator('[data-settings]').click()
       await u.locator('[data-language]').selectOption('en',{timeout:1500})
       await p.keyboard.press('Escape')
+      assert.deepEqual(await brand(),['WysiWAI',false,'72px'])
       assert.equal(await u.locator('[aria-label="Font size"]').count(),1)
       assert.equal(await u.getByRole('button',{name:'Undo',exact:true}).count(),1)
       assert.equal(await f.locator('#title').innerText(),original)
@@ -24,6 +26,7 @@ export async function languages(b,run){
       await u.locator('[data-settings]').click()
       await u.locator('[data-language]').selectOption('zh-CN')
       await p.keyboard.press('Escape')
+      assert.deepEqual(await brand(),['WysiWAI 共见',true,'105px'])
       await shot(p,'zh')
     }finally{await p.close()}
   })

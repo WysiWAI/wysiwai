@@ -81,7 +81,12 @@ header > * { flex-shrink: 0; }
 header select { width: auto; max-width: 144px; font-weight: 500; }
 header i { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
 .brand { font-weight: 600; padding-right: 12px; font-size: 13px; }
-.brand svg { color: var(--blue); width: 20px; height: 20px; stroke-width: 2; }
+.brand svg:first-child { color: var(--blue); width: 20px; height: 20px; stroke-width: 2; }
+.brand .wordmark { width: 105px; height: 17px; margin-inline: 2px; stroke-width: 24; }
+.app[lang=en] .wordmark { width: 72px; }
+.app[lang=en] .paired { display: none; }
+.wordmark .dot { fill: currentColor; stroke: none; }
+.wordmark .ai { stroke: var(--blue); }
 .segment { background: var(--wash); padding: 2px; border-radius: 6px; gap: 2px; }
 .segment button { height: 28px; color: var(--muted); }
 .segment button[aria-pressed=true] { background: var(--paper); box-shadow: 0 1px 3px var(--line); }
