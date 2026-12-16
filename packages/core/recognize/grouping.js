@@ -388,6 +388,26 @@ function applyShells(nodes,observation,scope){
 export function groupTree(roots,observation){
   serial=0
   structuralCache=new WeakMap() // the page may have changed since the last tree
-  const grouped=groupLevel(null,roots)
-  return applyShells(grouped,observation,null)
+  const tree=applyShells(groupLevel(null,roots),observation,null)
+  nameGroups(tree)
+  return tree
+}
+
+// A group goes by its heading, or else the first words in it. Numbers are only for groups without any.
+function nameGroups(nodes){
+  for(const node of nodes){
+    if(node.children?.length)nameGroups(node.children)
+    if(!node.virtual)continue
+    const words=leadingText(node,true)||leadingText(node,false)
+    if(words)node.name=(words.length>12?words.slice(0,12)+'…':words)+' · '+node.children.length+trText('arrangeItems')
+  }
+}
+
+function leadingText(node,heading){
+  for(const child of node.children||[]){
+    const own=!child.virtual&&['text','button'].includes(child.type)&&(!heading||child.el?.matches?.('h1,h2,h3,h4,h5,h6'))
+    const words=own&&String(child.value||'').trim()||leadingText(child,heading)
+    if(words)return words
+  }
+  return ''
 }
