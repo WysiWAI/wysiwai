@@ -4,7 +4,16 @@
 
 **What you see is what AI sees.** Point on the page, not in a prompt.
 
-Edit a local web page by clicking on it, then review the exact changes with your coding assistant in the same browser tab.
+WysiWAI is a web page editor that runs on your own computer. Open a page in it and click the thing you want to change. Where words are easier, leave a note. The assistant you connect can see which element you mean and suggests a change for you to accept. When you are happy, the edits go back into the original files.
+
+- **It recognizes the page.** Source code is often a tangle. WysiWAI works from what you can see and picks out each sentence, picture, button and group. Your page needs no special markup.
+- **Click to edit.** Text, type, color, size, position, pictures and shadows. Measure gaps and snap things into line.
+- **Share the page with AI.** Works with Claude Code, Codex and Cursor. Suggestions are drawn on the page and wait for your yes.
+- **Adjust desktop, tablet and phone separately.** Save them together at the end.
+- **Colors and type on one wall.** Write down why you chose them, then export tokens.css and DESIGN.md.
+- **Review, then save.** See each file, each place, and what it changes from and to. One click takes a save back.
+
+[Try it on the website](https://non-standard-protocol.space/wysiwai/en/) · [Read the guide](docs/guide.md), from installing Node to every button.
 
 **Early release (0.1.0).** You need Node 20.19 or newer with npm (24 is what we test with) and a Chromium browser such as Chrome or Edge. Developed on macOS. Safari, Firefox, Windows and Linux have had little or no hands-on testing, so please report what breaks.
 

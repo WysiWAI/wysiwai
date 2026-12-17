@@ -23,6 +23,8 @@ try{
   for(const item of ['packages','LICENSE','NOTICE','README.md','README.zh-CN.md','docs','examples','integrations']){
     fs.cpSync(item,join(stage,item),{recursive:true})
   }
+  // The guide and its pictures are read on the repository page, so the install stays small.
+  for(const item of ['guide','guide.md','guide.zh-CN.md'])fs.rmSync(join(stage,'docs',item),{recursive:true})
   fs.writeFileSync(join(stage,mcp),chunk.code)
   fs.writeFileSync(join(stage,'THIRD_PARTY_NOTICES'),licenses)
   fs.writeFileSync(join(target,'THIRD_PARTY_NOTICES'),licenses)
