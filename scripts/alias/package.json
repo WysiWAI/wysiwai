@@ -1,0 +1,14 @@
+{
+  "name": "wysiwai",
+  "version": "0.1.0",
+  "description": "Alias for showflat, the WysiWAI local page editor.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "WysiWAI maintainers",
+  "repository": {"type": "git", "url": "git+https://github.com/WysiWAI/wysiwai.git", "directory": "scripts/alias"},
+  "homepage": "https://github.com/WysiWAI/wysiwai#readme",
+  "engines": {"node": ">=20.19"},
+  "bin": {"wysiwai": "cli.mjs"},
+  "files": ["cli.mjs"],
+  "dependencies": {"showflat": "0.1.0"}
+}

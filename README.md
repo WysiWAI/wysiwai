@@ -4,34 +4,33 @@
 
 Edit a local web page by clicking on it, then review the exact changes with your coding assistant in the same browser tab.
 
-**Unpublished preview.** Use the local `showflat-0.1.0.tgz` from a trusted build. The registry and plugin listings are drafts. Use Node 24 with npm and a Chromium browser for this walkthrough.
+**Early release (0.1.0).** You need Node 20.19 or newer with npm (24 is what we test with) and a Chromium browser such as Chrome or Edge. Developed on macOS. Safari, Firefox, Windows and Linux have had little or no hands-on testing, so please report what breaks.
 
 No Node yet? Give your assistant this request.
 
-> Check my Node and npm versions. If needed, explain how to install Node 24 for my system and ask before changing my setup. Use my local showflat archive in an empty folder. Open a copy of my site. Let me review any writes in the browser. Keep the session link private.
+> Check my Node and npm versions. If needed, explain how to install Node 24 for my system and ask before changing my setup. Then run `npx showflat` on a copy of my site. Let me review any writes in the browser. Keep the session link private.
 
 ![A headline selected on the sample page](docs/select.jpg)
 
 ## Three ways to start
 
-Put the archive next to a folder called `site` containing your `index.html`. Run the commands in that parent directory. Stop each session with Ctrl+C before switching launch methods.
+The examples use a folder called `site` containing your `index.html`. Run the commands in its parent directory. Stop each session with Ctrl+C before switching launch methods.
 
-1. **Try it locally.** Install into this directory, then run the local copy. Paste the full path to `site` on the start screen. Only run npx after the local install succeeds.
+1. **Try it once.** Nothing is installed globally. Paste the full path to `site` on the start screen.
 
 ```sh
-npm install --offline ./showflat-0.1.0.tgz
 npx showflat
 ```
 
 2. **Keep a terminal shortcut.** If npm’s global bin directory is on your PATH, install once and open the folder directly.
 
 ```sh
-npm install --offline -g ./showflat-0.1.0.tgz
+npm install -g showflat
 showflat --version
 showflat ./site
 ```
 
-3. **Start from an AI host.** After installing the shortcut, set up a local stdio server named `showflat`. Set the command to `showflat` and its only argument to `mcp`. The host runs this process and reads its output.
+3. **Start from an AI host.** Claude Code and Codex users can install the plugin below. For other hosts, install the shortcut and set up a local stdio server named `showflat`. Set the command to `showflat` and its only argument to `mcp`. The host runs this process and reads its output.
 
 ```sh
 showflat mcp
@@ -55,20 +54,20 @@ Choose **Write to files**. Check each filename and both columns. Confirm the bat
 
 Try “Read my selection and notes. Suggest a warmer background on this button and explain why.” Look for a dashed outline. Accept or reject the proposal in the inspector. Approval changes the draft. The default write request opens browser review. Explicit direct-write mode (`--allow-write`) skips confirmation for static projects and must be enabled on both processes when attaching.
 
-See the [skill](integrations/skill/SKILL.md) and [host templates](integrations/README.md). **For after publication only** · [Install in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4wIiwibWNwIl19). Verify the package owner before enabling a registry command.
+See the [skill](integrations/skill/SKILL.md) and [host templates](integrations/README.md). [Install in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4wIiwibWNwIl19).
 
-## After publication only
+## Install as a plugin
 
 Choose one host.
 
-**Claude Code · After publication only**
+**Claude Code**
 
 ```sh
 claude plugin marketplace add WysiWAI/wysiwai
 claude plugin install showflat@wysiwai
 ```
 
-**Codex · After publication only**
+**Codex**
 
 ```sh
 codex plugin marketplace add WysiWAI/wysiwai
@@ -81,4 +80,8 @@ Use trusted local sites. A separate loopback shell holds file controls and check
 
 Drafts live under `~/.wysiwai/projects`, keyed by the entry path or development URL. Backups live in the project’s `.wysiwai` directory. Keep both private. A new editor port is fine. Moving a site or changing a development URL starts a different project.
 
-A localhost development address produces a change file for the assistant to apply to source. Remote sites, automatic framework source rewrites, ambiguous selectors, complex image layers and some priority rules are outside this preview. Check responsive layouts after writing. If the browser does not launch, open the full terminal link locally.
+A localhost development address produces a change file for the assistant to apply to source. Remote sites, automatic framework source rewrites, ambiguous selectors, complex image layers and some priority rules are outside this release. Check responsive layouts after writing. If the browser does not launch, open the full terminal link locally.
+
+## License and credits
+
+[Apache-2.0](LICENSE). The editor icons owe their brush, pen and star accent to [MingCute Icons](https://github.com/mingcute-design/mingcute-icons), also Apache-2.0. See [NOTICE](NOTICE).

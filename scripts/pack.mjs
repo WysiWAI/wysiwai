@@ -5,6 +5,7 @@ import * as fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {notices} from './notices.mjs'
 const target=resolve('.evidence')
+const release=process.argv.includes('--release')
 fs.mkdirSync(target,{recursive:true})
 const read=file=>fs.readFileSync(file,'utf8')
 const pkg=JSON.parse(read('package.json'))
@@ -19,7 +20,7 @@ const {licenses,modules}=notices(chunk.moduleIds||Object.keys(chunk.modules))
 const temp=fs.mkdtempDisposableSync(join(target,'release-'))
 try{
   const stage=temp.path
-  for(const item of ['packages','LICENSE','README.md','README.zh-CN.md','docs','examples','integrations']){
+  for(const item of ['packages','LICENSE','NOTICE','README.md','README.zh-CN.md','docs','examples','integrations']){
     fs.cpSync(item,join(stage,item),{recursive:true})
   }
   fs.writeFileSync(join(stage,mcp),chunk.code)
@@ -27,8 +28,10 @@ try{
   fs.writeFileSync(join(target,'THIRD_PARTY_NOTICES'),licenses)
   fs.writeFileSync(join(target,'modules.json'),JSON.stringify(modules,null,2))
   const {name,version,bin,author,license,engines,type}=pkg
-  const manifest={name,version,bin,author,license,engines,type,private:true,mcpName:'io.github.WysiWAI/showflat',description:'Review local web pages and propose edits on a shared canvas.'}
+  const home='https://github.com/WysiWAI/wysiwai'
+  const listing=release?{repository:{type:'git',url:'git+'+home+'.git'},homepage:home+'#readme',bugs:home+'/issues',keywords:['mcp','web-editor','design-tokens','visual-editing','css']}:{private:true}
+  const manifest={name,version,bin,author,license,engines,type,...listing,mcpName:'io.github.WysiWAI/showflat',description:'Review local web pages and propose edits on a shared canvas.'}
   fs.writeFileSync(join(stage,'package.json'),JSON.stringify(manifest,null,2)+'\n')
-  const file=execFileSync('npm',['pack','--offline','--silent','--ignore-scripts','--pack-destination',target],{cwd:stage,encoding:'utf8'}).trim()
+  const file=execFileSync('npm',['pack','--offline','--silent','--ignore-scripts','--pack-destination',release?fs.mkdirSync(join(target,'publish'),{recursive:true})||join(target,'publish'):target],{cwd:stage,encoding:'utf8'}).trim()
   console.log(file,chunk.code.length,'characters',modules.length,'licenses')
 }finally{temp.remove()}

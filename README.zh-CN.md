@@ -4,32 +4,31 @@
 
 在自己的网页上点中一处，改字、换图，或者留一句话。AI 能看到你指的地方，提议改成什么样，写回前你能对着原稿核对整批改动。
 
-**还没上架。** 先准备可信的本地预演包 `showflat-0.1.0.tgz`、Node 24（带 npm）和 Chromium 系浏览器。没有 Node 可以把这段发给自己的 AI。
+**早期版本（0.1.0）。** 需要 Node 20.19 以上（带 npm，我们平时用 24 测）和 Chrome、Edge 这类 Chromium 系浏览器。一直在 macOS 上做的，Windows、Linux、Safari、Firefox 几乎没有上手试过，遇到毛病请告诉我们。没有 Node 可以把这段发给自己的 AI。
 
-> 先看看我的电脑有没有 Node 和 npm。如果需要装 Node 24，讲清楚会改什么，等我同意。用我给的本地 showflat 压缩包在空目录安装，打开网页副本，写回前让我自己看对照。别把带钥匙的本机链接发到公开地方。
+> 先看看我的电脑有没有 Node 和 npm。如果需要装 Node 24，讲清楚会改什么，等我同意。然后用 `npx showflat` 打开我网页的副本，写回前让我自己看对照。别把带钥匙的本机链接发到公开地方。
 
 ![选中示例页的大标题，右边就是字号和颜色](docs/select.jpg)
 
 ## 三种入口，挑一个就行
 
-建一个空文件夹，把压缩包和网站副本 `site` 放进去。检查 `site` 里有 `index.html`。在两者的上一级目录打开终端。换入口前按 Ctrl+C 退出。
+下面拿一个叫 `site` 的文件夹举例，里面要有 `index.html`。在它的上一级目录打开终端。换入口前按 Ctrl+C 退出。
 
-**先试一回。** 只装到当前目录。第一行成功后再敲第二行，开始页里粘贴 `site` 的完整路径。
+**先试一回。** 不往全局装东西。开始页里粘贴 `site` 的完整路径。
 
 ```sh
-npm install --offline ./showflat-0.1.0.tgz
 npx showflat
 ```
 
 **常用就装到全局。** 需要终端能找到 npm 的全局命令。看到版本号后，以后换项目只改最后一行的路径。
 
 ```sh
-npm install --offline -g ./showflat-0.1.0.tgz
+npm install -g showflat
 showflat --version
 showflat ./site
 ```
 
-**从 AI 那边进。** 装好全局命令后，在支持 MCP 的客户端新增本机 stdio 服务，名字和命令都填 `showflat`，参数只填 `mcp`。客户端会启动这一行。
+**从 AI 那边进。** Claude Code 和 Codex 直接装下面的插件。别的客户端先装好全局命令，再新增本机 stdio 服务，名字和命令都填 `showflat`，参数只填 `mcp`。客户端会启动这一行。
 
 ```sh
 showflat mcp
@@ -53,20 +52,20 @@ showflat mcp
 
 试着说「读我选的按钮和留言，把底色调暖一点，告诉我理由」。看到虚线框，去右栏选接受或拒绝。接受后先存在草稿里。默认写回还要在浏览器点确认。显式开启 `--allow-write` 会让静态项目跳过这一步，连接已有编辑器时两端都得开启。
 
-[中文使用说明](integrations/skill/SKILL.zh-CN.md) · [客户端配置草稿](integrations/README.md) · [上架核实归属后再安装到 Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4wIiwibWNwIl19)
+[中文使用说明](integrations/skill/SKILL.zh-CN.md) · [各客户端的配置](integrations/README.md) · [安装到 Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4wIiwibWNwIl19)
 
-## 上架以后
+## 装成插件
 
 按所用客户端选一组。
 
-**Claude Code · 上架以后**
+**Claude Code**
 
 ```sh
 claude plugin marketplace add WysiWAI/wysiwai
 claude plugin install showflat@wysiwai
 ```
 
-**Codex · 上架以后**
+**Codex**
 
 ```sh
 codex plugin marketplace add WysiWAI/wysiwai
@@ -80,3 +79,7 @@ codex plugin add showflat@wysiwai
 草稿跟着入口文件路径或开发地址走，保存在 `~/.wysiwai/projects`，换编辑器端口还能找回来。搬目录、换开发地址会另开一份。项目里的 `.wysiwai` 放备份，别一起上传。浏览器没自动打开时，把终端打印的整条地址粘进本机浏览器。
 
 开发地址走「交给 AI 改源码」，下载改动单后再给 AI。暂不支持外站和自动改框架源码。找不准元素、复杂图层或优先级太高的样式可能需要手动处理。写完记得看看手机和平板。
+
+## 协议和致谢
+
+[Apache-2.0](LICENSE)。编辑器图标里的刷子、钢笔和小星星改自 [MingCute 图标](https://github.com/mingcute-design/mingcute-icons)，它也是 Apache-2.0。详见 [NOTICE](NOTICE)。

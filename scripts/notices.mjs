@@ -21,8 +21,11 @@ export function notices(ids){
   }
   const header=`WysiWAI distribution credits
 
-The project icons, ridge.svg, star.svg and sample page artwork are original
-and covered by the project MIT license. Screenshots show the supplied examples.
+The wordmark, ridge.svg, star.svg and sample page artwork are original and
+covered by the project Apache-2.0 license. The editor icons are adapted from
+or drawn in the manner of MingCute Icons (Apache-2.0,
+https://github.com/mingcute-design/mingcute-icons). The brush and pen icons
+were redrawn from brush_3_ai and pen_ai. The license text is in LICENSE. Screenshots show the supplied examples.
 System fonts are referenced by name. No font files are distributed.
 
 The browser editor has no runtime dependencies. The following list covers

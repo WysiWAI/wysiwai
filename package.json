@@ -1,9 +1,9 @@
 {
   "name": "showflat",
   "private": true,
-  "scripts": {"pack:preview": "node scripts/pack.mjs"},
+  "scripts": {"pack:preview": "node scripts/pack.mjs", "pack:release": "node scripts/pack.mjs --release"},
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "author": "WysiWAI maintainers",
   "engines": {
     "node": ">=20.19"
@@ -25,6 +25,7 @@
     "docs",
     "examples",
     "THIRD_PARTY_NOTICES",
+    "NOTICE",
     "integrations",
     "README.zh-CN.md"
   ],

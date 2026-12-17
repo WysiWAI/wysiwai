@@ -96,6 +96,15 @@ export async function release(b,run){
     assert.equal(text('.evidence/THIRD_PARTY_NOTICES'),doc)
     for(const item of json('.evidence/modules.json'))assert.ok(doc.includes(item),item)
   })
+  await run('License',()=>{
+    const all=['package.json','scripts/alias/package.json','integrations/claude/showflat/.claude-plugin/plugin.json','integrations/codex/.codex-plugin/plugin.json','integrations/mcpb/manifest.json']
+    assert.deepEqual(all.map(f=>json(f).license),all.map(()=>'Apache-2.0'))
+    assert.equal(json('package-lock.json').packages[''].license,'Apache-2.0')
+    assert.match(text('LICENSE'),/Apache License\s+Version 2\.0/);assert.equal(text('scripts/alias/LICENSE'),text('LICENSE'))
+    assert.match(text('NOTICE'),/WysiWAI maintainers/)
+    // MingCute artwork was changed, so the credit has to name it, its license and the changes.
+    for(const f of ['NOTICE','THIRD_PARTY_NOTICES'])assert.match(text(f),/MingCute Icons[\s\S]*Apache[\s\S]*(redrawn|modified)/i)
+  })
   await run('Community',()=>{
     const files=['CONTRIBUTING.md','SECURITY.md','CHANGELOG.md','.github/ISSUE_TEMPLATE/bug.md']
     assert.deepEqual(files.filter(f=>!fs.existsSync(f)),[])
@@ -187,6 +196,20 @@ export async function release(b,run){
       return 'local, global, npx start, MCP open + eight tools, text/image/note, confirm and byte undo'
     }finally{await p?.close();await app?.stop();t.remove()}
   })
+  await run('ReleaseArchive',()=>{
+    // The publishable archive differs from the preview only in its package manifest.
+    execFileSync('npm',['run','pack:release'],{stdio:'inherit',env:{...process.env,npm_config_cache:resolve('.evidence/npm-cache')}})
+    const read=archive=>file=>execFileSync('tar',['-xzOf',archive,'package/'+file],{encoding:'utf8'})
+    const open=read(resolve('.evidence/publish',filename)),closed=read(preview)
+    const pkg=JSON.parse(open('package.json')),draft=JSON.parse(closed('package.json'))
+    assert.equal('private' in pkg,false);assert.equal(draft.private,true)
+    assert.equal(pkg.repository.url,'git+'+json('integrations/claude/showflat/.claude-plugin/plugin.json').repository+'.git')
+    assert.equal(pkg.mcpName,json('integrations/server.json').name)
+    assert.equal(pkg.version,json('package.json').version)
+    for(const file of ['packages/mcp/server.mjs','README.md'])assert.equal(open(file),closed(file))
+    for(const file of ['README.md','README.zh-CN.md'])assert.doesNotMatch(open(file),/Unpublished|After publication|\.tgz|还没上架|上架以后/)
+    return Object.keys(pkg)
+  })
   await run('DesktopBundle',async()=>{
     const t=fixture()
     try{
@@ -194,6 +217,7 @@ export async function release(b,run){
       execFileSync(process.execPath,['integrations/mcpb/pack.mjs'],{env:s.env,stdio:'inherit'})
       execFileSync('unzip',['-q',resolve('.evidence/showflat.mcpb')],{cwd:s.cwd})
       const manifest=json(join(s.cwd,'manifest.json'))
+      assert.deepEqual(fs.readFileSync(join(s.cwd,manifest.icon)),fs.readFileSync('integrations/claude/showflat/icon.png'))
       fs.cpSync(t.root,join(s.cwd,'site'),{recursive:true})
       await tools(s,process.execPath,[join(s.cwd,manifest.server.entry_point)])
     }finally{t.remove()}
