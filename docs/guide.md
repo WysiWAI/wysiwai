@@ -82,6 +82,8 @@ Lock anything you do not want to touch with the small lock on its layer. The eye
 
 Double-click words on the page, type, and press return. <kbd>Esc</kbd> leaves them as they were. You can also edit them under **Content** on the right.
 
+A sentence split over two lines shows as two lines in the box. Join them to get one line, or press <kbd>⇧</kbd> return to add another. **Remove line breaks** does it in one click.
+
 Font, size, weight, line height, tracking and color are on the right too. Type a number, or drag its label left and right.
 
 Some values show a count such as “6 uses”. Other things share that value. Open it to choose between changing only this one and changing them all.
@@ -91,6 +93,7 @@ Some values show a count such as “6 uses”. Other things share that value. Op
 - Drag. Things line up with their neighbors, and you see the distance in pixels. Hold <kbd>D</kbd> while dragging to stop the snapping.
 - Arrow keys move 1 pixel. Add <kbd>⇧</kbd> for 10.
 - Drag the small squares around the selection to resize, or type a width and height.
+- Pull the left or right side of some text and the words wrap to the new width. The height follows.
 - Select a few things to align them, space them evenly or tidy the gaps under **Arrange**.
 
 ![Holding Alt over another object shows the distance](guide/measure-en.webp)
