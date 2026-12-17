@@ -1,6 +1,6 @@
 import {trText} from './locales/index.js'
 import {union,align,neighbors,measure,coversText} from './guides.js'
-import {geometry,layoutRows} from './apply.js'
+import {geometry,layoutRows,extent} from './apply.js'
 import {hit,enclosed,selector} from './recognize/layers.js'
 import {div,track} from './ui.js'
 
@@ -114,7 +114,8 @@ export function selection(ctx){
       place(tag,spots)
     }
     if(!hover || active || ctx.picked.includes(hover.el)){
-      const size=Math.round(box.width)+' × '+Math.round(box.height)
+      const {width,height}=ctx.picked.length===1?extent(ctx.picked[0]):box
+      const size=Math.round(width)+' × '+Math.round(height)
       const text=ctx.picked.length>1?ctx.picked.length+trText('selectionItems')+size:size
       const tag=put('tag',0,0,text)
       const below=y(box.bottom)+8,above=y(box.top)-tag.offsetHeight-8

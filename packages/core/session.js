@@ -14,7 +14,7 @@ import {versions} from './versions.js'
 import {pointer} from './cursor.js'
 import {Draft,encodeRow,decodeRow} from './draft.js'
 import {tree,ancestors,resolve as resolveSelector} from './recognize/layers.js'
-import {painter} from './apply.js'
+import {painter,extent} from './apply.js'
 import {selection} from './selection.js'
 import {properties} from './properties.js'
 import {navigatorPanel} from './navigator.js'
@@ -221,7 +221,7 @@ export function start(doc,ui,config,state){
       const k=row.property
       if(!row.to||!['width','height'].includes(k))continue
       const el=ctx.byId.get(row.selector)?.el
-      if(el&&Math.abs(el.getBoundingClientRect()[k]-parseFloat(row.to))>.1){
+      if(el&&Math.abs(extent(el)[k]-parseFloat(row.to))>.1){
         ui.tell(trText('sizeLimited'))
         break
       }

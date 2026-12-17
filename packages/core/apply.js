@@ -16,7 +16,7 @@ export function elementRow(node,property,label,from,to){
 export function geometry(el,rows){
   const key=selector(el)
   const offset=k=>parseFloat(rows.find(r=>r.selector===key && r.property===k)?.to)||0
-  const r=el.getBoundingClientRect()
+  const r=extent(el)
   return {x:offset('x'),y:offset('y'),width:round(r.width),height:round(r.height)}
 }
 export const captions=()=>({x:trText('applyOffsetX'),y:trText('applyOffsetY'),width:trText('applyWidth'),height:trText('applyHeight')})
@@ -28,23 +28,34 @@ export function layoutRows(node,start,changes){
 // The inspector measures painted pixels. CSS translate uses parent coordinates,
 // while width and height also include the element's own scale.
 function scaleOf(el){
-  let x=1,y=1
+  let x=1,y=1,tilted=false
   for(let n=el;n;n=n.parentElement){
     const cs=css(n)
     if(cs.transform!=='none'){
       const matrix=new DOMMatrixReadOnly(cs.transform)
-      if(matrix.is2D&&!matrix.b&&!matrix.c&&matrix.a>0&&matrix.d>0){
-        x*=matrix.a
-        y*=matrix.d
+      if(matrix.is2D){
+        x*=Math.hypot(matrix.a,matrix.b)||1
+        y*=Math.hypot(matrix.c,matrix.d)||1
+        tilted||=Math.abs(matrix.b)>.0001||Math.abs(matrix.c)>.0001
       }
     }
+    if(cs.rotate&&!/^(none|0deg)$/.test(cs.rotate))tilted=true
     if(cs.scale&&cs.scale!=='none'){
       const [a,b=a]=cs.scale.split(' ').map(Number)
       if(a>0&&b>0){x*=a;y*=b}
     }
   }
-  return {x,y}
+  return {x,y,tilted}
 }
+// A box set at an angle covers more of the page than its own size. People mean its own size.
+export function extent(el){
+  const r=el.getBoundingClientRect(),scale=scaleOf(el)
+  if(!scale.tilted||el.offsetWidth===undefined)return {width:r.width,height:r.height}
+  const cs=css(el)
+  const own=(key,sides,whole)=>Number.isFinite(parseFloat(cs[key]))?parseFloat(cs[key])+(cs.boxSizing==='border-box'?0:edges(cs,sides)):whole
+  return {width:own('width',['Left','Right'],el.offsetWidth)*scale.x,height:own('height',['Top','Bottom'],el.offsetHeight)*scale.y}
+}
+const edges=(cs,sides)=>sides.reduce((sum,k)=>sum+parseFloat(cs['padding'+k])+parseFloat(cs['border'+k+'Width']),0)
 function translation(el,cs,x,y){
   const parent=scaleOf(el.parentElement)
   const parts=cs.translate==='none'?[]:cs.translate.match(/calc\([^)]*\)|\S+/g)
@@ -57,8 +68,7 @@ export function dimensions(el,key,value){
   const out={},cs=css(el),wide=key==='width'
   const scale=scaleOf(el)
   const sides=wide?['Left','Right']:['Top','Bottom']
-  const extra=cs.boxSizing==='border-box'?0:sides.reduce((sum,k)=>
-    sum+parseFloat(cs['padding'+k])+parseFloat(cs['border'+k+'Width']),0)
+  const extra=cs.boxSizing==='border-box'?0:edges(cs,sides)
   const size=Math.max(0,parseFloat(value)/(wide?scale.x:scale.y)-extra)
   const max=cs.getPropertyValue('max-'+key),min=cs.getPropertyValue('min-'+key)
   if(max!=='none'&&(!max.endsWith('px')||parseFloat(max)<size))out['max-'+key]='none'

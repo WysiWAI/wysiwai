@@ -1,6 +1,6 @@
 import {match} from './core/recognize/identity.js'
 import {material} from './core/materials.js'
-import {dimensions} from './core/apply.js'
+import {dimensions,extent} from './core/apply.js'
 // The browser can count actual matches. The writer independently checks the
 // file, declaration boundaries and allowed values before touching source.
 function origin(doc,el,property,width){
@@ -93,7 +93,7 @@ export function annotate(s,doc){
     s.paint.render([...v.variables,...v.elements])
     for(const [row,el] of plans){
       const {plan,property}=row
-      if(['width','height'].includes(property)&&Math.abs(el.getBoundingClientRect()[property]-parseFloat(row.to))>.1){
+      if(['width','height'].includes(property)&&Math.abs(extent(el)[property]-parseFloat(row.to))>.1){
         row.review=true
         delete row.plan
         continue
