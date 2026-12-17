@@ -1,3 +1,4 @@
+import {tracking} from './ui.js'
 import {proposals} from './proposals.js'
 import {reasons} from './swatches/reasons.js'
 import {trText} from './locales/index.js'
@@ -31,7 +32,16 @@ export function start(doc,ui,config,state){
   config.migrate?.(storage,prefix+':'+JSON.stringify([state.page,state.viewport+'@'+state.variant]),ui.tell)
   const draft=new Draft(storage,state.page,state.viewport+'@'+state.variant,ui.tell,prefix)
   const paint=painter(doc,config)
-  let lastClear=null,timer,disposed=false
+  ui.drafts??=new Map()
+  const previous=ui.drafts.get(draft.key)
+  if(previous&&!draft.blocked&&previous.snapshot===draft.snapshot&&previous.revision===draft.revision){
+    draft.rows=previous.rows
+    draft.past=previous.past
+    draft.future=previous.future
+  }
+  ui.drafts.set(draft.key,draft)
+  draft.onSaved=config.onDraftSaved
+  let timer,disposed=false
   const startKey=prefix+':['+JSON.stringify(state.page)+','
   const ctx={...state,storage,startKey,doc,ui,config,draft,title,paint,units:[],picked:[],token:null,
     select,pick,resolve,enter,commit,history,scan,refresh,dispose,clear,
@@ -66,7 +76,10 @@ export function start(doc,ui,config,state){
   function schedule(){
     clearTimeout(timer)
     timer=setTimeout(()=>{
-      if(ctx.reasons.composing||ctx.selection.busy())return schedule()
+      if(disposed)return
+      const focus=ui.root.activeElement
+      if(ctx.reasons.composing||ctx.selection.busy()||tracking(ui.root)||
+        focus?.matches('input,textarea,select,.crop')&& !focus.closest('.reason-fields'))return schedule()
       if(!disposed&&!ctx.preview&&!ctx.folded)scan()
     },100)
   }
@@ -84,9 +97,10 @@ export function start(doc,ui,config,state){
     ctx.layers.clear()
     ctx.cursor.clear()
     paint.restore()
+    const token=ctx.token?.id
     ctx.model?.dispose()
     ctx.model=model(doc,config)
-    Object.assign(ctx,tree(doc,config),{baseRoots:null,clusters:null,inside:null,token:null})
+    Object.assign(ctx,tree(doc,config),{baseRoots:null,clusters:null,inside:null,token:ctx.model.tokens.get(token)??null})
     for(const [el,n] of ctx.nodes){
       remember(el)
       n.initial={name:n.name,search:n.search}
@@ -161,7 +175,7 @@ export function start(doc,ui,config,state){
       if(!n||n.configured)continue
       const value=row.property.startsWith('text.')?words(n.el):row.to.trim().replace(/\s+/g,' ')
       const prefix=n.initial.name.includes(' · ')?n.initial.name.split(' · ')[0]+' · ':''
-      n.name=prefix+(value.length>16?value.slice(0,16)+'…':value)||trText('groupsText')
+      n.name=prefix+(value.length>16?value.slice(0,16).replace(/[\uD800-\uDBFF]$/,'')+'…':value)||trText('groupsText')
       n.search=value
       ctx.renamed.add(n)
     }
@@ -179,7 +193,7 @@ export function start(doc,ui,config,state){
     ctx.nav.render(true)
     ctx.props.render()
     ctx.proposals?.render()
-    ui.undo.disabled=!draft.canUndo&&!lastClear
+    ui.undo.disabled=!draft.canUndo
     ui.redo.disabled=!draft.canRedo
     const counts=[trText('sessionChanges')+draft.rows.length]
     for(const [id,label] of [['wide','wideCount'],['768','tabletCount'],['390','phoneCount']]){
@@ -195,7 +209,6 @@ export function start(doc,ui,config,state){
     watch()
   }
   function commit(edits,keys,action,extend=false){
-    if(edits.length)lastClear=null
     for(const row of edits)if(row.group&&row.to){
       row.anchors=JSON.parse(row.to).members?.flatMap(selector=>{
         const n=ctx.byId.get(selector)
@@ -204,12 +217,17 @@ export function start(doc,ui,config,state){
     }
     draft.commit(edits.map(r=>action?{...r,action}:r),extend)
     refresh(keys||ctx.units.map(key))
+    for(const row of edits){
+      const k=row.property
+      if(!row.to||!['width','height'].includes(k))continue
+      const el=ctx.byId.get(row.selector)?.el
+      if(el&&Math.abs(el.getBoundingClientRect()[k]-parseFloat(row.to))>.1){
+        ui.tell(trText('sizeLimited'))
+        break
+      }
+    }
   }
   function history(which){
-    if(which==='undo'&&lastClear){
-      for(const [k,v] of lastClear)if(k!==draft.key&&!storage.getItem(k))storage.setItem(k,v)
-      lastClear=null
-    }
     draft[which]()
     refresh()
   }
@@ -220,13 +238,12 @@ export function start(doc,ui,config,state){
     confirmAction(ui,trText('sessionResetAllChanges'),trText('sessionResetAllViewportsFor'),trText('sessionConfirmReset'),()=>restoreAll(keys))
   }
   function restoreAll(keys){
-    lastClear=keys.map(k=>[k,storage.getItem(k)])
-    keys.filter(k=>k!==draft.key).forEach(k=>storage.removeItem(k))
-    draft.clear()
+    draft.clear(keys.filter(k=>k!==draft.key))
     refresh([])
   }
   function dispose(){
     disposed=true
+    draft.onEdit=null
     clearTimeout(timer)
     observer.disconnect()
     stop()

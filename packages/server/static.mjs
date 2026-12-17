@@ -99,8 +99,19 @@ function locate(page,row){
   }
   if(property.startsWith('text.')){
     const spot=place(page,row,{attribute,decode}),same=page.text.filter(n=>decode(n.raw)===from)
-    const hit=spot&&unique(same.filter(n=>n.parent===spot))
-    if(hit?.parent&&(!id||hit.parent===target)&&(!row.tag||hit.parent.tag===row.tag)&&!/[{}]/.test(from)){
+    let owner=spot
+    if(/^text\.\d+\./.test(property)){
+      // File offsets must describe the same sequence of child nodes as the DOM.
+      for(const index of property.slice(5).split('.').slice(0,-1)){
+        if(!owner)return
+        const children=[...page.nodes,...page.text].filter(n=>n.parent===owner).sort((a,b)=>a.start-b.start)
+        if(children.some((n,i)=>n.start!==(i?children[i-1].end:owner.start+owner.raw.length)))return
+        owner=children[Number(index)]
+        if(!/^(span|em|strong|b|i|u|s|small|mark|sub|sup|code)$/.test(owner?.tag))return
+      }
+    }
+    const hit=owner&&unique(same.filter(n=>n.parent===owner))
+    if(hit?.parent&&(!id||spot===target)&&(!row.tag||spot.tag===row.tag)&&!/[{}]/.test(from)){
       return {start:hit.start,end:hit.end,value:from.includes('\n')||hit.parent.tag==='pre'?escape(to):typed(to)}
     }
   }

@@ -34,7 +34,7 @@ function unsafe(el){
 }
 
 export function ordering(ctx){
-  const name=el=>ctx.nodes.get(el)?.name||words(el).slice(0,12)||el.localName
+  const name=el=>ctx.nodes.get(el)?.name||words(el).slice(0,12).replace(/[\uD800-\uDBFF]$/,'')||el.localName
   function plan(kind,drop){
     const chosen=[...new Set((drop?[drop.source]:ctx.units).flatMap(members))].filter(el=>el.parentElement)
     if(!chosen.length)return null

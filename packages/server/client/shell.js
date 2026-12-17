@@ -136,7 +136,9 @@ addEventListener('message',e=>{
     info.cache=value
     appearance(value.store)
     labels()
-    saved=saved.then(()=>api('cache',value)).catch(failure)
+    saved=saved.then(()=>api('cache',value)).then(result=>{
+      if(result.conflict)notice(text.conflict)
+    }).catch(failure)
   }
 })
 function download(doc){

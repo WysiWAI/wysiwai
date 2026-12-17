@@ -10,7 +10,8 @@ function valid(name,value){
   if(name==='font-family')return fontList(value)
   if(simple.test(name))return numeric.test(value)
   if(/^(?:(?:background|border(?:-(?:top|right|bottom|left))?)-)?color$/.test(name))return /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|rgba?\([\d.,% /]+\)|transparent)$/i.test(value)
-  const sizing={'max-width':'none','min-width':'0px','flex-grow':'0','flex-basis':'auto',
+  const sizing={'max-width':'none','min-width':'0px','max-height':'none','min-height':'0px',
+    'flex-grow':'0','flex-shrink':'0','flex-basis':'auto',
     'white-space':'normal','overflow-wrap':'anywhere'}
   if(Object.hasOwn(sizing,name))return value===sizing[name]
   if(name==='position')return value==='relative'

@@ -15,25 +15,33 @@ async function init({cache={},path,viewport,epoch,kind}){
   }
   selected=cache.selected||[]
   const {mountWysiWAI}=await import('./core/index.js')
-  handle=await mountWysiWAI({canvasURL:path,page:path,collaborative:true,kind,onReview:()=>send('review')})
+  handle=await mountWysiWAI({canvasURL:path,page:path,collaborative:true,kind,onDraftSaved:()=>queueMicrotask(sync),onReview:()=>send('review')})
   if(viewport&&viewport!=='wide')handle.setViewport(viewport)
-  let busy=false
-  async function sync(){
+  let previous=cache.store||{},pending
+  function sync(){
+    if(pending)return pending.then(sync)
+    pending=publish().finally(()=>{pending=null})
+    return pending
+  }
+  async function publish(){
     const s=handle.session
-    if(!s||busy||!s.doc.defaultView)return
-    busy=true
-    try{
-      if(s!==ctx){
-        ctx=s
-        if(!s.units.length)s.select(selected.map(k=>s.byId.get(k)).filter(Boolean))
-      }
-      selected=s.units.map(key)
-      const store=Object.fromEntries(Object.keys(localStorage).filter(saved).map(k=>[k,localStorage.getItem(k)]))
-      const signature=JSON.stringify([store,selected])
-      if(signature===last)return
-      Object.assign(assets,await bundle(s.draft.rows))
-      send('cache',{store,selected,assets,epoch});last=signature
-    }finally{busy=false}
+    if(!s||!s.doc.defaultView)return
+    if(s!==ctx){
+      ctx=s
+      if(!s.units.length)s.select(selected.map(k=>s.byId.get(k)).filter(Boolean))
+    }
+    selected=s.units.map(key)
+    const store=Object.fromEntries(Object.keys(localStorage).filter(saved).map(k=>[k,localStorage.getItem(k)]))
+    const signature=JSON.stringify([store,selected])
+    if(signature===last)return
+    const changed=[...new Set([...Object.keys(previous),...Object.keys(store)])]
+      .filter(k=>previous[k]!==store[k])
+    const missing=s.draft.rows.filter(r=>r.property==='image'&&!assets[r.to])
+    if(missing.length)Object.assign(assets,await bundle(missing))
+    const bases=Object.fromEntries(changed.filter(k=>k.endsWith(']')).map(k=>[k,previous[k]??null]))
+    send('cache',{store,selected,assets,epoch,changed,bases})
+    previous=store
+    last=signature
   }
   flush=sync
   await sync();setInterval(sync,160)

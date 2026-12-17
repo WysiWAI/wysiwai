@@ -1,4 +1,5 @@
 export default {
+  "sizeLimited": "The page limits this size. Check the actual width and height in Properties.",
   "pageBackground": "Page background",
   "monoFace": "Monospace",
   "systemFace": "System font",

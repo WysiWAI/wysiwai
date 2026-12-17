@@ -4,7 +4,7 @@ import {measure} from './core/swatches/measure.js'
 import {design} from './core/swatches/design.js'
 function describe(n){
   const el=n.el,cs=el&&getComputedStyle(el)
-  return {selector:key(n),type:n.type,name:n.name,text:el?.textContent.trim().slice(0,400),
+  return {selector:key(n),type:n.type,name:n.name,text:el?.textContent.trim().slice(0,400).replace(/[\uD800-\uDBFF]$/,''),
     source:{path:el?.ownerDocument.location.pathname,tag:el?.localName,selector:key(n)},
     parent:n.parent&&key(n.parent),children:n.children?.slice(0,12).map(key),
     style:cs&&{color:cs.color,background:cs.backgroundColor,font:cs.font,width:cs.width,height:cs.height,radius:cs.borderRadius}}
@@ -18,7 +18,11 @@ function compare(versions,{left,right}){
     return [{...encodeRow(after||before),from:before?.to??after.from,to:after?.to??before.from}]
   })
 }
-const piece=(text,offset,size=12000)=>({chunk:text.slice(offset,offset+size),next:offset+size<text.length?offset+size:null})
+function piece(text,offset,size=12000){
+  const chunk=text.slice(offset,offset+size).replace(/[\uD800-\uDBFF]$/,'')
+  const end=offset+chunk.length
+  return {chunk,next:end<text.length?end:null}
+}
 export async function execute(handle,{tool,args}){
   const s=handle.session
   const {offset=0,limit=20,query='',section='elements'}=args

@@ -77,7 +77,22 @@ export async function host(target,{data,allowWrite=false,launch}={}){
       case 'open':if(!active){open(value);return info()}break
       case 'sample':if(!active){open(sample(beside(data||defaultData()),value));return info()}break
       case 'cache':if(value.epoch!==(state.epoch||0))return {stale:true}
-        state.cache=value;db.put(name,state);return {}
+        {
+          // A selection in another tab must not publish an old copy of every draft.
+          const store={...state.cache?.store}
+          let conflict=false
+          for(const k of value.changed){
+            if(Object.hasOwn(value.bases,k)&&store[k]&&store[k]!==value.bases[k]&&store[k]!==value.store[k]){
+              store[k+':conflict:'+secret()]=store[k]
+              conflict=true
+            }
+            if(Object.hasOwn(value.store,k))store[k]=value.store[k]
+            else delete store[k]
+          }
+          state.cache={store,selected:value.selected,epoch:value.epoch,assets:{...state.cache?.assets,...value.assets}}
+          db.put(name,state)
+          return {conflict}
+        }
       case 'take':return queue.take()
       case 'reply':return queue.reply(value)
       case 'status':return {epoch:state.epoch||0,result:state.result,changed:active.changed?.(),undo:!!state.undo}

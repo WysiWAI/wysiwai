@@ -29,7 +29,7 @@ export function navigatorPanel(ctx){
   let variables=false
   function activate(on,initial=false){
     ctx.swatchOpen=on==='room'
-    variables=on
+    ctx.navTab=variables=on
     input.value=''
     input.placeholder=input.ariaLabel=on?trText('navigatorFindVariables'):trText('navigatorFindLayers')
     layerTab.setAttribute('aria-pressed',String(!on))
@@ -180,7 +180,7 @@ export function navigatorPanel(ctx){
     if(!reveal || variables)list.scrollTop=y
   }
   input.oninput=()=>render(true)
-  activate(ctx.swatchOpen?'room':false,true)
+  activate(ctx.navTab??false,true)
   return {render,reveal(keepSearch){
     const resetSearch=!keepSearch&&input.value
     if(!keepSearch)input.value=''

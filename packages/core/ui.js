@@ -36,11 +36,16 @@ export function options(name,items,current,change){
   return select
 }
 export const div=(className,...children)=>make('div',{className},...children)
+const captured=new WeakSet()
+export const tracking=root=>captured.has(root)
 export function track(e,move,done){
   e.preventDefault()
   const target=e.currentTarget
   target.setPointerCapture(e.pointerId)
+  const root=target.getRootNode()
+  captured.add(root)
   function up(ev){
+    captured.delete(root)
     target.removeEventListener('pointermove',move)
     target.removeEventListener('lostpointercapture',up)
     done?.(ev)

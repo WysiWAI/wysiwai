@@ -13,6 +13,8 @@ export function decodeRow(row){
 }
 export const keyOf = row => JSON.stringify([row.selector,row.property])
 
+// The two snapshots either side of a page reset also own its other viewport edits.
+const resets=new WeakMap()
 export class Draft {
   constructor(storage,page,viewport,warn=()=>{},prefix='wysiwai') {
     this.storage=storage
@@ -54,7 +56,31 @@ export class Draft {
     else this.replace(this.merge(edits))
   }
   remove(row){ this.commit([{...row,to:null}]) }
-  clear(){ this.replace([]) }
+  clear(keys=[]){
+    if(!keys.length)return this.replace([])
+    const other=keys.map(k=>[k,this.storage.getItem(k)])
+    const cleared=[]
+    const original=this.rows.slice()
+    resets.set(original,{other,cleared})
+    resets.set(cleared,{other,original})
+    this.past.push(original)
+    this.future=[]
+    this.restoreViews(cleared,original)
+    this.save(cleared)
+  }
+
+  restoreViews(next,current){
+    const reset=resets.get(next)
+    if(!reset||(reset.original||reset.cleared)!==current)return
+    for(const [k,v] of reset.other){
+      const actual=this.storage.getItem(k)
+      if(reset.original&&actual===v)this.storage.removeItem(k)
+      else if(reset.cleared&&actual==null)this.storage.setItem(k,v)
+      else continue
+      const rev=k+':revision'
+      this.storage.setItem(rev,String(Number(this.storage.getItem(rev)||0)+1))
+    }
+  }
 
   replace(rows){
     if(JSON.stringify(this.rows)===JSON.stringify(rows)) return
@@ -65,12 +91,14 @@ export class Draft {
 
   undo(){
     if(!this.canUndo)return
+    this.restoreViews(this.past.at(-1),this.rows)
     this.future.push(this.rows)
     this.save(this.past.pop())
   }
 
   redo(){
     if(!this.canRedo)return
+    this.restoreViews(this.future.at(-1),this.rows)
     this.past.push(this.rows)
     this.save(this.future.pop())
   }
@@ -93,6 +121,7 @@ export class Draft {
       else this.storage.removeItem(this.key)
       this.snapshot=next
       this.storage.setItem(this.key+':revision',String(this.revision))
+      this.onSaved?.()
     } catch {
       this.warn(trText('draftDraftCouldNotBe'))
     }

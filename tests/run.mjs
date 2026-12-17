@@ -38,6 +38,7 @@ try{
   await (await import('./lines.mjs')).lines(b,run)
   await (await import('./release.mjs')).release(b,run)
   await (await import('./write-sequences.mjs')).writeSequences(b,run)
+  await (await import('./sequences.mjs')).sequences(b,run)
   await examples(b,run)
   await (await import('./appearance.mjs')).appearance(b,run)
   await (await import('./colors.mjs')).colors(b,run)

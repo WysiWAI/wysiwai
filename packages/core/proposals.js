@@ -47,7 +47,7 @@ export function proposals(ctx){
     const {property,value}=item
     let row
     if(property==='text'){
-      const parts=fragments(node.el)
+      const parts=fragments(node.el,ctx.nodes)
       if(parts.length!==1||!parts[0].key.startsWith('text.'))return
       const part=parts[0]
       row={...elementRow(node,part.key,t('content'),part.value,value),kind:'content',tag:node.el.localName}

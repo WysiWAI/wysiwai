@@ -4,6 +4,9 @@ const mark='data-wysiwai-lines'
 const spaces=/[ \t\n\r\f]+/g
 const wide=/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/
 const added=new WeakSet()
+const rendered=new WeakMap()
+const changed=new WeakSet()
+export const hasEdit=node=>changed.has(node)
 
 export const own=el=>[...el.childNodes].filter(n=>!added.has(n))
 export const tidy=list=>list.map(s=>s.replace(spaces,' ').replace(/^ | $/g,'')).join('\n').replace(/\n+$/,'')
@@ -33,6 +36,8 @@ function split(el){
 }
 const collapses=el=>/^(normal|nowrap)$/.test(el.ownerDocument.defaultView.getComputedStyle(el).whiteSpace)
 export function linesOf(el,swap=n=>n.data){
+  const current=rendered.get(el)
+  if(current&&current.nodes.every(([n,data])=>n.parentNode===el&&n.data===data))return current.part
   const found=split(el)
   if(!found)return
   const {segments,breaks,words}=found
@@ -43,6 +48,8 @@ export function linesOf(el,swap=n=>n.data){
 export function setData(node,value,undo){
   const before=node.data
   if(before===value)return
+  changed.add(node)
+  undo.push(()=>changed.delete(node))
   undo.push(()=>{if(node.data===value)node.data=before})
   node.data=value
 }
@@ -50,17 +57,23 @@ export function setLines(el,value,undo,set){
   const found=split(el)
   if(!found)return false
   const {segments,breaks,words}=found,lines=value.split('\n')
+  // Keep the original field identity even when the last break or last word disappears.
+  function remember(part){
+    rendered.set(el,{part,nodes:words.map(n=>[n,n.data])})
+    undo.push(()=>rendered.delete(el))
+    return true
+  }
   if(lines.length<segments.length&&segments.slice(lines.length).every(s=>s.every(n=>!n.data.trim())))while(lines.length<segments.length)lines.push('')
   if(lines.length===segments.length&&lines.every((line,i)=>!line||segments[i].length)){
     segments.forEach((s,i)=>s.forEach((n,k)=>setData(n,k?'':lines[i],undo)))
-    return true
+    return remember({value,node:words[0],segments})
   }
   words.forEach((n,i)=>setData(n,i?'':value,undo))
   el.setAttribute(mark,'')
   undo.push(()=>el.removeAttribute(mark))
   for(const br of breaks)set(br,'display','none')
   if(lines.length>1)set(el,'white-space','pre-line')
-  return true
+  return remember({value,node:words[0]})
 }
 function tokens(el){
   const list=[],walk=n=>{

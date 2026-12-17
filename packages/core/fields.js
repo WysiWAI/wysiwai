@@ -8,7 +8,7 @@ export function numeric(label,value,change,extra={}){
   const update=()=>{
     pending=false
     if(!box.value || !box.checkValidity())box.value=value
-    else if(+box.value!==+value)change(Number(box.value))
+    else if(value===''||+box.value!==+value)change(Number(box.value))
   }
   box.onchange=update
   box.onblur=()=>{if(pending)update()}

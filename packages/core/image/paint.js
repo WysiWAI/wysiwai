@@ -4,11 +4,16 @@ import {trText as t} from '../locales/index.js'
 function url(value){
   return value?.match(/url\(["']?([^"')]+)/)?.[1]
 }
+// currentSrc can still point at the just-revoked preview during undo.
+const revoked=new WeakMap()
 export function target(el){
   const win=el.ownerDocument.defaultView
   if(el.matches('picture'))el=el.querySelector('img')
   if(!el)return
-  if(el.matches('img'))return {el,kind:'img',src:el.currentSrc||el.src}
+  if(el.matches('img')){
+    const src=el.currentSrc
+    return {el,kind:'img',src:src&&src!==revoked.get(el)?src:el.src}
+  }
   if(el.matches('svg'))return {el,kind:'svg',src:''}
   const ink=el.querySelector(':scope > wysiwai-ink')
   if(ink)return {el,kind:'maskImage',src:url(win.getComputedStyle(ink).maskImage)}
@@ -42,7 +47,12 @@ export function paintImage(node,props,set,undo,config){
   const size=zoom===1?fit:(zoom*100)+'% auto'
   const id=props.image
   let valid=true,objectURL
-  undo.push(()=>{valid=false;if(objectURL)URL.revokeObjectURL(objectURL)})
+  undo.push(()=>{
+    valid=false
+    if(!objectURL)return
+    if(kind==='img'&&el.currentSrc===objectURL)revoked.set(el,objectURL)
+    URL.revokeObjectURL(objectURL)
+  })
   const token=String(++counter)
   function style(pseudo){
     const sheet=doc.createElement('style')
@@ -56,16 +66,16 @@ export function paintImage(node,props,set,undo,config){
     if(!valid||!el.isConnected)return
     const image='url("'+path+'")'
     if(kind==='img'){
-      const box=el.getBoundingClientRect()
+      // The resolved CSS dimensions already use the correct box model and local scale.
+      const {width,height}=doc.defaultView.getComputedStyle(el)
       if(id){
         for(const source of el.closest('picture')?.querySelectorAll('source')||[])attr(source,'srcset',null,undo)
         attr(el,'srcset',null,undo)
         attr(el,'src',path,undo)
       }
-      if(box.width&&box.height){
-        set(el,'box-sizing','border-box')
-        set(el,'width',box.width+'px')
-        set(el,'height',box.height+'px')
+      if(parseFloat(width)&&parseFloat(height)){
+        set(el,'width',width)
+        set(el,'height',height)
       }
       set(el,'object-fit',fit)
       set(el,'object-position',position)

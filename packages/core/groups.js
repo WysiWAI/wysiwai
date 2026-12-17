@@ -62,13 +62,30 @@ export function project(ctx){
   }
   ctx.baseRoots ||= roots.slice()
   roots.splice(0,roots.length,...ctx.baseRoots)
-  const register=list=>{
+  // A manual group can temporarily borrow members from automatic groups.
+  // Restore their original children before applying the current draft again.
+  function register(list,parent){
+    const visible=[]
     for(const n of list){
-      if(n.virtual)byId.set(key(n),n)
-      register(n.children)
+      if(n.virtual){
+        n.base??={name:n.name,children:n.children.slice()}
+        n.children=n.base.children.slice()
+        const group=stored.get(key(n))
+        if(group?.split){
+          register(n.children,parent)
+          visible.push(...n.children)
+          continue
+        }
+        n.name=group?.name||n.base.name
+        byId.set(key(n),n)
+      }
+      n.parent=parent
+      register(n.children,n)
+      visible.push(n)
     }
+    list.splice(0,list.length,...visible)
   }
-  register(roots)
+  register(roots,null)
   if(!ctx.clusters){
     ctx.clusters=[]
     if(ctx.config.recognition==='next'){
