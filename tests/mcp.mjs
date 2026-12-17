@@ -22,7 +22,7 @@ export async function mcp(b,run){
         return JSON.parse(r.content[0].text)
       }
       const tools=(await client.listTools()).tools.map(t=>t.name).sort()
-      assert.deepEqual(tools,['changes','export','layers','open','propose','selection','versions','writeback'])
+      assert.deepEqual(tools,['changes','design','export','layers','open','propose','selection','versions','writeback'])
       const selectionError=async()=> (await client.callTool({name:'selection',arguments:{}})).content[0].text
       if(id==='Before')return assert.match(await selectionError(),/No project/i)
       const opened=await call('open',{target:t.root})

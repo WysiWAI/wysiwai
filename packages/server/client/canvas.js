@@ -1,5 +1,7 @@
 import {key} from './core/groups.js'
 import {keyOf,encodeRow} from './core/draft.js'
+import {measure} from './core/swatches/measure.js'
+import {design} from './core/swatches/design.js'
 function describe(n){
   const el=n.el,cs=el&&getComputedStyle(el)
   return {selector:key(n),type:n.type,name:n.name,text:el?.textContent.trim().slice(0,400),
@@ -16,12 +18,18 @@ function compare(versions,{left,right}){
     return [{...encodeRow(after||before),from:before?.to??after.from,to:after?.to??before.from}]
   })
 }
+const piece=(text,offset,size=12000)=>({chunk:text.slice(offset,offset+size),next:offset+size<text.length?offset+size:null})
 export async function execute(handle,{tool,args}){
   const s=handle.session
   const {offset=0,limit=20,query='',section='elements'}=args
   let rows,ownerNotes
   switch(tool){
     case 'propose':return s.proposals.add(args)
+    case 'design':{
+      const groups=measure(s),notes=s.reasons.list()
+      return {revision:s.draft.revision,...piece(design(groups,notes,s.reasons.attach(groups)),offset),
+        ownerNotes:offset?undefined:notes.map(({target:{places,...target},why,avoid})=>({target,why,avoid}))}
+    }
     case 'selection':rows=s.units.map(describe);break
     case 'layers':rows=[...s.byId.values()].filter(n=>!query||[n.name,n.type,n.el?.textContent].join(' ').toLowerCase().includes(query.toLowerCase()));break
     case 'versions':{
@@ -32,8 +40,7 @@ export async function execute(handle,{tool,args}){
     case 'export':case 'changes':{
       const doc=JSON.parse((await handle.exportChanges()).json)
       if(tool==='export'){
-        const text=JSON.stringify(doc),size=12000
-        return {chunk:text.slice(offset,offset+size),revision:doc.revision,next:offset+size<text.length?offset+size:null}
+        return {revision:doc.revision,...piece(JSON.stringify(doc),offset)}
       }
       const views=[doc,...doc.otherViews]
       const collect=field=>views.flatMap(v=>v[field].map(row=>({...row,viewport:v.viewport})))

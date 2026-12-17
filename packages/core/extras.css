@@ -126,3 +126,19 @@ main:has(.minimap.compact)>output {left:var(--edge);right:auto;bottom:16px}
 .titled {display:inline-flex;align-items:center;gap:5px}
 .proposals .titled {color:var(--blue);flex:1}
 .titled svg {width:18px;height:18px;flex:none}
+.reason-fields {display:grid;gap:6px;padding:6px 0 10px;grid-column:1/-1}
+.reason-fields label {display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:start;font-size:12px}
+.reason-fields span {color:var(--muted);line-height:32px}
+.reason-fields textarea {height:auto;min-height:32px;resize:none;margin:0;padding:6px 8px;font-size:12px;line-height:1.6;field-sizing:content;max-height:120px}
+.page-reason summary,.part-reason summary {font-size:12px}
+.swatches .page-reason {padding:0;border:0}
+.swatches .page-reason summary {padding-inline:0}
+.part-reason {padding:0 16px 8px}
+.swatches .swatch>[data-reason] {position:absolute;top:4px;right:4px;width:24px;min-height:24px;height:24px;padding:4px;color:var(--muted);background:var(--paper);opacity:0;border-radius:5px}
+.swatches .swatch>[data-reason] svg {width:16px;height:16px;display:block}
+.swatches .swatch:is(:hover,:focus-within)>[data-reason],.swatches [data-reason]:is(.filled,[aria-expanded=true]) {opacity:1}
+.swatches [data-reason]:is(.filled,[aria-expanded=true]) {color:var(--blue)}
+@media(hover:none) {.swatches .swatch>[data-reason] {opacity:1}}
+:is([data-kind=Color],[data-kind=Size],[data-kind=Space]) {grid-auto-flow:dense}
+.gone {flex:1;min-width:0}
+[data-gone] .gone i {height:22px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line)}

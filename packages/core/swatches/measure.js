@@ -41,7 +41,7 @@ export function measure(ctx){
     const original=[...g.names].find(n=>/^--[\w-]+$/.test(n)&&!used.has(n))
     let name=original||`--${g.kind.toLowerCase()}-${i+1}`
     while(used.has(name))name+='-copy'
-    g.name=name;used.add(name)
+    g.name=name;g.custom=!!original;used.add(name)
   }
   return out
 }

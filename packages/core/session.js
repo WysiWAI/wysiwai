@@ -1,4 +1,5 @@
 import {proposals} from './proposals.js'
+import {reasons} from './swatches/reasons.js'
 import {trText} from './locales/index.js'
 import {images} from './image/image.js'
 import {editor} from './text/text.js'
@@ -39,6 +40,7 @@ export function start(doc,ui,config,state){
       ctx.cursor.afterRender()
       ctx.selection.paint()
     }}
+  ctx.reasons=reasons(ctx)
   ctx.arrange=arrangement(ctx)
   ctx.order=ordering(ctx)
   ctx.rulers=rulers(ctx)
@@ -58,7 +60,10 @@ export function start(doc,ui,config,state){
   })
   function schedule(){
     clearTimeout(timer)
-    timer=setTimeout(()=>{if(!disposed&&!ctx.preview&&!ctx.folded)scan()},100)
+    timer=setTimeout(()=>{
+      if(ctx.reasons.composing)return schedule()
+      if(!disposed&&!ctx.preview&&!ctx.folded)scan()
+    },100)
   }
   function watch(){
     observer.takeRecords()

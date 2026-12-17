@@ -50,7 +50,7 @@ async function tools(s,command='showflat',args=['mcp']){
   const client=new Client({name:'preview',version:'1'})
   try{
     await client.connect(new StdioClientTransport({command,args,cwd:s.cwd,env:s.env}))
-    assert.equal((await client.listTools()).tools.length,8)
+    assert.equal((await client.listTools()).tools.length,9)
     const result=await client.callTool({name:'open',arguments:{target:join(s.cwd,'site')}})
     assert.equal(JSON.parse(result.content[0].text).browserConnected,false)
   }finally{await client.close()}
@@ -193,7 +193,7 @@ export async function release(b,run){
       await p.locator('#undo').click();await p.locator('#undo').waitFor({state:'hidden'})
       assert.deepEqual(fs.readFileSync(page),Buffer.from(html));assert.ok(!fs.existsSync(image))
       assert.equal(text(join(s.cwd,'site/before.svg')),svg)
-      return 'local, global, npx start, MCP open + eight tools, text/image/note, confirm and byte undo'
+      return 'local, global, npx start, MCP open + nine tools, text/image/note, confirm and byte undo'
     }finally{await p?.close();await app?.stop();t.remove()}
   })
   await run('ReleaseArchive',()=>{

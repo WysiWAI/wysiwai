@@ -6,6 +6,7 @@ import {layoutRows,geometry,css,elementRow,round} from './apply.js'
 import {effects} from './effects/panel.js'
 import {describe} from './effects/model.js'
 import {notes} from './notes.js'
+import {partReason} from './swatches/reasons.js'
 import {filters,readFilters} from './materials.js'
 import {ancestors} from './recognize/layers.js'
 import {variableRow,padding} from './variables.js'
@@ -232,7 +233,7 @@ export function properties(ctx){
 
     if(images)section(trText('navigatorImage')).append(images)
     effects(ctx,node,section)
-    pane.append(note)
+    pane.append(note,partReason(ctx,node))
     if(asset?.reason)section(trText('configArtwork')).append(make('small',{},asset.reason))
     else if(asset){
       const group=section(trText('configArtwork'))

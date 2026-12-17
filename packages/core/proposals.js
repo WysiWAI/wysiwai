@@ -4,6 +4,7 @@ import {elementRow,css} from './apply.js'
 import {fragments} from './text/text.js'
 import {keyOf} from './draft.js'
 import {identity} from './recognize/identity.js'
+import {fieldsOf,longest} from './swatches/reasons.js'
 
 export function proposals(ctx){
   const {draft,storage,ui}=ctx
@@ -24,7 +25,15 @@ export function proposals(ctx){
     for(const k of new Set([...prev.keys(),...next.keys()]))if(prev.get(k)!==next.get(k))changed[k]=draft.revision
     save()
   }
+  // A design note is pinned to its target when it arrives. Measured names may shift later.
+  function memo(item){
+    const found=item.memo||ctx.reasons.locate(item.selector)
+    if(!found||!item.value.trim()||item.value.length>longest)return
+    const from=ctx.reasons.read(found.old||found.target)[item.property]
+    return {memo:found,row:{from},stale:'from' in item&&item.from!==from}
+  }
   function resolve(item){
+    if(fieldsOf.includes(item.property))return memo(item)
     const node=ctx.byId.get(item.selector)
     if(!node?.el||item.fingerprint&&item.fingerprint!==identity(node.el).fingerprint)return
     const {property,value}=item
@@ -44,9 +53,15 @@ export function proposals(ctx){
   function accept(set){
     const matches=set.map(resolve)
     if(!matches.every(Boolean)||set.length>1&&matches.some(m=>m.stale))return render()
-    if(!ctx.revisions.add(t('aiVersion')))return
-    ctx.commit(matches.map(m=>m.row),null,t('aiMark'))
+    const edits=matches.filter(m=>!m.memo)
+    if(edits.length&&!ctx.revisions.add(t('aiVersion')))return
+    if(edits.length)ctx.commit(edits.map(m=>m.row),null,t('aiMark'))
+    set.forEach((item,i)=>{
+      const m=matches[i].memo
+      if(m)ctx.reasons.write(m.target,{[item.property]:item.value},m.old||m.target)
+    })
     remove(set)
+    if(edits.length<set.length){ctx.nav.render();ctx.props.show(false)}
   }
   function render(){
     drawer.hidden=!items.length
@@ -59,18 +74,19 @@ export function proposals(ctx){
     for(const item of items){
       const m=resolve(item),yes=btn(t('aiAccept'),()=>accept([item])),no=btn(t('aiNo'),()=>remove([item]))
       yes.disabled=!m;yes.dataset.accept='';no.dataset.decline=''
-      drawer.append(div('proposal',make('strong',{},item.selector+' · '+item.property),
-        div('',(m?.row.from||'')+' → '+item.value),div('',item.reason),
-        div('warn',!m?t('aiMissing'):m.stale?t('aiStale'):''),div('row',yes,no)))
+      drawer.append(div('proposal',make('strong',{},m?.memo?m.memo.label+' · '+t(item.property):item.selector+' · '+item.property),
+        div('',(m?.row.from?m.row.from+' → ':m?.memo?'':' → ')+item.value),div('',item.reason),
+        div('warn',!m?t('aiMissing'):m.stale?t(m.memo?'whyStale':'aiStale'):''),div('row',yes,no)))
     }
   }
   function add(item){
     if(item.baseRevision>draft.revision||items.some(i=>keyOf(i)===keyOf(item)))throw Error()
     const m=resolve(item)
     if(!m)throw Error()
-    items.push({...item,fingerprint:m.row.fingerprint})
+    items.push(m.memo?{...item,memo:m.memo,from:m.row.from}:{...item,fingerprint:m.row.fingerprint})
     save();render();ctx.selection.paint()
     return {queued:true,conflict:m.stale}
   }
-  return {add,render,dispose:()=>drawer.remove(),marks:()=>items.map(i=>resolve(i)?.node.el).filter(Boolean)}
+  ctx.reasons.watchers.add(()=>{if(items.some(i=>i.memo))render()})
+  return {add,render,dispose:()=>drawer.remove(),marks:()=>items.map(i=>resolve(i)?.node?.el).filter(Boolean)}
 }

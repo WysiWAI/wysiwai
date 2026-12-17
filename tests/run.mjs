@@ -38,6 +38,7 @@ try{
   await (await import('./appearance.mjs')).appearance(b,run)
   await (await import('./mcp.mjs')).mcp(b,run)
   await (await import('./swatches.mjs')).swatches(b,run)
+  await (await import('./reasons.mjs')).reasons(b,run)
   await (await import("./local.mjs")).local(b,run)
   await (await import("./refine.mjs")).standalone(b,run)
   await (await import("./refine.mjs")).refine(b,run)

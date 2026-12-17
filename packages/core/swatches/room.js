@@ -1,10 +1,11 @@
 import {hex} from '../ink.js'
-import {make,div,btn} from '../ui.js'
+import {make,div,btn,group} from '../ui.js'
 import {trText as t} from '../locales/index.js'
 import {download} from '../export.js'
 import {elementRow} from '../apply.js'
 import {measure,categories,similar} from './measure.js'
 import {design,tokens,reconcile} from './design.js'
+import {page,token,reasonButton,reasonFields} from './reasons.js'
 function value(g){
   if(g.kind==='Shadow')return g.value.replace(/rgba?\([^)]+\)/g,v=>value({kind:'Color',value:v}))
   return g.kind==='Color'?hex(g.value)?.toUpperCase()||g.value:g.value
@@ -31,11 +32,12 @@ export function room(ctx,list){
   const {selected}=state
   const items=()=>groups.filter(g=>selected.has(g.key))
   let result
-  function refresh(){result=reconcile(diff,state.original,design(items()))}
+  const store=ctx.reasons,{pairs,gone}=store.attach(groups)
+  function refresh(){result=reconcile(diff,state.original,design(items(),store.list(),store.attach(groups)))}
   function save(css){
     if(!items().length)return ctx.ui.tell(t('swChoose'))
-    if(css)download('tokens.css',tokens(items()),'text/css')
-    else download('DESIGN.md',result(),'text/markdown')
+    if(css)download('tokens.css',tokens(items(),store.list()),'text/css')
+    else{refresh();download('DESIGN.md',result(),'text/markdown')}
   }
   const all=make('input',{type:'checkbox',checked:items().length===groups.length})
   all.dataset.all=''
@@ -75,7 +77,11 @@ export function room(ctx,list){
       sample.ariaLabel=check.ariaLabel=names+' '+value(g)+' × '+g.uses.size
       sample.replaceChildren(preview(g),div('sample-label',value(g),make('small',{},String(g.uses.size))))
       if(names)sample.append(make('small',{},names))
-      wall.append(div('swatch',check,sample))
+      const swatch=div('swatch',check,sample),target=token(g)
+      const reason=reasonButton(store,target,pairs.get(g)?.target||target,swatch,state,g.key)
+      swatch.append(reason.toggle)
+      wall.append(swatch)
+      if(state.open?.key===g.key)reason.show(state.open.field,state.open.caret)
       const near=previous.find(x=>similar(x,g))
       if(near){
         const merge=btn(t('swMerge')+' '+value(g)+' → '+value(near),()=>{
@@ -88,5 +94,15 @@ export function room(ctx,list){
     }
     box.append(wall)
   }
+  // Values that left the page keep their notes, since a rejected color is often the point of the note.
+  if(gone.length){
+    const old=make('section',{},make('strong',{},t('whyGone')))
+    old.dataset.gone=''
+    for(const {target} of gone)old.append(div('swatch',div('gone',preview(target),value(target))),reasonFields(store,target))
+    box.append(old)
+  }
+  const told=store.read(page),whole=group(t('whyPage'),!!(told.why||told.avoid))
+  whole.classList.add('page-reason');whole.append(reasonFields(store,page))
+  box.querySelector('.swatch-tools').after(whole)
   toggle();refresh();list.append(box)
 }

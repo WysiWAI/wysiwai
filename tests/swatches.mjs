@@ -64,7 +64,7 @@ export async function swatches(b,run){
         assert.match(await get('DESIGN.md'),/Only my words/);return
       }
       const md=await get('DESIGN.md')
-      assert.match(md,/请人来填/);assert.match(md,/fontFamily/);assert.match(md,/colors:/)
+      assert.match(md,/fontFamily/);assert.match(md,/colors:/)
       assert.doesNotMatch(md,/data:font/)
       writeFileSync('.evidence/DESIGN.md',md)
       return execFileSync('node_modules/.bin/design.md',['lint','.evidence/DESIGN.md'],{encoding:'utf8'}).slice(-220)

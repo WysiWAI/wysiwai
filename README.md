@@ -42,7 +42,7 @@ Ask the assistant to open the same absolute folder path you used. By default Sho
 
 Double-click a heading, type a shorter one and press Enter. Click a picture and choose **Replace image**. Pick a local image. In **Note to AI**, describe the crop you want, then click outside the field.
 
-Open **Swatches** and click a color to outline its uses. Choose **Export** to select samples, compare a previous DESIGN.md or save CSS variables. Font names reference your system fonts.
+Open **Swatches** and click a color to outline its uses. Choose **Export** to select samples, compare a previous DESIGN.md or save CSS variables. Font names reference your system fonts. Hover a value and click its note icon to write down why you chose it, or what it must never become. A layer has the same two fields under **Design notes**. Both files carry one source mark, and the notes travel with DESIGN.md, so the next assistant knows what to leave alone. DESIGN.md follows the [open format published by Google Labs](https://github.com/google-labs-code/design.md).
 
 ![Samples from the current page](docs/palette.jpg)
 
