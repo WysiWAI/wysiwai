@@ -25,6 +25,23 @@ export function layoutRows(node,start,changes){
     (k==='x'||k==='y'?0:start[k])+'px',round(v)+'px'))
 }
 
+// Rules in the page that would quietly overrule a new width.
+export function room(cs,el,width){
+  const out={},size=parseFloat(width),px=v=>/^[\d.]+px$/.test(v)?parseFloat(v):null
+  if(px(cs.maxWidth)!==null&&px(cs.maxWidth)<size)out['max-width']='none'
+  if(px(cs.minWidth)!==null&&px(cs.minWidth)>size)out['min-width']='0px'
+  const outer=el.parentElement&&css(el.parentElement)
+  if(/flex/.test(outer?.display)&&/^row/.test(outer.flexDirection)){
+    if(cs.flexGrow!=='0')out['flex-grow']='0'
+    if(cs.flexBasis!=='auto')out['flex-basis']='auto'
+  }
+  if([...el.childNodes].some(n=>n.nodeType===3&&n.data.trim())){
+    if(cs.whiteSpace==='nowrap'&&cs.textOverflow!=='ellipsis')out['white-space']='normal'
+    if(cs.wordBreak==='keep-all'&&cs.overflowWrap==='normal')out['overflow-wrap']='anywhere'
+  }
+  return out
+}
+
 export function painter(doc,config){
   const undo=[]
   let serial=0
@@ -86,14 +103,13 @@ export function painter(doc,config){
           set(el,'translate','calc('+tx+' + '+(x || '0px')+') calc('+ty+' + '+(y || '0px')+')')
         }
         if(width || height)set(el,'box-sizing','border-box')
-        if(width)set(el,'width',width)
+        if(width)for(const [k,v] of Object.entries({...room(cs,el,width),width}))set(el,k,v)
         if(height)set(el,'height',height)
       }
       const fx={}
       for(const [key,value] of Object.entries(styles)){
         if(key.startsWith('text.')||key==='placeholder'||key==='alt'){
-          if(!setFragment(el,key,value,undo))missing.add(path)
-          else if(value.includes('\n'))set(el,'white-space','pre-wrap')
+          if(!setFragment(el,key,value,undo,set))missing.add(path)
         }
         else if(key.startsWith('filter.'))fx[key.slice(7)]=value
         else set(el,key,value)

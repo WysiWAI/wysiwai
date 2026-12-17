@@ -2,6 +2,7 @@ import {styles} from './styles.mjs'
 import {place} from './place.mjs'
 import {resolveFile} from './policy.mjs'
 import {prepare} from './apply.mjs'
+import {tidy,joins} from '../core/text/lines.js'
 import {readFileSync,realpathSync,existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {createHash} from 'node:crypto'
@@ -52,6 +53,32 @@ function attribute(node,name){
   const end=node.start+m.index+m[0].length-1
   return {start:end-m[2].length+2,end,value:decode(m[3]??m[4])}
 }
+// A line typed into the editor is a line on the page, not a blank in the source.
+const typed=s=>escape(s).replaceAll('\n','<br>')
+// Rewrites words and breaks as one stretch. Breaks that stay keep their own tag.
+function rewrite(page,node,{from,to}){
+  const inner=page.nodes.filter(n=>n.start>node.start&&n.end<=node.end)
+  if(inner.some(n=>n.tag!=='br'||n.parent!==node))return
+  const list=[...page.text.filter(n=>n.parent===node),...inner].sort((a,b)=>a.start-b.start)
+  if(!list.length||list.some((n,i)=>i&&n.start!==list[i-1].end))return
+  const segments=[''],breaks=[]
+  for(const n of list)n.tag?(breaks.push(n.raw),segments.push('')):segments[segments.length-1]+=n.raw
+  if(/[{}]/.test(from)||tidy(segments.map(decode))!==from)return
+  const lines=to.split('\n'),edge=/^(\s*)[\s\S]*?(\s*)$/
+  while(lines.length<segments.length&&!segments.slice(lines.length).join('').trim())lines.push('')
+  const same=lines.length===segments.length
+  const value=lines.map((line,i)=>{
+    const [,a,z]=edge.exec(segments[i]??'')
+    return (i?breaks[i-1]??'<br>':'')+(same||!i?a:'')+escape(line)+(same?z:i===lines.length-1?edge.exec(segments.at(-1))[2]:'')
+  }).join('')
+  return {start:list[0].start,end:list.at(-1).end,value}
+}
+function loosen(page,node){
+  const list=[...page.text,...page.nodes.filter(n=>n.tag==='br')].filter(n=>n.start>node.start&&n.end<=node.end).sort((a,b)=>a.start-b.start)
+  const found=joins(list.map(n=>n.tag?{br:n}:{text:decode(n.raw)})),breaks=list.filter(n=>n.tag)
+  const edits=breaks.flatMap((n,i)=>found[i]===null?[]:[{start:n.start,end:n.end,value:found[i]}])
+  return edits.length?edits:undefined
+}
 const unique=list=>list.length===1?list[0]:null
 function locate(page,row){
   if(!page||row.review)return
@@ -59,11 +86,16 @@ function locate(page,row){
   const id=/^#([\w-]+)$/.exec(selector)?.[1]
   const target=id&&unique(page.nodes.filter(n=>attribute(n,'id')?.value===id))
   if(id&&(!target||row.tag&&target.tag!==row.tag))return
+  if(['text.lines','text.breaks'].includes(property)){
+    const spot=place(page,row,{attribute,decode})
+    if(!spot||row.tag&&spot.tag!==row.tag)return
+    return property==='text.lines'?rewrite(page,spot,row):loosen(page,spot)
+  }
   if(property.startsWith('text.')){
     const spot=place(page,row,{attribute,decode}),same=page.text.filter(n=>decode(n.raw)===from)
     const hit=unique(spot?same.filter(n=>n.parent===spot):same)
     if(hit?.parent&&(!id||hit.parent===target)&&(!row.tag||hit.parent.tag===row.tag)&&!/[{}]/.test(from)){
-      return {start:hit.start,end:hit.end,value:escape(to)}
+      return {start:hit.start,end:hit.end,value:from.includes('\n')||hit.parent.tag==='pre'?escape(to):typed(to)}
     }
   }
   if(!target)return
@@ -178,7 +210,7 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false,origin
       continue
     }
     const change=locate(doc.versionName?null:page,row)
-    if(change){edits.push(change);written.push({...row,file})}
+    if(change){edits.push(...[change].flat());written.push({...row,file})}
     else manual.push(row)
   }
   const sources=written.filter(r=>r.source&&!r.plan)

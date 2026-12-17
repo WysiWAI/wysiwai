@@ -19,7 +19,8 @@ function position(ctx,groupNode){
   const grid=div('coords')
   for(const [prop,label] of Object.entries({x:'X',y:'Y',width:'W',height:'H'})){
     const size=prop==='width'||prop==='height'
-    const edits=v=>items.flatMap(({node,start})=>layoutRows(node,start,{[prop]:size?v:start[prop]+v-last[prop]}))
+    const loose=prop==='width'?items.flatMap(({node})=>ctx.text.unbreak(node)):[]
+    const edits=v=>items.flatMap(({node,start})=>layoutRows(node,start,{[prop]:size?v:start[prop]+v-last[prop]})).concat(v===last[prop]?[]:loose)
     const field=numeric(label,last[prop],v=>ctx.commit(edits(v)),size?{min:1}:{})
     if(items.some(o=>o.start[prop]!==last[prop])){
       field.value=''

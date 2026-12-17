@@ -35,6 +35,7 @@ try{
   await (await import('./desk.mjs')).desk(b,run)
   await (await import('./names.mjs')).names(b,run)
   await (await import('./guide.mjs')).guide(b,run)
+  await (await import('./lines.mjs')).lines(b,run)
   await (await import('./release.mjs')).release(b,run)
   await examples(b,run)
   await (await import('./appearance.mjs')).appearance(b,run)

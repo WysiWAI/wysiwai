@@ -1,5 +1,6 @@
 import {match} from './core/recognize/identity.js'
 import {material} from './core/materials.js'
+import {room} from './core/apply.js'
 // The browser can count actual matches. The writer independently checks the
 // file, declaration boundaries and allowed values before touching source.
 function origin(doc,el,property,width){
@@ -85,6 +86,7 @@ export function annotate(s,doc){
       if(from&&!['translate','filter'].includes(k))r.from=from
       r.plan={tag:el.localName,values:{...values},rules:{},expected:{}}
       if(['x','y','width','height'].includes(r.property)&&style.display==='inline')r.plan.values.display='inline-block'
+      if(r.property==='width')Object.assign(r.plan.values,room(style,el,r.to))
       if(['width','height'].includes(r.property)&&style.boxSizing!=='border-box')r.plan.values['box-sizing']='border-box'
       for(const prop in r.plan.values)r.plan.rules[prop]=origin(s.doc,el,prop,v.viewport)
       plans.push([r.plan,el])

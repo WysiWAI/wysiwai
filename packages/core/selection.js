@@ -1,7 +1,7 @@
 import {trText} from './locales/index.js'
 import {union,align,neighbors,measure,coversText} from './guides.js'
 import {geometry,layoutRows} from './apply.js'
-import {hit,enclosed} from './recognize/layers.js'
+import {hit,enclosed,selector} from './recognize/layers.js'
 import {div,track} from './ui.js'
 
 const coords=(x,y)=>({left:x+'px',top:y+'px'})
@@ -63,8 +63,10 @@ export function selection(ctx){
     if(rects.length>1)outline('outline',box)
     const side=rects.length>1?Infinity:Math.min(box.width,box.height)*s
     const gap=side<48?6:0
+    const only=ctx.picked.length===1&&ctx.nodes.get(ctx.picked[0])?.type==='text'&&box.width*s>=48
     for(const dir of directions){
-      if(side<16||gap&&dir.length===1)continue
+      const wing=only&&/^[ew]$/.test(dir)
+      if(!wing&&(side<16||gap&&dir.length===1))continue
       const lx=dir.includes('w')?box.left:dir.includes('e')?box.right:box.left+box.width/2
       const ty=dir.includes('n')?box.top:dir.includes('s')?box.bottom:box.top+box.height/2
       const handle=put('handle',x(lx)+(dir.includes('w')?-gap:gap),y(ty)+(dir.includes('n')?-gap:gap))
@@ -151,22 +153,27 @@ export function selection(ctx){
     const s=scale()
     let edits=[]
     active=true
+    // Words follow the width of their box and the box grows to fit them. Only the top and bottom set a height.
+    const loose=/[ew]/.test(dir)?group.flatMap(({node})=>ctx.text.unbreak(node)):[]
+    const fits=node=>dir.length===2&&node.type==='text'&&!node.painted
+    const tall=group.filter(({node})=>fits(node)).flatMap(({node})=>ctx.draft.rows.filter(r=>r.property==='height'&&r.selector===selector(node.el)).map(r=>({...r,to:null})))
     track(e,ev=>{
       const dx=Math.round((ev.clientX-e.clientX)/s)
       const dy=Math.round((ev.clientY-e.clientY)/s)
       edits=group.flatMap(({node,start})=>{
         const props={}
         if(/[ew]/.test(dir))props.width=Math.max(1,start.width+(dir.includes('w')?-dx:dx))
-        if(/[ns]/.test(dir))props.height=Math.max(1,start.height+(dir.includes('n')?-dy:dy))
+        if(/[ns]/.test(dir)&&!fits(node))props.height=Math.max(1,start.height+(dir.includes('n')?-dy:dy))
         if(dir.includes('w'))props.x=start.x+start.width-props.width
-        if(dir.includes('n'))props.y=start.y+start.height-props.height
+        if(dir.includes('n')&&props.height)props.y=start.y+start.height-props.height
         return layoutRows(node,start,props)
-      })
+      }).concat(dx?loose:[],tall)
       ctx.tryEdits(edits)
     },()=>{
       active=false
       ctx.cursor.drag(false)
       ctx.commit(edits)
+      if(loose.length&&edits.includes(loose[0]))ui.tell(trText('flowed'))
     })
   }
 
@@ -316,7 +323,7 @@ export function selection(ctx){
   win.addEventListener('scroll',paint,opts)
   canvas.addEventListener('scroll',paint,opts)
   overlay.addEventListener('pointerdown',resize,opts)
-  return {paint,flash,show,hover:n=>{hover=n;paint()},dispose(){
+  return {paint,flash,show,busy:()=>active,hover:n=>{hover=n;paint()},dispose(){
     win.cancelAnimationFrame(hoverFrame)
     controller.abort()
     clearTimeout(measureTimer)

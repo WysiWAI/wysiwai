@@ -1,4 +1,5 @@
-import {make,div,options} from '../ui.js'
+import {make,div,btn,options} from '../ui.js'
+import {own,linesOf,setLines,setData,setFlow,flow,loose} from './lines.js'
 import {elementRow} from '../apply.js'
 import {resolve} from '../recognize/layers.js'
 import {trText as t} from '../locales/index.js'
@@ -7,19 +8,22 @@ export function fragments(el){
   if(el.matches('picture'))el=el.querySelector('img')||el
   if(el.matches('img'))return [{key:'alt',value:el.getAttribute('alt')||''}]
   if(el.matches('textarea,input'))return [{key:'placeholder',value:el.getAttribute('placeholder')||''}]
+  const lines=linesOf(el)
+  if(lines)return [{key:'text.lines',...lines}]
   const parts=[]
-  el.childNodes.forEach((n,i)=>{
+  own(el).forEach((n,i)=>{
     if(n.nodeType===3&&n.data.trim())parts.push({key:'text.'+i,value:n.data,node:n})
   })
   return parts
 }
-export function setFragment(el,key,value,undo){
+export function setFragment(el,key,value,undo,set){
   if(key==='alt'&&el.matches('picture'))el=el.querySelector('img')||el
-  const node=key.startsWith('text.')?el.childNodes[Number(key.slice(5))]:null
+  if(key==='text.lines')return setLines(el,value,undo,set)
+  if(key==='text.breaks')return setFlow(el,undo,set)
+  const node=key.startsWith('text.')?own(el)[Number(key.slice(5))]:null
   if(node?.nodeType===3){
-    const before=node.data
-    undo.push(()=>{if(node.data===value)node.data=before})
-    node.data=value
+    if(value.includes('\n')&&!node.data.includes('\n'))set(el,'white-space','pre-wrap')
+    setData(node,value,undo)
     return true
   }
   if(!['placeholder','alt'].includes(key))return false
@@ -61,12 +65,29 @@ function trouble(el){
 export function editor(ctx){
   let active
   const counts=new Map()
+  // Older drafts kept one edit for each side of a break. They fold into the single edit that replaces them.
+  function rows(node,part,value){
+    const row={...elementRow(node,part.key,t('content'),part.value,value),kind:'content',tag:node.el.localName}
+    if(part.key!=='text.lines')return [row]
+    const old=ctx.draft.rows.filter(r=>r.selector===row.selector&&/^text\.\d+$/.test(r.property))
+    if(!old.length)return [row]
+    const first=new Map(old.map(r=>[own(node.el)[Number(r.property.slice(5))],r.from]))
+    return [...old.map(r=>({...r,to:null})),{...row,from:linesOf(node.el,n=>first.get(n)??n.data).value}]
+  }
+  // What it takes for the words to follow the width of their box. Empty when nothing holds them.
+  function unbreak(node){
+    if(!node?.text||node.virtual)return []
+    const [part]=fragments(node.el)
+    if(part?.key==='text.lines'){
+      const value=flow(part.value)
+      return value===part.value?[]:rows(node,part,value)
+    }
+    return flowing(node)||!loose(node.el)?[]:[{...elementRow(node,'text.breaks',t('breaks'),'<br>','—'),kind:'content',tag:node.el.localName}]
+  }
+  const flowing=node=>ctx.draft.rows.find(r=>r.property==='text.breaks'&&resolve(ctx.doc,r.selector)===node.el)
   function commit(targets,value){
-    const edits=targets.filter(([,part])=>part.value!==value).map(([node,part])=>{
-      const r=elementRow(node,part.key,t('content'),part.value,value)
-      counts.delete(r.selector)
-      return {...r,kind:'content',tag:node.el.localName}
-    })
+    const edits=targets.filter(([,part])=>part.value!==value).flatMap(([node,part])=>rows(node,part,value))
+    for(const r of edits)counts.delete(r.selector)
     if(!edits.length)return
     const before=targets.map(([node])=>trouble(node.el))
     ctx.commit(edits)
@@ -113,6 +134,9 @@ export function editor(ctx){
       },()=>{input.value=part.value;input.blur()})
       container.append(block)
     })
+    const loosen=unbreak(node),held=flowing(node)
+    if(loosen.length)container.append(div('actions',btn(t('unbreak'),()=>ctx.commit(loosen,null,t('unbreak')))))
+    else if(held)container.append(div('actions',btn(t('rebreak'),()=>ctx.commit([{...held,to:null}],null,t('rebreak')))))
   }
   function begin(node,event){
     if(!node||node.virtual||!ctx.layers.allowed(node))return false
@@ -130,7 +154,7 @@ export function editor(ctx){
     const frame=rect(ctx.ui.frame)
     const scale=frame.width/doc.defaultView.innerWidth
     const range=doc.createRange()
-    range.selectNodeContents(part.node)
+    range.selectNodeContents(part.segments?el:part.node)
     const r=range.getBoundingClientRect()
     Object.assign(input.style,{left:frame.left+r.left*scale-4+'px',top:frame.top+r.top*scale-4+'px',
       width:Math.max(110,r.width*scale+20)+'px',height:Math.max(38,r.height*scale+18)+'px',
@@ -146,15 +170,28 @@ export function editor(ctx){
     bindings(input,()=>finish(true),()=>finish(false))
     ctx.ui.app.append(input)
     input.focus()
-    const index=caret?.offsetNode===part.node?caret.offset:part.value.length
+    const index=place(part,caret)
     input.setSelectionRange(index,index)
     return true
+  }
+  // Where a click on the page lands in the box, counting the lines above it.
+  function place(part,caret){
+    const line=part.segments?.findIndex(s=>s.includes(caret?.offsetNode))??-1
+    if(line<0)return caret?.offsetNode===part.node?caret.offset:part.value.length
+    const list=part.value.split('\n'),near=caret.offsetNode.data.slice(0,caret.offset).replace(/\s+/g,' ').trimStart().length
+    return list.slice(0,line).join('\n').length+(line?1:0)+Math.min(near,list[line]?.length||0)
+  }
+  // Only a node that holds an edit and lost it counts as page code at work.
+  function lost(row,el,node){
+    if(row.kind!=='content'||resolve(ctx.doc,row.selector)!==el)return false
+    if(row.property==='text.lines')return linesOf(el)?.value!==row.to
+    return own(el)[Number(row.property.slice(5))]===node&&node.data!==row.to
   }
   function observe(records){
     for(const r of records){
       if(r.type!=='characterData')continue
       const el=r.target.parentElement
-      const row=ctx.draft.rows.find(x=>x.kind==='content'&&resolve(ctx.doc,x.selector)===el&&x.to!==r.target.data)
+      const row=ctx.draft.rows.find(x=>lost(x,el,r.target))
       if(!row)continue
       const prev=counts.get(row.selector)||[]
       const times=prev.filter(time=>performance.now()-time<2000)
@@ -167,5 +204,5 @@ export function editor(ctx){
     ctx.ui.tell(t('controlled'))
     return true
   }
-  return {panel,begin,observe,controlled,dispose(){active?.remove();active=null}}
+  return {panel,begin,observe,controlled,unbreak,dispose(){active?.remove();active=null}}
 }

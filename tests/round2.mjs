@@ -129,7 +129,8 @@ export async function round2(b,run,chosen){
     await shot(p,'round2/moving')
     await p.mouse.up()
     const handles=await u.locator('.handle').evaluateAll(a=>a.map(e=>getComputedStyle(e).cursor===e.dataset.handle+'-resize'))
-    assert.ok(handles.length===(Math.min(r.width,r.height)<16?0:Math.min(r.width,r.height)<48?4:8)&&handles.every(Boolean))
+    const small=Math.min(r.width,r.height),words=await p.evaluate(()=>window.wysiwai.session.units[0]?.type==='text')&&r.width>=48
+    assert.ok(handles.length===(small<48?(small<16?0:4)+(words?2:0):8)&&handles.every(Boolean))
     await click('预览模式')
     assert.equal(await cursor(el),'crosshair')
     return {hover,live,handles:handles.length,preview:'crosshair'}

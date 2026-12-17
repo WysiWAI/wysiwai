@@ -36,8 +36,11 @@ export function start(doc,ui,config,state){
   const ctx={...state,storage,startKey,doc,ui,config,draft,title,paint,units:[],picked:[],token:null,
     select,pick,resolve,enter,commit,history,scan,refresh,dispose,clear,
     tryEdits(edits){
+      // Our own strokes are not page code at work, so they never reach the observer.
+      noticed(observer.takeRecords())
       ctx.cursor.beforeRender()
       paint.render(draft.merge(edits))
+      observer.takeRecords()
       ctx.cursor.afterRender()
       ctx.selection.paint()
     }}
@@ -55,14 +58,15 @@ export function start(doc,ui,config,state){
   ctx.selection=selection(ctx)
   if(config.collaborative)ctx.proposals=proposals(ctx)
   const stop=grouping(ctx)
-  const observer=new MutationObserver(records=>{
+  const noticed=records=>{
     ctx.text.observe(records)
     if(records.some(r=>r.type!=='childList'||[...r.addedNodes,...r.removedNodes].some(n=>!['wysiwai-paper','wysiwai-ink'].includes(n.localName))))schedule()
-  })
+  }
+  const observer=new MutationObserver(noticed)
   function schedule(){
     clearTimeout(timer)
     timer=setTimeout(()=>{
-      if(ctx.reasons.composing)return schedule()
+      if(ctx.reasons.composing||ctx.selection.busy())return schedule()
       if(!disposed&&!ctx.preview&&!ctx.folded)scan()
     },100)
   }
