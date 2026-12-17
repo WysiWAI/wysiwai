@@ -44,13 +44,18 @@ export async function market(b,run){
     try{
       const mark=await u.locator('.brand svg').first().evaluate(n=>n.outerHTML)
       await p.setViewportSize({width:512,height:512})
-      await p.setContent('<body style="margin:0;background:#195ecc"><style>svg{width:100%;height:100%;fill:none;stroke:#fcfdff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}</style>'+mark)
+      await p.setContent('<body style="margin:0;background:#ffe885"><style>svg{width:100%;height:100%;fill:none;stroke:#683f3a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}</style>'+mark)
       const png=await p.screenshot({path:'.evidence/market-icon.png'})
       const committed=readFileSync('integrations/claude/showflat/icon.png')
       assert.equal(committed.readUInt32BE(16),512)
       assert.equal(committed.readUInt32BE(20),512)
       assert.equal(committed[25],2)
       assert.equal(committed.subarray(1,4).toString(),'PNG')
+      const corner=await p.evaluate(async src=>{
+        const image=new Image();image.src=src;await image.decode()
+        const c=document.createElement('canvas').getContext('2d');c.drawImage(image,0,0);return [...c.getImageData(4,4,1,1).data]
+      },'data:image/png;base64,'+committed.toString('base64'))
+      assert.deepEqual(corner,[255,232,133,255])
       return [committed.length,png.length]
     }finally{await p.close()}
   })

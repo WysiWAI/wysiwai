@@ -36,6 +36,7 @@ try{
   await (await import('./release.mjs')).release(b,run)
   await examples(b,run)
   await (await import('./appearance.mjs')).appearance(b,run)
+  await (await import('./colors.mjs')).colors(b,run)
   await (await import('./mcp.mjs')).mcp(b,run)
   await (await import('./swatches.mjs')).swatches(b,run)
   await (await import('./reasons.mjs')).reasons(b,run)

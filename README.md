@@ -2,6 +2,8 @@
 
 [简体中文](README.zh-CN.md)
 
+**What you see is what AI sees.** Point on the page, not in a prompt.
+
 Edit a local web page by clicking on it, then review the exact changes with your coding assistant in the same browser tab.
 
 **Early release (0.1.0).** You need Node 20.19 or newer with npm (24 is what we test with) and a Chromium browser such as Chrome or Edge. Developed on macOS. Safari, Firefox, Windows and Linux have had little or no hands-on testing, so please report what breaks.

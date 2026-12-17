@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+**你看见的，AI 也看见。** 少费口舌，直接指给 AI 看。
+
 在自己的网页上点中一处，改字、换图，或者留一句话。AI 能看到你指的地方，提议改成什么样，写回前你能对着原稿核对整批改动。
 
 **早期版本（0.1.0）。** 需要 Node 20.19 以上（带 npm，我们平时用 24 测）和 Chrome、Edge 这类 Chromium 系浏览器。一直在 macOS 上做的，Windows、Linux、Safari、Firefox 几乎没有上手试过，遇到毛病请告诉我们。没有 Node 可以把这段发给自己的 AI。

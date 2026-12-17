@@ -1,5 +1,6 @@
 {
   "name": "showflat",
+  "description": "Point on the page, not in a prompt. Edit local web pages and review AI suggestions in WysiWAI.",
   "private": true,
   "scripts": {"pack:preview": "node scripts/pack.mjs", "pack:release": "node scripts/pack.mjs --release"},
   "type": "module",

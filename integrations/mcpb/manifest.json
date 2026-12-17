@@ -3,7 +3,7 @@
   "name": "showflat",
   "display_name": "WysiWAI",
   "version": "0.1.0",
-  "description": "Propose and review edits to a local page together in WysiWAI.",
+  "description": "Point on the page, not in a prompt. Propose and review edits to a local page in WysiWAI.",
   "author": {
     "name": "WysiWAI maintainers"
   },

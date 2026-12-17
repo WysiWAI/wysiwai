@@ -1,16 +1,34 @@
+.app {
+  --paper:#fff9ef;
+  --ink:#4a2a26;
+  --muted:#77574f;
+  --accent:#683f3a;
+  --red:#b8263c;
+  --line:#e8dbd0;
+  --wash:#f5ece3;
+  --tint:#fff0b8;
+  --desk:#eee6e0;
+  --tick:#b79f94;
+  /* These sit on the visitor's page, so they stay the same in dark mode. */
+  --mark:#683f3a;
+  --on-mark:#fff9ef;
+  --veil:rgb(104 63 58 / 14%);
+  --measure:#cd2945;
+}
 .app[data-mode=dark] {
   color-scheme:dark;
-  --paper:#22262d;
-  --ink:#f1f4fa;
-  --muted:#b3bdcc;
-  --blue:#87baff;
-  --red:#ff8895;
-  --line:rgb(205 221 255 / 12%);
-  --wash:rgb(205 221 255 / 7%);
-  --tint:rgb(99 165 255 / 17%);
-  --desk:#12151a;
+  --paper:#3b261b;
+  --ink:#fff3de;
+  --muted:#d6bea8;
+  --accent:#ffe885;
+  --red:#ffaba0;
+  --line:#59402f;
+  --wash:#4a3124;
+  --tint:#664623;
+  --desk:#2b1a12;
+  --tick:#8d7462;
 }
-.app[data-mode=dark] main,.map-image,.compare-pane {background:var(--desk,#ebeef3)}
+.map-image,.compare-pane {background:var(--desk)}
 .app .board,.app iframe {background:white}
 .app iframe {color-scheme:light dark}
 .preferences {margin-left:auto}
@@ -27,11 +45,9 @@
 .settings label+label {margin-top:8px}
 .settings label select {width:140px;height:32px}
 .app .selected,.app .outline,.app .tag,.app .guide,.app .distance {
-  box-shadow:0 0 0 2px #fff,0 0 0 3px #12151a91;
+  box-shadow:0 0 0 2px #fff,0 0 0 3px #2b1a1291;
 }
-.app .guide,.app .distance,.app .tag {box-shadow:0 0 0 1px white,0 0 0 2px #12151a99}
-.app .distance.parent {background:var(--paper)}
-.app .distance.equal,.app .crop span {color:white}
-.app[data-mode=dark] .crop span {color:var(--paper)}
+.app .guide,.app .distance,.app .tag {box-shadow:0 0 0 1px white,0 0 0 2px #2b1a1299}
+.app .distance.equal {color:white}
 .add-image label {display:flex;align-items:center;gap:5px}
-.add-image input[type=checkbox] {width:16px;height:16px;accent-color:var(--blue)}
+.add-image input[type=checkbox] {width:16px;height:16px;accent-color:var(--accent)}
