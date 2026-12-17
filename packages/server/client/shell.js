@@ -72,7 +72,7 @@ async function show(state){
   update(info)
   setInterval(()=>api('status').then(update).catch(failure),900)
 }
-let lastResult
+let lastResult,reviewId
 const wordsNow=()=>text===zh?words.zh:words.en
 function update({changed,undo,epoch,result}){
   if(epoch!=null&&info.epoch!==epoch){
@@ -201,6 +201,7 @@ async function review(doc){
   if(info.kind==='devserver')return download(doc)
   await saved
   const preview=await api('preview',doc)
+  reviewId=preview.reviewId
   present(doc,preview)
   return [...new Set([...preview.written,...preview.manual].map(r=>r.viewport))]
 }
@@ -211,7 +212,8 @@ $('#confirm').onclick=async e=>{
   if(!e.isTrusted)return
   dialog.close()
   try{
-    const r=await api('confirm')
+    const r=await api('confirm',reviewId)
+    if(r.stale)return notice(text.stale)
     receipt({...r,written:r.written.length})
     await refresh()
   }

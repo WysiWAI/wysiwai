@@ -51,6 +51,7 @@ export async function host(target,{data,allowWrite=false,launch}={}){
     const stored=db.get(id)
     const previous=db.get('recent').items||[]
     db.put('recent',{items:[next.identity,...previous.filter(n=>n!==next.identity)].slice(0,8)})
+    pending=null
     active=next;state=stored;name=id
     if(shell)register()
   }
@@ -81,9 +82,15 @@ export async function host(target,{data,allowWrite=false,launch}={}){
       case 'reply':return queue.reply(value)
       case 'status':return {epoch:state.epoch||0,result:state.result,changed:active.changed?.(),undo:!!state.undo}
       case 'reload':open(active.identity);return info()
-      case 'preview':pending=value;return write(value,true)
+      case 'preview':{
+        const result=write(value,true)
+        pending={doc:value,reviewId:secret(),epoch:state.epoch||0}
+        return {...result,reviewId:pending.reviewId}
+      }
       case 'confirm':{
-        const doc=pending;pending=null
+        if(!pending||pending.reviewId!==value||pending.epoch!==(state.epoch||0))return {stale:true}
+        const {doc}=pending
+        pending=null
         return write(doc,false)
       }
       case 'verified':

@@ -47,11 +47,17 @@ function parse(html){
   return {nodes,text,styles,head}
 }
 function attribute(node,name){
-  const attrs=[...node.raw.matchAll(/\s+([:\w.-]+)\s*=\s*("([^"]*)"|'([^']*)')/g)].filter(m=>m[1]===name)
+  // Consume whole values so text inside another attribute cannot become a match.
+  const attrs=[...node.raw.matchAll(/\s+([^\s=/>]+)\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>]+)/g)]
+    .filter(m=>m[1].toLowerCase()===name)
   if(attrs.length!==1)return
-  const m=attrs[0]
-  const end=node.start+m.index+m[0].length-1
-  return {start:end-m[2].length+2,end,value:decode(m[3]??m[4])}
+  const m=attrs[0],quoted=/^["']/.test(m[2])
+  const end=node.start+m.index+m[0].length
+  if(!quoted){
+    if(!['id','rel','href','data-wysiwai','src','srcset','alt','placeholder','aria-label'].includes(name))return
+    return {start:end-m[2].length,end,value:decode(m[2]),bare:true}
+  }
+  return {start:end-m[2].length+1,end:end-1,value:decode(m[2].slice(1,-1))}
 }
 // A line typed into the editor is a line on the page, not a blank in the source.
 const typed=s=>escape(s).replaceAll('\n','<br>')
@@ -93,7 +99,7 @@ function locate(page,row){
   }
   if(property.startsWith('text.')){
     const spot=place(page,row,{attribute,decode}),same=page.text.filter(n=>decode(n.raw)===from)
-    const hit=unique(spot?same.filter(n=>n.parent===spot):same)
+    const hit=spot&&unique(same.filter(n=>n.parent===spot))
     if(hit?.parent&&(!id||hit.parent===target)&&(!row.tag||hit.parent.tag===row.tag)&&!/[{}]/.test(from)){
       return {start:hit.start,end:hit.end,value:from.includes('\n')||hit.parent.tag==='pre'?escape(to):typed(to)}
     }
@@ -123,7 +129,7 @@ function locate(page,row){
   }
   if(['alt','placeholder'].includes(property)){
     const attr=attribute(target,property)
-    if(attr&&attr.value===from)return {...attr,value:escape(to)}
+    if(attr&&attr.value===from)return {...attr,value:attr.bare?'"'+escape(to)+'"':escape(to)}
   }
 }
 function install(root,row,assets,files){
