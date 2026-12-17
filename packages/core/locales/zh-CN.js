@@ -1,4 +1,5 @@
 export default {
+  "sizeLimited": "页面限制了尺寸，请在属性里查看实际宽高。",
   "pageBackground": "页面底色",
   "monoFace": "等宽",
   "systemFace": "系统字体",

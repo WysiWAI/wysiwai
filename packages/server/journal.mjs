@@ -30,7 +30,7 @@ function sync(dir){
   try{fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
 }
 const current=path=>fs.existsSync(path)?digest(fs.readFileSync(path)):null
-function replace(path,bytes,base,id){
+function replace(path,bytes,base,id,installed){
   const tmp=path+'.wysiwai-'+id
   try{
     if(bytes!=null){
@@ -41,6 +41,7 @@ function replace(path,bytes,base,id){
     if(bytes==null)fs.unlinkSync(path)
     else if(base===null)fs.linkSync(tmp,path)
     else fs.renameSync(tmp,path)
+    installed?.()
     sync(dirname(path))
   }finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp)}
 }
@@ -48,11 +49,11 @@ function checkpoint(dir,name){
   fs.writeFileSync(join(dir,name),'1',{flag:'wx',flush:true})
   sync(dir)
 }
-function restore(root,dir){
+function restore(root,dir,{undoing=false,limit=Infinity}={}){
   expect(fs.lstatSync(join(dir,'journal.json')).isFile())
   const items=JSON.parse(fs.readFileSync(join(dir,'journal.json'),'utf8'))
   const pending=[]
-  for(const {file,backup,base,next} of items){
+  for(const {file,backup,base,next} of items.slice(0,limit)){
     const path=safe(root,file)
     const now=current(path)
     if(now===base)continue
@@ -61,6 +62,8 @@ function restore(root,dir){
     expect(digest(data)===base)
     pending.push({path,data,next})
   }
+  // An external edit must fail preflight before we record an intent to undo.
+  if(undoing&&!fs.existsSync(join(dir,'undo')))checkpoint(dir,'undo')
   for(const {path,data,next} of pending.reverse())replace(path,data,next,randomUUID())
   checkpoint(dir,'restored')
   return pending.length
@@ -81,8 +84,7 @@ export function undo(root,id){
   const dir=join(folder(root),id)
   expect(fs.realpathSync(dir)===dir)
   if(fs.existsSync(join(dir,'restored')))return 0
-  if(!fs.existsSync(join(dir,'undo')))checkpoint(dir,'undo')
-  return restore(root,dir)
+  return restore(root,dir,{undoing:true})
 }
 export function transact(root,files,step,id='tx-'+randomUUID()){
   root=fs.realpathSync(root)
@@ -99,17 +101,18 @@ export function transact(root,files,step,id='tx-'+randomUUID()){
   fs.writeFileSync(join(dir,'journal.json'),JSON.stringify(rows),{flag:'wx',flush:true})
   checkpoint(dir,'ready')
   sync(dirname(dir))
+  let installed=0
   try{
     for(const [i,row] of rows.entries()){
       step?.(i)
       const path=safe(root,row.file)
-      replace(path,files[i].after,row.base,id)
+      replace(path,files[i].after,row.base,id,()=>installed++)
       expect(current(path)===row.next)
     }
     checkpoint(dir,'done')
     return id
   }catch(e){
-    const count=restore(root,dir)
+    const count=restore(root,dir,{limit:installed})
     throw Error(e.message+msg('rollback')+count)
   }
 }

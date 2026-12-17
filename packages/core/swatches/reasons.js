@@ -38,7 +38,7 @@ export function reasons(ctx){
   function write(target,changes,old=target){
     const all=list(),at=all.findIndex(e=>same(e.target,old))
     const next={...at<0?{}:all[at],target,...changes}
-    for(const k of fieldsOf){next[k]=(next[k]||'').trim().slice(0,longest);if(!next[k])delete next[k]}
+    for(const k of fieldsOf){next[k]=(next[k]||'').trim().slice(0,longest).replace(/[\uD800-\uDBFF]$/,'');if(!next[k])delete next[k]}
     if(at>=0)all.splice(at,1)
     if(fieldsOf.some(k=>next[k]))all.splice(at<0?all.length:at,0,next)
     try{

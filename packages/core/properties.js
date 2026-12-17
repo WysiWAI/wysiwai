@@ -21,17 +21,20 @@ function position(ctx,groupNode){
     const size=prop==='width'||prop==='height'
     const loose=prop==='width'?items.flatMap(({node})=>ctx.text.unbreak(node)):[]
     const edits=v=>items.flatMap(({node,start})=>layoutRows(node,start,{[prop]:size?v:start[prop]+v-last[prop]})).concat(v===last[prop]?[]:loose)
-    const field=numeric(label,last[prop],v=>ctx.commit(edits(v)),size?{min:1}:{})
-    if(items.some(o=>o.start[prop]!==last[prop])){
+    const mixed=items.some(o=>o.start[prop]!==last[prop])
+    const field=numeric(label,mixed?'':last[prop],v=>ctx.commit(edits(v)),size?{min:1}:{})
+    if(mixed){
       field.value=''
       field.placeholder=trText('propertiesMixed')
     }
     const grip=make('span',{title:trText('propertiesDragToAdjustPixels')},label)
     grip.onpointerdown=e=>{
+      let moved=false
       track(e,ev=>{
+        moved=true
         field.value=Math.max(size?1:-Infinity,round(last[prop]+(ev.clientX-e.clientX)*(ev.shiftKey?10:1)))
         ctx.tryEdits(edits(Number(field.value)))
-      },()=>ctx.commit(edits(Number(field.value))))
+      },()=>{if(moved&&field.value)ctx.commit(edits(Number(field.value)))})
     }
     grid.append(make('label',{},grip,field))
   }
@@ -70,9 +73,9 @@ export function properties(ctx){
   editsTab.title=trText('baste')
   tabs.append(propsTab,editsTab)
   ui.rightContent.replaceChildren(tabs,scroller)
-  let changes=false
+  let changes=ctx.showChanges??false
   function show(on){
-    changes=on
+    ctx.showChanges=changes=on
     render(true)
   }
   function section(name){
@@ -190,7 +193,7 @@ export function properties(ctx){
       control.append(input)
     }else{
       const unit=kind==='weight'?'':'px'
-      const number=Number.isFinite(n)?round(n):0
+      const number=Number.isFinite(n)?round(n):''
       const box=numeric(label,number,v=>commit(v+unit))
       if(!Number.isFinite(n)){
         box.value=''
@@ -219,7 +222,7 @@ export function properties(ctx){
     const note=notes(ctx,node,trail)
     const images=ctx.images.panel(node)
     const add=(section,key,label,kind)=>field(section,node,key,label,cs.getPropertyValue(key),model.get(el,key),kind)
-    if(el.textContent.trim() || el.matches('input,textarea,img,picture')){
+    if(node.text || el.textContent.trim() || el.matches('input,textarea,img,picture')){
       const text=section(trText('groupsText'))
       ctx.text.panel(text,node)
       if(!el.matches('img,picture')){
@@ -253,12 +256,13 @@ export function properties(ctx){
       reset.title=trText('propertiesResetAllFourFilters')
       group.append(reset)
     }
-    if(padding.some(k=>parseFloat(cs.getPropertyValue(k)))){
+    const edited=k=>draft.rows.some(r=>r.property===k&&ctx.byId.get(r.selector)===node)
+    if(padding.some(k=>parseFloat(cs.getPropertyValue(k))||edited(k))){
       const pad=section(trText('propertiesPadding'))
       padding.forEach((k,i)=>add(pad,k,[trText('propertiesTop'),trText('propertiesRight'),trText('propertiesBottom'),trText('arrangeLeft')][i]))
     }
-    const radius=parseFloat(cs.borderRadius)
-    const fill=cs.backgroundColor!=='rgba(0, 0, 0, 0)'
+    const radius=parseFloat(cs.borderRadius)||edited('border-radius')
+    const fill=cs.backgroundColor!=='rgba(0, 0, 0, 0)'||edited('background-color')
     if(radius || fill){
       const surface=section(trText('propertiesAppearance'))
       if(radius)add(surface,'border-radius',trText('commandsRadius'))

@@ -1,6 +1,6 @@
 import {match} from './core/recognize/identity.js'
 import {material} from './core/materials.js'
-import {room} from './core/apply.js'
+import {dimensions} from './core/apply.js'
 // The browser can count actual matches. The writer independently checks the
 // file, declaration boundaries and allowed values before touching source.
 function origin(doc,el,property,width){
@@ -73,7 +73,7 @@ export function annotate(s,doc){
     for(const r of v.elements){
       const el=match(s.doc,r)
       if(!el){r.review=true;continue}
-      if(r.name===r.selector)r.name=s.nodes.get(el)?.name||el.textContent.trim().slice(0,32)||el.localName
+      if(r.name===r.selector)r.name=s.nodes.get(el)?.name||el.textContent.trim().slice(0,32).replace(/[\uD800-\uDBFF]$/,'')||el.localName
       if(v.viewport==='wide')delete r.review
       if(r.property.startsWith('text.')||['annotation','image','alt','placeholder','display'].includes(r.property))continue
       const asset=r.property.startsWith('filter.')&&material(el,s.config)
@@ -83,20 +83,25 @@ export function annotate(s,doc){
       if(!values)continue
       const style=win.getComputedStyle(el)
       const from=style.getPropertyValue(k)
-      if(from&&!['translate','filter'].includes(k))r.from=from
+      if(from&&!['translate','filter','width','height'].includes(k))r.from=from
       r.plan={tag:el.localName,values:{...values},rules:{},expected:{}}
       if(['x','y','width','height'].includes(r.property)&&style.display==='inline')r.plan.values.display='inline-block'
-      if(r.property==='width')Object.assign(r.plan.values,room(style,el,r.to))
-      if(['width','height'].includes(r.property)&&style.boxSizing!=='border-box')r.plan.values['box-sizing']='border-box'
+      if(['width','height'].includes(r.property))Object.assign(r.plan.values,dimensions(el,r.property,r.to))
       for(const prop in r.plan.values)r.plan.rules[prop]=origin(s.doc,el,prop,v.viewport)
-      plans.push([r.plan,el])
+      plans.push([r,el])
     }
     s.paint.render([...v.variables,...v.elements])
-    for(const [plan,el] of plans){
+    for(const [row,el] of plans){
+      const {plan,property}=row
+      if(['width','height'].includes(property)&&Math.abs(el.getBoundingClientRect()[property]-parseFloat(row.to))>.1){
+        row.review=true
+        delete row.plan
+        continue
+      }
       const cs=win.getComputedStyle(el)
       for(const prop in plan.values){
         plan.expected[prop]=cs.getPropertyValue(prop)
-        if(['translate','filter','backdrop-filter'].includes(prop))plan.values[prop]=el.style.getPropertyValue(prop)||plan.expected[prop]
+        if(['width','height','translate','filter','backdrop-filter'].includes(prop))plan.values[prop]=el.style.getPropertyValue(prop)||plan.expected[prop]
       }
     }
   })

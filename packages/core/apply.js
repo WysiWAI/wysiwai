@@ -25,20 +25,56 @@ export function layoutRows(node,start,changes){
     (k==='x'||k==='y'?0:start[k])+'px',round(v)+'px'))
 }
 
-// Rules in the page that would quietly overrule a new width.
-export function room(cs,el,width){
-  const out={},size=parseFloat(width),px=v=>/^[\d.]+px$/.test(v)?parseFloat(v):null
-  if(px(cs.maxWidth)!==null&&px(cs.maxWidth)<size)out['max-width']='none'
-  if(px(cs.minWidth)!==null&&px(cs.minWidth)>size)out['min-width']='0px'
-  const outer=el.parentElement&&css(el.parentElement)
-  if(/flex/.test(outer?.display)&&/^row/.test(outer.flexDirection)){
-    if(cs.flexGrow!=='0')out['flex-grow']='0'
-    if(cs.flexBasis!=='auto')out['flex-basis']='auto'
+// The inspector measures painted pixels. CSS translate uses parent coordinates,
+// while width and height also include the element's own scale.
+function scaleOf(el){
+  let x=1,y=1
+  for(let n=el;n;n=n.parentElement){
+    const cs=css(n)
+    if(cs.transform!=='none'){
+      const matrix=new DOMMatrixReadOnly(cs.transform)
+      if(matrix.is2D&&!matrix.b&&!matrix.c&&matrix.a>0&&matrix.d>0){
+        x*=matrix.a
+        y*=matrix.d
+      }
+    }
+    if(cs.scale&&cs.scale!=='none'){
+      const [a,b=a]=cs.scale.split(' ').map(Number)
+      if(a>0&&b>0){x*=a;y*=b}
+    }
   }
-  if([...el.childNodes].some(n=>n.nodeType===3&&n.data.trim())){
+  return {x,y}
+}
+function translation(el,cs,x,y){
+  const parent=scaleOf(el.parentElement)
+  const parts=cs.translate==='none'?[]:cs.translate.match(/calc\([^)]*\)|\S+/g)
+  const [tx='0px',ty='0px',tz]=parts
+  const add=(base,delta,factor)=>'calc('+base+' + '+((parseFloat(delta)||0)/factor)+'px)'
+  return [add(tx,x,parent.x),add(ty,y,parent.y),tz].filter(Boolean).join(' ')
+}
+
+export function dimensions(el,key,value){
+  const out={},cs=css(el),wide=key==='width'
+  const scale=scaleOf(el)
+  const sides=wide?['Left','Right']:['Top','Bottom']
+  const extra=cs.boxSizing==='border-box'?0:sides.reduce((sum,k)=>
+    sum+parseFloat(cs['padding'+k])+parseFloat(cs['border'+k+'Width']),0)
+  const size=Math.max(0,parseFloat(value)/(wide?scale.x:scale.y)-extra)
+  const max=cs.getPropertyValue('max-'+key),min=cs.getPropertyValue('min-'+key)
+  if(max!=='none'&&(!max.endsWith('px')||parseFloat(max)<size))out['max-'+key]='none'
+  if(min!=='auto'&&(!min.endsWith('px')||parseFloat(min)>size))out['min-'+key]='0px'
+  const outer=el.parentElement&&css(el.parentElement)
+  if(/flex/.test(outer?.display)&&/^row/.test(outer.flexDirection)===wide){
+    if(cs.flexGrow!=='0')out['flex-grow']='0'
+    if(cs.flexShrink!=='0')out['flex-shrink']='0'
+    if(cs.flexBasis!=='auto')out['flex-basis']='auto'
+    if(min==='auto')out['min-'+key]='0px'
+  }
+  if(wide&&el.textContent.trim()){
     if(cs.whiteSpace==='nowrap'&&cs.textOverflow!=='ellipsis')out['white-space']='normal'
     if(cs.wordBreak==='keep-all'&&cs.overflowWrap==='normal')out['overflow-wrap']='anywhere'
   }
+  out[key]=Number(size.toFixed(5))+'px'
   return out
 }
 
@@ -98,13 +134,16 @@ export function painter(doc,config){
       if(image||crop)paintImage(el,{image,crop},set,undo,config)
       if(x || y || width || height){
         if(cs.display==='inline')set(el,'display','inline-block')
-        if(x || y){
-          const [tx='0px',ty='0px']=cs.translate==='none'?[]:cs.translate.split(' ')
-          set(el,'translate','calc('+tx+' + '+(x || '0px')+') calc('+ty+' + '+(y || '0px')+')')
+        if(x||y)set(el,'translate',translation(el,cs,x,y))
+        if(width||height){
+          for(const k of Object.keys(styles))if(k.startsWith('padding')){
+            set(el,k,styles[k])
+            delete styles[k]
+          }
+          for(const [key,value] of Object.entries({width,height})){
+            if(value)for(const [k,v] of Object.entries(dimensions(el,key,value)))set(el,k,v)
+          }
         }
-        if(width || height)set(el,'box-sizing','border-box')
-        if(width)for(const [k,v] of Object.entries({...room(cs,el,width),width}))set(el,k,v)
-        if(height)set(el,'height',height)
       }
       const fx={}
       for(const [key,value] of Object.entries(styles)){

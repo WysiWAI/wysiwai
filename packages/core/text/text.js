@@ -1,28 +1,38 @@
 import {make,div,btn,options} from '../ui.js'
-import {own,linesOf,setLines,setData,setFlow,flow,loose} from './lines.js'
+import {hasEdit,own,linesOf,setLines,setData,setFlow,flow,loose} from './lines.js'
 import {elementRow} from '../apply.js'
 import {resolve} from '../recognize/layers.js'
 import {trText as t} from '../locales/index.js'
 
-export function fragments(el){
+export function fragments(el,nodes){
   if(el.matches('picture'))el=el.querySelector('img')||el
   if(el.matches('img'))return [{key:'alt',value:el.getAttribute('alt')||''}]
   if(el.matches('textarea,input'))return [{key:'placeholder',value:el.getAttribute('placeholder')||''}]
   const lines=linesOf(el)
   if(lines)return [{key:'text.lines',...lines}]
   const parts=[]
-  own(el).forEach((n,i)=>{
-    if(n.nodeType===3&&n.data.trim())parts.push({key:'text.'+i,value:n.data,node:n})
-  })
+  // Inline markup may have been folded into the selected layer by recognition.
+  function visit(parent,path){
+    own(parent).forEach((n,i)=>{
+      if(n.nodeType===3&&(n.data.trim()||hasEdit(n)))parts.push({key:path+i,value:n.data,node:n})
+      else if(n.nodeType===1&&!nodes?.has(n)&&n.matches('span,em,strong,b,i,u,s,small,mark,sub,sup,code')&&
+        n.getClientRects().length&&getComputedStyle(n).visibility==='visible')visit(n,path+i+'.')
+    })
+  }
+  visit(el,'text.')
   return parts
+}
+function textNode(el,key){
+  if(!/^text\.\d+(?:\.\d+)*$/.test(key))return
+  return key.slice(5).split('.').reduce((node,i)=>node&&own(node)[Number(i)],el)
 }
 export function setFragment(el,key,value,undo,set){
   if(key==='alt'&&el.matches('picture'))el=el.querySelector('img')||el
   if(key==='text.lines')return setLines(el,value,undo,set)
   if(key==='text.breaks')return setFlow(el,undo,set)
-  const node=key.startsWith('text.')?own(el)[Number(key.slice(5))]:null
+  const node=textNode(el,key)
   if(node?.nodeType===3){
-    if(value.includes('\n')&&!node.data.includes('\n'))set(el,'white-space','pre-wrap')
+    if(value.includes('\n')&&!node.data.includes('\n'))set(node.parentElement,'white-space','pre-wrap')
     setData(node,value,undo)
     return true
   }
@@ -37,7 +47,7 @@ function repeats(ctx,part){
   if(!ctx.contentIndex){
     const index=new Map()
     for(const node of ctx.nodes.values()){
-      for(const other of fragments(node.el)){
+      for(const other of fragments(node.el,ctx.nodes)){
         const id=key(other)
         if(!index.has(id))index.set(id,[])
         index.get(id).push([node,other])
@@ -77,7 +87,7 @@ export function editor(ctx){
   // What it takes for the words to follow the width of their box. Empty when nothing holds them.
   function unbreak(node){
     if(!node?.text||node.virtual)return []
-    const [part]=fragments(node.el)
+    const [part]=fragments(node.el,ctx.nodes)
     if(part?.key==='text.lines'){
       const value=flow(part.value)
       return value===part.value?[]:rows(node,part,value)
@@ -111,10 +121,10 @@ export function editor(ctx){
   }
   function panel(container,node){
     const el=node.el
-    const parts=fragments(el)
-    const parent=el.parentElement
-    const children=[...(parts[0]?.value.length===1?parent:el).children]
-    if(children.length>2&&children.every(c=>c.textContent.trim().length===1)){
+    const parts=fragments(el,ctx.nodes)
+    const single=parts.length===1&&parts[0].node?.parentElement===el&&Array.from(parts[0].value).length===1
+    const children=[...(single&&el.parentElement?el.parentElement:el).children]
+    if(children.length>2&&children.every(c=>Array.from(c.textContent.trim()).length===1)){
       container.append(make('small',{},t('pieces').replace('{n}',children.length)))
     }
     parts.forEach((part,i)=>{
@@ -141,9 +151,9 @@ export function editor(ctx){
   function begin(node,event){
     if(!node||node.virtual||!ctx.layers.allowed(node))return false
     const doc=ctx.doc
-    const caret=event&&doc.caretPositionFromPoint(event.clientX,event.clientY)
+    const caret=event&&doc.caretPositionFromPoint?.(event.clientX,event.clientY)
     const el=node.el
-    const parts=fragments(el)
+    const parts=fragments(el,ctx.nodes)
     const part=parts.find(p=>p.node&&p.node===caret?.offsetNode)||parts[0]
     if(!part?.node)return false
     active?.blur()
@@ -183,9 +193,11 @@ export function editor(ctx){
   }
   // Only a node that holds an edit and lost it counts as page code at work.
   function lost(row,el,node){
-    if(row.kind!=='content'||resolve(ctx.doc,row.selector)!==el)return false
-    if(row.property==='text.lines')return linesOf(el)?.value!==row.to
-    return own(el)[Number(row.property.slice(5))]===node&&node.data!==row.to
+    if(row.kind!=='content')return false
+    const target=resolve(ctx.doc,row.selector)
+    if(!target||!target.contains(node))return false
+    if(row.property==='text.lines')return linesOf(target)?.value!==row.to
+    return textNode(target,row.property)===node&&node.data!==row.to
   }
   function observe(records){
     for(const r of records){
