@@ -46,7 +46,10 @@ async function show(state){
     const input=$('#target')
     input.placeholder=input.ariaLabel=text.target
     $('form button').textContent=text.open
+    $('#sample span').textContent=text.sample
+    $('#sample').onclick=()=>api('sample',text===zh?'zh':'en').then(show).catch(failure)
     $('h3').textContent=text.recent
+    $('h3').hidden=!info.recent.length
     const open=value=>api('open',value.trim()).then(show).catch(failure)
     $('form').onsubmit=e=>{e.preventDefault();open(input.value)}
     document.ondragover=e=>e.preventDefault()

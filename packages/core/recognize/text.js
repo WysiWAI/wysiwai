@@ -5,6 +5,29 @@ const blocks='address,article,aside,blockquote,div,dl,fieldset,figcaption,figure
 const controls='button,input,textarea,select,summary,a[role=button],[role=button],[role=tab]'
 const separators=/^[\s|｜/\\·•・—–\-–—,，、:：;；]+$/u
 
+// Words that sit apart on the page need a space in their name. Inline pieces of one word do not.
+const apart=(outer,display)=>/flex|grid/.test(outer)||!/^(inline|contents|ruby)/.test(display)?' ':''
+export function words(el,limit=200){
+  let text=''
+  const style=n=>n.ownerDocument.defaultView.getComputedStyle(n).display
+  function walk(node,outer){
+    for(const child of node.childNodes){
+      if(text.length>limit)return
+      if(child.nodeType===3)text+=child.data
+      if(child.nodeType!==1||child.matches('script,style,template'))continue
+      if(child.localName==='br'){text+=' ';continue}
+      const display=style(child)
+      if(display==='none')continue
+      const gap=apart(outer,display)
+      text+=gap
+      walk(child,display)
+      text+=gap
+    }
+  }
+  if(el)walk(el,style(el))
+  return compact(text)
+}
+
 function ownVisibleText(rec){
   return visibleTextNodes(rec)
 }
@@ -66,13 +89,17 @@ function collect(rec,byElement,parts,elements){
       if(ownVisibleText(rec).includes(node)){
         parts.push(node.data)
         elements.add(node.parentElement)
-      }
+      }else if(!node.data.trim())parts.push(' ')
       continue
     }
     if(node.nodeType!==1)continue
+    if(node.localName==='br')parts.push(' ')
     const child=byElement.get(node)
-    if(child&&!boxVisible(child))continue
-    if(child)collect(child,byElement,parts,elements)
+    if(!child||!boxVisible(child))continue
+    const gap=apart(rec.display,child.display)
+    parts.push(gap)
+    collect(child,byElement,parts,elements)
+    parts.push(gap)
   }
 }
 
@@ -85,12 +112,17 @@ export function visibleStringExcept(rec,byElement,skip){
     for(const node of current.el.childNodes){
       if(node.nodeType===3){
         if(ownVisibleText(current).includes(node))parts.push(node.data)
+        else if(!node.data.trim())parts.push(' ')
         continue
       }
       if(node.nodeType!==1)continue
       const child=byElement.get(node)
+      if(node.localName==='br')parts.push(' ')
       if(!child||!boxVisible(child)||skip(child))continue
+      const gap=apart(current.display,child.display)
+      parts.push(gap)
       walk(child)
+      parts.push(gap)
     }
     const after=pseudos.find(([p])=>p==='::after')
     if(after)parts.push(after[1])
@@ -99,28 +131,7 @@ export function visibleStringExcept(rec,byElement,skip){
   return compact(parts.join(''))
 }
 
-export function visibleString(rec,byElement){
-  const parts=[]
-  function walk(current){
-    const pseudos=pseudoText(current,byElement)
-    const before=pseudos.find(([p])=>p==='::before')
-    if(before)parts.push(before[1])
-    for(const node of current.el.childNodes){
-      if(node.nodeType===3){
-        if(ownVisibleText(current).includes(node))parts.push(node.data)
-        continue
-      }
-      if(node.nodeType!==1)continue
-      const child=byElement.get(node)
-      if(child&&!boxVisible(child))continue
-      if(child)walk(child)
-    }
-    const after=pseudos.find(([p])=>p==='::after')
-    if(after)parts.push(after[1])
-  }
-  walk(rec)
-  return compact(parts.join(''))
-}
+export const visibleString=(rec,byElement)=>visibleStringExcept(rec,byElement,()=>false)
 
 export function textPlan(observation){
   const {records,byElement}=observation

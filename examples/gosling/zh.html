@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小鹅咖啡</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="goose" viewBox="0 0 48 60"><path fill="currentColor" stroke="none" d="M43 11.5c-2.8-.2-4.4-.5-5.4-1.5C36.4 6.8 34 4.5 30.7 4.5c-4.6 0-7.2 3.6-7 8.3.2 4.3 1.6 7.4 1.2 11.2-.3 2.7-2.3 4.3-5.3 4.9C12 30.4 6.5 32.6 1.5 31c1.4 9.5 8.6 15.5 17.5 15.5 8.7 0 14.6-5.3 14.8-13.3.1-5.6-2.2-9.8-2.3-14.7 0-2.2.7-3.6 2.4-4.2 2.6-.2 6.3-.7 9.1-2.8z"/><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M16.5 45.5v9.5h-4.5M16.5 55l3.5 1M23.5 45l2 9.5-4 1.5M25.5 54.5l4 .5"/></symbol>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M6 8h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8zM5 8h14M7 8l.7-3.2a1.5 1.5 0 0 1 1.5-1.2h5.6a1.5 1.5 0 0 1 1.5 1.2L17 8M6.6 13.2h10.8"/></symbol>
+<symbol id="leaf" viewBox="0 0 24 24"><path d="M6 18C3.8 11 9 4.8 19.5 4.5c.3 10.2-5 15.2-12 13.8M4.5 21c1.6-5.2 4.8-8.7 9.3-11"/></symbol>
+<symbol id="croissant" viewBox="0 0 24 24"><path d="M3 17.2c-.9-5.6 3.3-10.7 9-10.7s9.9 5.1 9 10.7c-.2 1.1-1.5 1.5-2.3.7-1.9-1.9-4-2.9-6.7-2.9s-4.8 1-6.7 2.9c-.8.8-2.1.4-2.3-.7zM9.2 7.1l1 8.1M14.8 7.1l-1 8.1M4.7 11.6l2.6 4.9M19.3 11.6l-2.6 4.9"/></symbol>
+<symbol id="bean" viewBox="0 0 24 24"><ellipse cx="8.6" cy="14" rx="4.7" ry="6.2" transform="rotate(38 8.6 14)"/><path d="M12.2 10.3c-3.7.9-2.5 4.3-7 7.4M12.6 6.8c1.7-2.6 4.6-3.5 6.7-1.9s2.2 5 .1 7.7c-1.3 1.6-2.9 2.5-4.5 2.5M19.6 5.2c-.5 3.6-3.6 2.7-4.6 6"/></symbol>
+<symbol id="bag" viewBox="0 0 24 24"><path d="M5.5 8.5h13l1 9.5a2.5 2.5 0 0 1-2.5 2.7H7A2.5 2.5 0 0 1 4.5 18zM8.5 11V7a3.5 3.5 0 0 1 7 0v4"/></symbol>
+<symbol id="find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 17c1-1.5 1-3 1-6.5a5 5 0 0 1 10 0c0 3.5 0 5 1 6.5zM10 20h4M12 5.5V4"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="M4 12h16m-5.5-5.5L20 12l-5.5 5.5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+</defs></svg>
+
+<nav class="top">
+  <a class="name" href="#"><svg aria-hidden="true"><use href="#goose"/></svg><span>小鹅咖啡</span></a>
+  <label class="find"><svg aria-hidden="true"><use href="#find"/></svg><input id="find-box" type="search" placeholder="找杯喝的" aria-label="搜索"></label>
+  <button class="round" id="bell" type="button" aria-label="消息" aria-expanded="false"><svg aria-hidden="true"><use href="#bell"/></svg><i></i></button>
+  <a class="me" href="#" aria-label="我的"><img src="img/me.webp" alt="" width="40" height="40"><span>小鹅</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+</nav>
+<p id="news" hidden>八点出炉新曲奇，有一块已经被咬过了。</p>
+
+<header class="show">
+  <div class="slide on">
+    <img src="img/hero.webp" alt="" width="2200" height="667">
+    <div class="pitch">
+      <h1 id="title">冰燕麦拿铁</h1>
+      <p id="intro">两份浓缩，冰燕麦奶</p>
+      <button class="main" id="cta" type="button" data-make="oat"><span>来一杯</span><svg aria-hidden="true"><use href="#go"/></svg></button>
+    </div>
+  </div>
+  <div class="slide">
+    <img src="img/sit.webp" alt="" width="2200" height="667">
+    <div class="pitch">
+      <h2>再坐一会儿</h2>
+      <p>第一杯小鹅拿铁，免费</p>
+      <button class="main" type="button" data-make="goose"><span>给我倒一杯</span><svg aria-hidden="true"><use href="#go"/></svg></button>
+    </div>
+  </div>
+  <div class="dots"><button type="button" aria-label="看第几张 1" aria-current="true"></button><button type="button" aria-label="看第几张 2" aria-current="false"></button></div>
+</header>
+
+<main>
+  <div class="kinds" role="group" aria-label="菜单分类">
+    <button type="button" data-kind="popular" aria-pressed="true"><svg aria-hidden="true"><use href="#goose"/></svg><span>人气</span></button>
+    <button type="button" data-kind="coffee" aria-pressed="false"><svg aria-hidden="true"><use href="#cup"/></svg><span>咖啡</span></button>
+    <button type="button" data-kind="tea" aria-pressed="false"><svg aria-hidden="true"><use href="#leaf"/></svg><span>茶</span></button>
+    <button type="button" data-kind="pastry" aria-pressed="false"><svg aria-hidden="true"><use href="#croissant"/></svg><span>面包</span></button>
+    <button type="button" data-kind="beans" aria-pressed="false"><svg aria-hidden="true"><use href="#bean"/></svg><span>豆子</span></button>
+  </div>
+  <div class="cards">
+    <article id="goose" data-kind="popular coffee">
+      <img src="img/goose.webp" alt="" width="1200" height="700">
+      <h3>小鹅拿铁</h3>
+      <b>免费</b>
+      <button type="button" data-make="goose" aria-label="加一份 小鹅拿铁"><svg aria-hidden="true"><use href="#plus"/></svg></button>
+    </article>
+    <article id="matcha" data-kind="popular tea">
+      <img src="img/matcha.webp" alt="" width="1200" height="700">
+      <h3>抹茶拿铁</h3>
+      <b>¥28</b>
+      <button type="button" data-make="matcha" aria-label="加一份 抹茶拿铁"><svg aria-hidden="true"><use href="#plus"/></svg></button>
+    </article>
+    <article id="caramel" data-kind="popular coffee">
+      <img src="img/caramel.webp" alt="" width="1200" height="700">
+      <h3>冰焦糖拿铁</h3>
+      <b>¥30</b>
+      <button type="button" data-make="caramel" aria-label="加一份 冰焦糖拿铁"><svg aria-hidden="true"><use href="#plus"/></svg></button>
+    </article>
+    <article id="oat" data-kind="coffee" hidden>
+      <img src="img/oat.webp" alt="" width="1200" height="700">
+      <h3>冰燕麦拿铁</h3>
+      <b>¥28</b>
+      <button type="button" data-make="oat" aria-label="加一份 冰燕麦拿铁"><svg aria-hidden="true"><use href="#plus"/></svg></button>
+    </article>
+    <article id="icedmatcha" data-kind="tea" hidden>
+      <img src="img/icedmatcha.webp" alt="" width="1200" height="700">
+      <h3>冰抹茶</h3>
+      <b>¥29</b>
+      <button type="button" data-make="icedmatcha" aria-label="加一份 冰抹茶"><svg aria-hidden="true"><use href="#plus"/></svg></button>
+    </article>
+    <article id="croissant" data-kind="pastry" hidden>
+      <img src="img/croissant.webp" alt="" width="1200" height="700">
+      <h3>可颂</h3>
+      <b>¥18</b>
+      <button type="button" data-make="croissant" aria-label="加一份 可颂"><svg aria-hidden="true"><use href="#plus"/></svg></button>
+    </article>
+    <article id="cookie" data-kind="pastry" hidden>
+      <img src="img/cookie.webp" alt="" width="1200" height="700">
+      <h3>黄油曲奇</h3>
+      <b>¥12</b>
+      <button type="button" data-make="cookie" aria-label="加一份 黄油曲奇"><svg aria-hidden="true"><use href="#plus"/></svg></button>
+    </article>
+    <article id="beans" data-kind="beans" hidden>
+      <img src="img/beans.webp" alt="" width="1200" height="700">
+      <h3>自家豆子</h3>
+      <b>¥88</b>
+      <button type="button" data-make="beans" aria-label="加一份 自家豆子"><svg aria-hidden="true"><use href="#plus"/></svg></button>
+    </article>
+  </div>
+  <p id="none" hidden>没有叫这个的</p>
+  <div class="end">
+    <div class="bar"><span class="sack"><svg aria-hidden="true"><use href="#bag"/></svg><i id="count">2</i></span><span id="sum"></span><button id="view" type="button"><span>看购物车</span><svg aria-hidden="true"><use href="#go"/></svg></button></div>
+    <div class="stamps"><strong>十杯换一只鹅</strong><span role="img" aria-label="已经喝了四杯"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+  </div>
+</main>
+
+<dialog id="make" aria-labelledby="make-name"><form method="dialog">
+  <button class="round x" value="no" aria-label="关掉" formnovalidate><svg aria-hidden="true"><use href="#close"/></svg></button>
+  <img id="make-photo" src="img/goose.webp" alt="">
+  <h2 id="make-name">小鹅拿铁</h2>
+  <div class="drink">
+    <fieldset><legend>杯型</legend><div class="sizes"><label><input type="radio" name="size" value="小">小</label><label><input type="radio" name="size" value="中" checked>中</label><label><input type="radio" name="size" value="大">大</label></div></fieldset>
+    <label class="field">奶<select id="milk"><option>燕麦奶</option><option>全脂奶</option><option>豆奶</option></select></label>
+    <label class="field">甜度<input id="sweet" type="range" min="0" max="4" value="1"></label>
+    <label class="switch">多一份浓缩<input id="shot" type="checkbox"></label>
+    <label class="field">杯子上写谁<input id="who" type="text" placeholder="小鹅" maxlength="20"></label>
+  </div>
+  <div class="last"><div class="step"><button type="button" aria-label="少一份"><svg aria-hidden="true"><use href="#minus"/></svg></button><span id="many">1</span><button type="button" aria-label="多一份"><svg aria-hidden="true"><use href="#plus"/></svg></button></div><button class="main" id="put" value="yes">放进购物车</button></div>
+</form></dialog>
+
+<dialog id="cart" aria-labelledby="cart-name"><form method="dialog">
+  <button class="round x" value="no" aria-label="关掉"><svg aria-hidden="true"><use href="#close"/></svg></button>
+  <h2 id="cart-name">购物车</h2>
+  <ul id="lines"></ul>
+  <p class="total">一共<b id="total"></b></p>
+  <button class="main" type="button" id="pay">下单</button>
+  <p id="done" role="status"></p>
+</form></dialog>
+<template id="line"><li><span></span><div class="step"><button type="button" aria-label="少一份"><svg aria-hidden="true"><use href="#minus"/></svg></button><span></span><button type="button" aria-label="多一份"><svg aria-hidden="true"><use href="#plus"/></svg></button></div><b></b></li></template>
+<script id="words" type="application/json">{"currency":"¥","digits":0,"free":"免费","items":"{n} 件","item":"1 件","found":"找到了","thanks":"好嘞{who}，五分钟。","empty":"先挑一样吧","guest":"小鹅","shot":"多一份浓缩","forWho":"给 {who}"}</script>
+<script type="module" src="page.js"></script>
+</body>
+</html>

@@ -44,6 +44,11 @@ export async function colors(b,run){
         await tab.click();await p.waitForTimeout(80)
         bad.push(...await u.evaluate((n,s)=>eval(s)(n.shadowRoot),weak('').slice(0,-2)))
       }
+      const swatch=u.locator('.swatches .swatch').first()
+      await swatch.hover();await swatch.locator('[data-reason]').click()
+      // A field without its own background falls back to the browser's cool gray at night.
+      const fields=await u.locator('.reason-fields:visible textarea').evaluateAll((all,code)=>all.map(n=>eval(code).rgba(getComputedStyle(n).backgroundColor)),meter)
+      assert.ok(fields.length);for(const [r,,blue] of fields)assert.ok(r>blue,'field '+[r,blue])
       await shot(p,'colors-'+mode)
       assert.deepEqual(bad,[])
       const marks=await u.evaluate((n,code)=>{

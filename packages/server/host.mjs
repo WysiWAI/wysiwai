@@ -4,7 +4,8 @@ import http from 'node:http'
 import {once} from 'node:events'
 import {randomBytes} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
-import {records,source} from './state.mjs'
+import {records,source,defaultData} from './state.mjs'
+import {sample,photo,beside} from './sample.mjs'
 import {permit,worker,resolveFile} from './policy.mjs'
 import {serve} from './sources/folder.mjs'
 const base=fileURLToPath(new URL('../',import.meta.url))
@@ -73,6 +74,7 @@ export async function host(target,{data,allowWrite=false,launch}={}){
     switch(op){
       case 'info':return info()
       case 'open':if(!active){open(value);return info()}break
+      case 'sample':if(!active){open(sample(beside(data||defaultData()),value));return info()}break
       case 'cache':if(value.epoch!==(state.epoch||0))return {stale:true}
         state.cache=value;db.put(name,state);return {}
       case 'take':return queue.take()
@@ -104,6 +106,7 @@ export async function host(target,{data,allowWrite=false,launch}={}){
   shell=await listen(async(req,res)=>{
     res.setHeader('Content-Security-Policy',`default-src 'self'; frame-ancestors 'none'; frame-src ${page.url}; style-src 'self' 'unsafe-inline'; base-uri 'none'`)
     if(req.method==='GET'){
+      if(req.url==='/sample.webp')return serve(photo,res)
       if(!['/','/shell.js','/locales/index.js','/actions.js','/locales/review.js'].includes(req.url))throw Error()
       return serve(resolveFile(base,'server/client/'+(req.url==='/'?'index.html':req.url.slice(1))),res)
     }

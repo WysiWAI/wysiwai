@@ -1,3 +1,4 @@
+import {place} from './place.mjs'
 import {fontList} from './font.mjs'
 import {readFileSync} from 'node:fs'
 import {stylesheet,ranges} from './stylesheet.mjs'
@@ -72,23 +73,12 @@ export function styles(options){
     for(const [k,v] of css)inlines.get(node).set(k,v)
     return true
   }
-  function structural(row){
-    let parent
-    for(const part of row.selector.split(' > ')){
-      const match=/^([a-z][\w-]*):nth-of-type\((\d+)\)$/.exec(part)
-      if(!match||(!parent&&match[1]!=='body'))return []
-      parent=page.nodes.filter(n=>n.tag===match[1]&&(!parent||n.parent===parent))[Number(match[2])-1]
-      if(!parent)return []
-    }
-    const text=page.text.filter(n=>n.start>parent.start&&n.end<=parent.end).map(n=>n.raw).join('').trim().replace(/\s+/g,' ').slice(0,80)
-    return row.fingerprint===[parent.tag,attribute(parent,'aria-label')?.value||attribute(parent,'alt')?.value||'',text].join('|')?[parent]:[]
-  }
   function add(row){
     const {viewport}=row
     const id=/^#([a-z_][\w-]*)$/i.exec(row.selector)?.[1]
-    const nodes=id?page.nodes.filter(n=>attribute(n,'id')?.value===id):structural(row)
+    const node=place(page,row,options)
     const {tag,rules,values}=row.plan,entries=Object.entries(values)
-    if(nodes?.length!==1||nodes[0].tag!==tag||!entries.length)return 'target'
+    if(node?.tag!==tag||!entries.length)return 'target'
     if(viewport!=='wide'&&!Object.hasOwn(media,viewport))return 'view'
     const actions=[],local=[]
     for(const [key,value] of entries){
@@ -102,11 +92,11 @@ export function styles(options){
     if(local.length){
       const sharedWidth=options.rows.some(r=>r.viewport!=='wide'&&r.selector===row.selector&&
         local.some(([key])=>Object.hasOwn(r.plan?.values||{},key)))
-      if(viewport==='wide'&&!sharedWidth&&!responsive.owns(nodes[0],id)){
-        if(!inline(nodes[0],local))return 'format'
+      if(viewport==='wide'&&!sharedWidth&&!responsive.owns(node,id)){
+        if(!inline(node,local))return 'format'
         targets.set(row,file)
       }else{
-        const problem=responsive.add(nodes[0],id,viewport,media[viewport]||"all",local)
+        const problem=responsive.add(node,id,viewport,media[viewport]||"all",local)
         if(problem)return problem
         targets.set(row,responsive.file)
       }

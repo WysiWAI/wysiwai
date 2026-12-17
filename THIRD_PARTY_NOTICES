@@ -1,11 +1,13 @@
 WysiWAI distribution credits
 
-The wordmark, ridge.svg, star.svg and sample page artwork are original and
+The wordmark, ridge.svg, star.svg, sample page artwork and photos are original and
 covered by the project Apache-2.0 license. The editor icons are adapted from
 or drawn in the manner of MingCute Icons (Apache-2.0,
 https://github.com/mingcute-design/mingcute-icons). The brush and pen icons
 were redrawn from brush_3_ai and pen_ai. The license text is in LICENSE. Screenshots show the supplied examples.
-System fonts are referenced by name. No font files are distributed.
+System fonts are referenced by name. One font file ships with the sample coffee
+shop: Gosling Serif, a renamed subset of Source Han Serif under the SIL Open
+Font License 1.1. Its license is in examples/gosling/fonts/OFL.txt.
 
 The browser editor has no runtime dependencies. The following list covers
 the stdio bundle module graph and the Rolldown emitter. Build and test tools

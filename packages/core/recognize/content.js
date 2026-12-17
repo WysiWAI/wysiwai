@@ -1,4 +1,5 @@
 import {boxVisible,paintVisible,visibleText,visiblePseudo} from './visibility.js'
+import {words} from './text.js'
 import {graphic,labelOf} from './graphics.js'
 
 const blocks='address,article,aside,blockquote,div,dl,fieldset,figure,footer,form,h1,h2,h3,h4,h5,h6,header,hr,main,nav,ol,p,pre,section,table,ul,li'
@@ -89,7 +90,7 @@ export function classify(rec,observation,textRoots,configured){
   if(button(rec,observation.byElement)){
     const own=rec.el.getAttribute('aria-label')||rec.el.getAttribute('alt')||rec.el.title
     const pseudo=['::before','::after'].map(p=>visiblePseudo(rec,p,observation.byElement)).find(p=>p&&/[\p{L}\p{N}]/u.test(p.content))?.content
-    const text=rec.el.matches('input,textarea,select')?rec.el.getAttribute('aria-label')||rec.el.placeholder||rec.el.value||rec.el.getAttribute('alt'):rec.el.textContent
+    const text=rec.el.matches('input,textarea,select')?rec.el.getAttribute('aria-label')||rec.el.placeholder||rec.el.value||rec.el.getAttribute('alt'):words(rec.el)
     return {type:'button',text:pseudo&&!text.trim()?pseudo:text,name:own||undefined}
   }
   const art=graphic(rec,observation.byElement)

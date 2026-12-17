@@ -3,6 +3,7 @@ import {reasons} from './swatches/reasons.js'
 import {trText} from './locales/index.js'
 import {images} from './image/image.js'
 import {editor} from './text/text.js'
+import {words} from './recognize/text.js'
 import {remember,identity} from './recognize/identity.js'
 import {confirmAction} from './dialog.js'
 import {layerTools} from './layer-tools.js'
@@ -154,7 +155,7 @@ export function start(doc,ui,config,state){
       if(row.kind!=='content'||paint.missing.has(row.selector))continue
       const n=ctx.nodes.get(target(row))
       if(!n||n.configured)continue
-      const value=(row.property.startsWith('text.')?n.el.textContent:row.to).trim().replace(/\s+/g,' ')
+      const value=row.property.startsWith('text.')?words(n.el):row.to.trim().replace(/\s+/g,' ')
       const prefix=n.initial.name.includes(' · ')?n.initial.name.split(' · ')[0]+' · ':''
       n.name=prefix+(value.length>16?value.slice(0,16)+'…':value)||trText('groupsText')
       n.search=value

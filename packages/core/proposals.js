@@ -6,6 +6,14 @@ import {keyOf} from './draft.js'
 import {identity} from './recognize/identity.js'
 import {fieldsOf,longest} from './swatches/reasons.js'
 
+const words={color:'commandsColor','background-color':'commandsFill','font-size':'arrangeFontSize','border-radius':'commandsRadius',width:'applyWidth',height:'applyHeight'}
+// Old words and new words already say what a text edit is. Other edits need a name.
+function title(item,match){
+  if(match?.memo)return match.memo.label+' · '+t(item.property)
+  if(!match)return item.selector
+  return item.property==='text'?'':match.node.name+' · '+t(words[item.property])
+}
+
 export function proposals(ctx){
   const {draft,storage,ui}=ctx
   const slot=draft.key+':proposals'
@@ -74,7 +82,8 @@ export function proposals(ctx){
     for(const item of items){
       const m=resolve(item),yes=btn(t('aiAccept'),()=>accept([item])),no=btn(t('aiNo'),()=>remove([item]))
       yes.disabled=!m;yes.dataset.accept='';no.dataset.decline=''
-      drawer.append(div('proposal',make('strong',{},m?.memo?m.memo.label+' · '+t(item.property):item.selector+' · '+item.property),
+      const head=title(item,m)
+      drawer.append(div('proposal',head?make('strong',{title:item.selector},head):'',
         div('',(m?.row.from?m.row.from+' → ':m?.memo?'':' → ')+item.value),div('',item.reason),
         div('warn',!m?t('aiMissing'):m.stale?t(m.memo?'whyStale':'aiStale'):''),div('row',yes,no)))
     }

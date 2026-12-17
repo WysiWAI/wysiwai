@@ -2,6 +2,9 @@ import {rawRect} from './geometry.js'
 import {setRoot} from './selector.js'
 
 const skip='script,style,template,link,br,option,datalist,noscript,wysiwai-paper,wysiwai-ink'
+const stock='defs,symbol,style,title,desc,metadata'
+// An icon sprite holds shapes for other places to use and draws nothing itself.
+const sprite=el=>el.localName==='svg'&&el.childElementCount>0&&[...el.children].every(c=>c.matches(stock))
 const opaque='img,svg,video,canvas,picture,input,textarea,select'
 
 export function observe(doc,config={}){
@@ -9,7 +12,7 @@ export function observe(doc,config={}){
   const rootClips=new Map()
   const hidden=config.hide||[]
   function ignored(el){
-    if(el.matches(skip))return true
+    if(el.matches(skip)||sprite(el))return true
     return hidden.some(s=>{try{return el.matches(s)}catch{return false}})
   }
   function rootClip(doc,win){

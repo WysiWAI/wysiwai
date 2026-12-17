@@ -130,3 +130,19 @@ export function gaps(boxes,axis){
   const lines=list.slice(1).map((x,i)=>segment(axis,list[i][b],x[a],(x[c]+x[d])/2,'equal'))
   return {list,values,space,lines}
 }
+
+// Does a label of this size, in page coordinates, sit on top of someone's words?
+export function coversText(doc,left,top,width,height){
+  const seen=new Set()
+  for(const h of [0,.5,1])for(const v of [0,.5,1]){
+    const el=doc.elementFromPoint(left+width*h,top+height*v)
+    if(el)seen.add(el)
+  }
+  for(const el of seen)for(const node of el.childNodes){
+    if(node.nodeType!==3||!node.data.trim())continue
+    const range=doc.createRange()
+    range.selectNodeContents(node)
+    for(const r of range.getClientRects())if(left<r.right&&r.left<left+width&&top<r.bottom&&r.top<top+height)return true
+  }
+  return false
+}

@@ -44,20 +44,19 @@ function repeats(ctx,part){
   return ctx.contentIndex.get(key(part))||[]
 }
 const rect=el=>el.getBoundingClientRect()
-function fit(el){
-  const a=rect(el)
-  if(el.clientWidth&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1))return false
-  const parent=el.parentElement
-  if(parent){
-    const r=rect(parent)
-    if(a.right>r.right+1||a.left<r.left-1)return false
-    for(const sib of parent.children){
-      if(sib===el||!sib.textContent.trim())continue
-      const b=rect(sib)
-      if(Math.min(a.right,b.right)>Math.max(a.left,b.left)+1&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1)return false
-    }
+// How far this text is cut off, out of its parent or on top of a neighbour, in pixels.
+function trouble(el){
+  const a=rect(el),parent=el.parentElement
+  const found={wide:el.clientWidth&&el.scrollWidth-el.clientWidth,tall:el.clientWidth&&el.scrollHeight-el.clientHeight,out:0,over:0}
+  if(!parent)return found
+  const r=rect(parent)
+  found.out=Math.max(0,a.right-r.right,r.left-a.left)
+  for(const sib of parent.children){
+    if(sib===el||!sib.textContent.trim())continue
+    const b=rect(sib),across=Math.min(a.right,b.right)-Math.max(a.left,b.left),down=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)
+    if(across>1)found.over=Math.max(found.over,down)
   }
-  return true
+  return found
 }
 export function editor(ctx){
   let active
@@ -69,8 +68,10 @@ export function editor(ctx){
       return {...r,kind:'content',tag:node.el.localName}
     })
     if(!edits.length)return
+    const before=targets.map(([node])=>trouble(node.el))
     ctx.commit(edits)
-    if(targets.some(([node])=>!fit(node.el)))ctx.ui.tell(t('overflow'))
+    // Tight headings spill a little by design, so only a spill that grows is worth a word.
+    if(targets.some(([node],i)=>Object.entries(trouble(node.el)).some(([k,v])=>v>Math.max(0,before[i][k])+1)))ctx.ui.tell(t('overflow'))
   }
   function bindings(input,accept,cancel){
     let composing=false

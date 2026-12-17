@@ -1,4 +1,5 @@
 import {paintVisible,paintDeclared,visiblePseudo,visibleTextNodes} from './visibility.js'
+import {words} from './text.js'
 
 const short=(s,n=24)=>s.length>n?s.slice(0,n)+'…':s
 const compact=s=>String(s??'').replace(/\s+/g,' ').trim()
@@ -7,19 +8,20 @@ const graphicCache=new WeakMap()
 
 export function labelOf(rec,byElement){
   const el=rec.el
-  const ownText=compact(el.textContent)
+  const ownText=words(el)
   const own=el.getAttribute('aria-label')||el.getAttribute('alt')
   if(own)return short(compact(own))
   const labelled=el.getAttribute('aria-labelledby')
   if(labelled){
     const target=el.ownerDocument.getElementById(labelled)
-    if(target?.textContent?.trim())return short(compact(target.textContent))
+    const text=words(target)
+    if(text)return short(text)
   }
   const parent=byElement?.get(el.parentElement)
   const inherited=parent?.el.getAttribute('aria-label')||parent?.el.getAttribute('alt')
   if(inherited)return short(compact(inherited))
   for(const sib of [el.nextElementSibling,el.previousElementSibling]){
-    const text=compact(sib?.textContent)
+    const text=words(sib)
     if(text)return short(text)
   }
   if(ownText&&!/^[\p{S}\s]+$/u.test(ownText))return short(ownText)
@@ -48,9 +50,12 @@ function isAvatar(rec){
   const text=compact(rec.el.textContent)
   if(text.length>2)return false
   if(!visibleTextNodes(rec).length&&!paintVisible(rec))return false
+  // A long pill with rounded ends is a control or a tag, not someone's picture.
+  const {width,height}=rec.box
+  if(Math.max(width,height)>Math.min(width,height)*1.5)return false
   const radius=Math.max(parseFloat(rec.style.borderTopLeftRadius)||0,parseFloat(rec.style.borderTopRightRadius)||0,
     parseFloat(rec.style.borderBottomLeftRadius)||0,parseFloat(rec.style.borderBottomRightRadius)||0)
-  return radius>=Math.min(rec.box.width,rec.box.height)*.4
+  return radius>=Math.min(width,height)*.4
 }
 
 function hasTextDeep(rec){

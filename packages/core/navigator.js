@@ -2,6 +2,7 @@ import {room} from './swatches/room.js'
 import {trText} from './locales/index.js'
 import {make,div,btn,icon,group} from './ui.js'
 import {ancestors} from './recognize/layers.js'
+import {words} from './recognize/text.js'
 import {px} from './export.js'
 
 export function navigatorPanel(ctx){
@@ -107,7 +108,7 @@ export function navigatorPanel(ctx){
       if(!n.children.length || q)arrow.style.visibility='hidden'
       if(n.children.length)row.setAttribute('aria-expanded',String(!!open))
       const heading=!n.virtual&&!n.configured&&n.type==='box'&&n.el.querySelector('h1,h2,h3,h4,h5,h6,strong')
-      const title=heading&&heading.textContent.trim()
+      const title=heading&&words(heading)
       const display=title?trText('deskCard')+' · '+title:n.name
       const name=btn(display,e=>{
         ctx.pick(n,e.shiftKey || e.metaKey || e.ctrlKey,true)

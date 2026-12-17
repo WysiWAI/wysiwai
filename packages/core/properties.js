@@ -85,8 +85,9 @@ export function properties(ctx){
   function breadcrumb(node){
     const trail=div('crumbs')
     trail.ariaLabel=trText('propertiesBreadcrumbs')
-    trail.append(btn(ctx.title,()=>ctx.select([])))
-    for(const n of ancestors(node))trail.append('›',btn(n.name,()=>ctx.pick(n)))
+    const path=div('path',btn(ctx.title,()=>ctx.select([])))
+    for(const n of ancestors(node))path.append('›',btn(n.name,()=>ctx.pick(n)))
+    trail.append(path)
     pane.append(trail)
     return trail
   }

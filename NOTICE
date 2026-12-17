@@ -9,4 +9,8 @@ Apache License, Version 2.0. The brush and pen icons were redrawn from
 brush_3_ai and pen_ai as strokes with softer corners. Other editor icons
 take their star accent and open outlines from the same set.
 
+The sample coffee shop uses Gosling Serif, a renamed subset of Source Han
+Serif (https://github.com/adobe-fonts/source-han-serif), licensed under the
+SIL Open Font License 1.1. See examples/gosling/fonts/OFL.txt.
+
 Bundled software credits are listed in THIRD_PARTY_NOTICES.

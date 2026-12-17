@@ -33,6 +33,7 @@ try{
   await (await import("./widths.mjs")).widths(b,run)
   await (await import("./finish.mjs")).finish(b,run)
   await (await import('./desk.mjs')).desk(b,run)
+  await (await import('./names.mjs')).names(b,run)
   await (await import('./release.mjs')).release(b,run)
   await examples(b,run)
   await (await import('./appearance.mjs')).appearance(b,run)

@@ -3,6 +3,7 @@ import {trText} from './locales/index.js'
 
 
 
+import {words} from './recognize/text.js'
 import {css,elementRow} from './apply.js'
 import {members} from './groups.js'
 import {icon,make} from './ui.js'
@@ -33,7 +34,7 @@ function unsafe(el){
 }
 
 export function ordering(ctx){
-  const name=el=>ctx.nodes.get(el)?.name||el.textContent.trim().slice(0,12)||el.localName
+  const name=el=>ctx.nodes.get(el)?.name||words(el).slice(0,12)||el.localName
   function plan(kind,drop){
     const chosen=[...new Set((drop?[drop.source]:ctx.units).flatMap(members))].filter(el=>el.parentElement)
     if(!chosen.length)return null

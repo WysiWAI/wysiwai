@@ -120,9 +120,11 @@ summary { height: 36px; font-weight: 600; list-style: none; justify-content: spa
 summary::-webkit-details-marker { display: none; }
 summary svg { color: var(--muted); transform: rotate(-90deg); }
 details[open]>summary svg { transform: none; }
-.crumbs { display: flex; flex-wrap: wrap; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.crumbs { display: flex; align-items: flex-start; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .crumbs button { padding: 0 4px; max-width: 100%; height: 28px; }
-.crumbs button:last-child { font-weight: 600; color: var(--ink); }
+.path { display: flex; flex: 1; flex-wrap: wrap; align-items: center; min-width: 0; }
+.path button { display: block; line-height: 28px; text-align: left; white-space: nowrap; }
+.path button:last-child { font-weight: 600; color: var(--ink); }
 .coords { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .coords label { display: flex; align-items: center; background: var(--wash); border-radius: 5px; }
 .coords input { background: transparent; }
@@ -191,7 +193,7 @@ header button,header select,.row,.layer,.actions,.token,.crumbs {font-size:12px}
 .popup button {width:100%;justify-content:start}
 dialog {margin:auto;width:min(90vw,620px);padding:20px}
 dialog::backdrop {background:rgb(43 26 18 / 32%)}
-textarea {width:100%;height:46vh;font:inherit;padding:12px;border:1px solid var(--line);border-radius:6px;resize:vertical}
+textarea {width:100%;height:46vh;font:inherit;color:var(--ink);background:var(--wash);padding:12px;border:1px solid var(--line);border-radius:6px;resize:vertical}
 .tag, .distance {line-height:16px}
 .guide.parent {opacity:.72}
 .distance.parent {background:#fff;color:var(--measure);border:1px dashed currentColor}
@@ -288,6 +290,12 @@ summary {height:32px}
   header {gap:2px}
   header>i {margin-inline:0}
   header>select:disabled {display:none}
+}
+@media(max-width:1400px){
+  header>button,.segment button {padding-inline:6px}
+  header select {max-width:96px}
+  .brand {padding-right:4px}
+  .brand .wordmark {display:none}
 }
 @media(max-width:1279px){
   header {padding-inline:6px}

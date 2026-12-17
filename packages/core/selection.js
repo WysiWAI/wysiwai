@@ -1,5 +1,5 @@
 import {trText} from './locales/index.js'
-import {union,align,neighbors,measure} from './guides.js'
+import {union,align,neighbors,measure,coversText} from './guides.js'
 import {geometry,layoutRows} from './apply.js'
 import {hit,enclosed} from './recognize/layers.js'
 import {div,track} from './ui.js'
@@ -18,7 +18,7 @@ export function selection(ctx){
   let hover=null, band=null, guides=[], flashes=[], flashTimer, active=false
   let measureTimer,disabled=false,cancelDrag,again
   let hoverFrame=0
-  let guideX=0,guideY=0
+  let guideX=0,guideY=0,labelSpot
   const show=(lines,ms=1400)=>{
     clearTimeout(measureTimer)
     guideX=win.scrollX
@@ -117,7 +117,17 @@ export function selection(ctx){
       const tag=put('tag',0,0,text)
       const below=y(box.bottom)+8,above=y(box.top)-tag.offsetHeight-8
       const end=x(box.right)-tag.offsetWidth
-      const ok=place(tag,guides.length?[[x(box.left),below],[end,below],[x(box.left),above],[end,above]]:[[x(box.left),above],[end,above],[x(box.left),below],[end,below]])
+      const start=x(box.left),top=y(box.top),gap=8
+      const spots=guides.length?[[start,below],[end,below],[start,above],[end,above]]:[[start,above],[end,above],[start,below],[end,below]]
+      if(!active&&!guides.length){
+        const w=tag.offsetWidth,h=tag.offsetHeight
+        const free=([l,t])=>!clash({left:l,top:t,right:l+w,bottom:t+h})&&!coversText(doc,(l-x(0))/s,(t-y(0))/s,w/s,h/s)
+        // One click paints several times over, so the same question is only asked once.
+        const key=[ctx.nodes.size,win.scrollX,win.scrollY,s,w,start,end,above,below].join()
+        if(labelSpot?.key!==key)labelSpot={key,open:[...spots,[x(box.right)+gap,top],[start-w-gap,top]].find(free)}
+        if(labelSpot.open)spots.unshift(labelSpot.open)
+      }
+      const ok=place(tag,spots)
       if(!ok&&!guides.length)put('tag',Math.max(0,x(box.left)),Math.max(0,y(box.top)-24),text)
     }
   }

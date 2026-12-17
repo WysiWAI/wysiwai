@@ -18,7 +18,7 @@ No Node yet? Give your assistant this request.
 
 The examples use a folder called `site` containing your `index.html`. Run the commands in its parent directory. Stop each session with Ctrl+C before switching launch methods.
 
-1. **Try it once.** Nothing is installed globally. Paste the full path to `site` on the start screen.
+1. **Try it once.** Nothing is installed globally. Paste the full path to `site` on the start screen, or click the little coffee shop to practice on a copy of it.
 
 ```sh
 npx showflat

@@ -1,4 +1,5 @@
 import {styles} from './styles.mjs'
+import {place} from './place.mjs'
 import {resolveFile} from './policy.mjs'
 import {prepare} from './apply.mjs'
 import {readFileSync,realpathSync,existsSync} from 'node:fs'
@@ -59,7 +60,8 @@ function locate(page,row){
   const target=id&&unique(page.nodes.filter(n=>attribute(n,'id')?.value===id))
   if(id&&(!target||row.tag&&target.tag!==row.tag))return
   if(property.startsWith('text.')){
-    const hit=unique(page.text.filter(n=>decode(n.raw)===from))
+    const spot=place(page,row,{attribute,decode}),same=page.text.filter(n=>decode(n.raw)===from)
+    const hit=unique(spot?same.filter(n=>n.parent===spot):same)
     if(hit?.parent&&(!id||hit.parent===target)&&(!row.tag||hit.parent.tag===row.tag)&&!/[{}]/.test(from)){
       return {start:hit.start,end:hit.end,value:escape(to)}
     }
@@ -129,7 +131,7 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false,origin
     notes.push(...(view.annotation||[]).map(stamp))
     rows.push(...[...view.variables||[],...view.elements].map(stamp))
   }
-  const plan=styles({root,file,html,page,attribute,originals,edits,files,escape,points:doc.points,rows})
+  const plan=styles({root,file,html,page,attribute,decode,originals,edits,files,escape,points:doc.points,rows})
   const single={...doc,otherViews:[]}
   const installed=new Map()
   for(const row of rows){

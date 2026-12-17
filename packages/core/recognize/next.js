@@ -2,7 +2,7 @@ import {trText} from '../locales/index.js'
 import {material} from '../materials.js'
 import {observe} from './observe.js'
 import {boxVisible,paintVisible,paintDeclared,visibleTextNodes,isTransparent,boxPainted} from './visibility.js'
-import {textPlan,visibleString,visibleStringExcept} from './text.js'
+import {textPlan,visibleString,visibleStringExcept,words} from './text.js'
 import {labelOf,graphic} from './graphics.js'
 import {classify} from './content.js'
 import {groupTree} from './grouping.js'
@@ -352,7 +352,7 @@ export function build(doc,config={}){
       }
       label=rec.el.getAttribute('aria-label')||rec.el.getAttribute('alt')||rec.el.title||''
       if(!value)value=label
-      if(rec.tag==='label'&&!value)value=compact(rec.el.textContent)
+      if(rec.tag==='label'&&!value)value=words(rec.el)
     }
     if(type==='box'&&rec.tag==='iframe')value=rec.el.title||labelOf(rec,observation.byElement)
     const search=compact([value,label,rec.el.getAttribute?.('aria-label'),rec.el.getAttribute?.('alt')].filter(Boolean).join(' '))
