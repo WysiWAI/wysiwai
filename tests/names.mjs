@@ -113,6 +113,7 @@ export async function names(b,run){
       }
       if(id==='Bin'){
         await v.e.evaluate(()=>{const s=wysiwai.session;s.pick(s.nodes.get(s.doc.getElementById('deep')))})
+        await v.u.locator('.crumbs .remove-node').waitFor()
         const bin=await v.u.locator('.crumbs .remove-node').boundingBox(),brush=await v.u.locator('.crumbs .style-brush').boundingBox()
         await shot(p,'crumbs')
         assert.equal(bin.y,brush.y)

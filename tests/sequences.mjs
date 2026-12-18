@@ -339,6 +339,19 @@ export async function sequences(b,run){
     const name=await e.evaluate(()=>wysiwai.session.picked.length&&wysiwai.session.units[0].name)
     assert.ok(name.isWellFormed(),JSON.stringify(name))
   })
+  await test('ChainRefreshSlow',async({p,pick,fill})=>{
+    // The first save answers slowly, so later drafts queue behind it when the page reloads.
+    let first=true
+    await p.route(u=>new URL(u).pathname==='/cache',async r=>{const res=await r.fetch();if(first){first=false;await new Promise(z=>setTimeout(z,4000))}await r.fulfill({response:res}).catch(()=>{})})
+    await pick('plain')
+    await fill('Content','First')
+    await fill('Content','Saved')
+    await new Promise(z=>setTimeout(z,400))
+    await p.reload()
+    const canvas=p.frameLocator('#editor').frameLocator('[name=wysiwai-canvas]')
+    await p.frameLocator('#editor').locator('.layer').first().waitFor()
+    assert.equal(await canvas.locator('#plain').innerText(),'Saved')
+  })
   await test('ChainRefresh',async({p,pick,fill})=>{
     await pick('plain')
     await fill('Content','Saved')

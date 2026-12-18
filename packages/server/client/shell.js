@@ -12,7 +12,7 @@ function appearance(store={}){
 let key=location.hash.slice(1)||sessionStorage.keyValue
 history.replaceState(null,'','/')
 const callbacks=new Map()
-let saved=Promise.resolve()
+let saved=Promise.resolve(),unsent=[]
 async function api(op,value=null){
   const body=JSON.stringify(value)
   // Let a draft finish sending when the page reloads; browsers cap keepalive bodies near 64 KB.
@@ -138,10 +138,19 @@ addEventListener('message',e=>{
     info.cache=value
     appearance(value.store)
     labels()
-    saved=saved.then(()=>api('cache',value)).then(result=>{
-      if(result.conflict)notice(text.conflict)
+    unsent.push(value)
+    saved=saved.then(()=>{const next=unsent.shift();return next&&api('cache',next)}).then(result=>{
+      if(result?.conflict)notice(text.conflict)
     }).catch(failure)
   }
+})
+// A reload can land while drafts still wait behind a slow save; send them on the way out as one.
+addEventListener('pagehide',()=>{
+  if(!unsent.length)return
+  const changed=[...new Set(unsent.flatMap(v=>v.changed))],bases={}
+  for(const v of unsent)for(const [k,b] of Object.entries(v.bases))if(!Object.hasOwn(bases,k))bases[k]=b
+  api('cache',{...unsent.at(-1),changed,bases}).catch(()=>{})
+  unsent.length=0
 })
 function download(doc){
   const a=document.createElement('a')
