@@ -65,7 +65,7 @@ Choose **Write to files**. Check each filename and both columns. Confirm the bat
 
 Try “Read my selection and notes. Suggest a warmer background on this button and explain why.” Look for a dashed outline. Accept or reject the proposal in the inspector. Approval changes the draft. The default write request opens browser review. Explicit direct-write mode (`--allow-write`) skips confirmation for static projects and must be enabled on both processes when attaching.
 
-See the [skill](integrations/skill/SKILL.md) and [host templates](integrations/README.md). [Install in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4wIiwibWNwIl19).
+See the [skill](integrations/skill/SKILL.md) and [host templates](integrations/README.md). [Install in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4xIiwibWNwIl19).
 
 ## Install as a plugin
 

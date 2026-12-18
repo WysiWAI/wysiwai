@@ -63,7 +63,7 @@ showflat mcp
 
 试着说「读我选的按钮和留言，把底色调暖一点，告诉我理由」。看到虚线框，去右栏选接受或拒绝。接受后先存在草稿里。默认写回还要在浏览器点确认。显式开启 `--allow-write` 会让静态项目跳过这一步，连接已有编辑器时两端都得开启。
 
-[中文使用说明](integrations/skill/SKILL.zh-CN.md) · [各客户端的配置](integrations/README.md) · [安装到 Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4wIiwibWNwIl19)
+[中文使用说明](integrations/skill/SKILL.zh-CN.md) · [各客户端的配置](integrations/README.md) · [安装到 Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4xIiwibWNwIl19)
 
 ## 装成插件
 
