@@ -218,7 +218,9 @@ export async function sequences(b,run){
   })
   await test('ChainScrub',async({p,f,u,pick,measure})=>{
     await pick('box')
-    const grip=await u.locator('.coords label').filter({hasText:'W'}).locator('span').boundingBox()
+    const handle=u.locator('.coords label').filter({hasText:'W'}).locator('span')
+    await handle.waitFor()
+    const grip=await handle.boundingBox()
     await p.mouse.move(grip.x+10,grip.y+10)
     await p.mouse.down()
     await p.mouse.move(grip.x+45,grip.y+10,{steps:4})
@@ -379,6 +381,18 @@ export async function sequences(b,run){
     release()
     await reload
     await p.unrouteAll({behavior:'ignoreErrors'})
+    const canvas=p.frameLocator('#editor').frameLocator('[name=wysiwai-canvas]')
+    await p.frameLocator('#editor').locator('.layer').first().waitFor()
+    assert.equal(await canvas.locator('#plain').innerText(),'Saved')
+  })
+  await test('ChainRefreshUnsent',async({p,e,pick,fill})=>{
+    // The edit is saved in the editor, which has not handed it to the shell when the reload begins.
+    await pick('plain')
+    await new Promise(z=>setTimeout(z,400))
+    await e.evaluate(()=>{for(let i=setInterval(()=>{},1e6);i>0;i--)clearInterval(i);window.queueMicrotask=()=>{}})
+    await fill('Content','Saved')
+    await new Promise(z=>setTimeout(z,400))
+    await p.reload()
     const canvas=p.frameLocator('#editor').frameLocator('[name=wysiwai-canvas]')
     await p.frameLocator('#editor').locator('.layer').first().waitFor()
     assert.equal(await canvas.locator('#plain').innerText(),'Saved')

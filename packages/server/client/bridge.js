@@ -5,6 +5,10 @@ async function init({cache={},path,viewport,epoch,kind}){
   const saved=k=>k.startsWith('wysiwai:')||['wysiwai.language','wysiwai.theme','wysiwai.intro'].includes(k)
   for(const k of Object.keys(localStorage))if(saved(k))localStorage.removeItem(k)
   for(const [k,v] of Object.entries(cache.store||{}))if(saved(k))localStorage.setItem(k,v)
+  // Edits made just before a reload may not have reached the shell; they wait in this tab and go out again now.
+  const left=JSON.parse(sessionStorage.getItem('wysiwai-unsent')||'null')
+  sessionStorage.removeItem('wysiwai-unsent')
+  if(left?.epoch===epoch)for(const [k,v] of Object.entries(left.store))if(saved(k))v===null?localStorage.removeItem(k):localStorage.setItem(k,v)
   const {request,bundle}=await import('./core/assets/assets.js')
   const {key}=await import('./core/groups.js')
   assets=cache.assets||{}
@@ -43,6 +47,11 @@ async function init({cache={},path,viewport,epoch,kind}){
     previous=store
     last=signature
   }
+  addEventListener('pagehide',()=>{
+    const store=Object.fromEntries(Object.keys(localStorage).filter(saved).map(k=>[k,localStorage.getItem(k)]))
+    const diff=[...new Set([...Object.keys(previous),...Object.keys(store)])].filter(k=>previous[k]!==store[k])
+    if(diff.length)try{sessionStorage.setItem('wysiwai-unsent',JSON.stringify({epoch,store:Object.fromEntries(diff.map(k=>[k,store[k]??null]))}))}catch{}
+  })
   flush=sync
   await sync();setInterval(sync,160)
 }
