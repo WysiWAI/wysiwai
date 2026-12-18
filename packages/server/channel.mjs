@@ -23,7 +23,10 @@ export function channel(write,allowWrite){
     },
     reply({id,value}){pending.get(id)?.finish(value);return {}},
     async run({tool,args,allow}){
-      const browserConnected=Date.now()-seen<2200
+      const fresh=()=>Date.now()-seen<2200
+      // A slow machine may still be loading the page; give its first check-in a moment.
+      for(const until=Date.now()+2500;tool!=='ping'&&!fresh()&&Date.now()<until;)await new Promise(r=>setTimeout(r,100))
+      const browserConnected=fresh()
       if(tool==='ping'||!browserConnected)return {browserConnected}
       if(tool!=='writeback')return request({tool,args})
       if(!(allowWrite&&allow))return request({review:true})

@@ -14,7 +14,9 @@ history.replaceState(null,'','/')
 const callbacks=new Map()
 let saved=Promise.resolve()
 async function api(op,value=null){
-  const r=await fetch('/'+op,{method:'POST',headers:{'x-showflat':key},body:JSON.stringify(value)})
+  const body=JSON.stringify(value)
+  // Let a draft finish sending when the page reloads; browsers cap keepalive bodies near 64 KB.
+  const r=await fetch('/'+op,{method:'POST',headers:{'x-showflat':key},body,keepalive:op==='cache'&&body.length<60000})
   if(!r.ok)throw Error()
   return r.json()
 }
