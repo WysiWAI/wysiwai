@@ -144,14 +144,24 @@ addEventListener('message',e=>{
     }).catch(failure)
   }
 })
-// A reload can land while drafts still wait behind a slow save; send them on the way out as one.
+// A reload can land while drafts still wait behind a slow save. Keep them as one in this tab,
+// try to send them on the way out, and send them again when the page comes back.
 addEventListener('pagehide',()=>{
   if(!unsent.length)return
   const changed=[...new Set(unsent.flatMap(v=>v.changed))],bases={}
   for(const v of unsent)for(const [k,b] of Object.entries(v.bases))if(!Object.hasOwn(bases,k))bases[k]=b
-  api('cache',{...unsent.at(-1),changed,bases}).catch(()=>{})
+  const left={...unsent.at(-1),changed,bases}
   unsent.length=0
+  try{sessionStorage.unsentDraft=JSON.stringify(left)}catch{}
+  api('cache',left).catch(()=>{})
 })
+async function resend(){
+  const left=sessionStorage.unsentDraft
+  if(!left)return
+  delete sessionStorage.unsentDraft
+  await api('cache',JSON.parse(left)).catch(()=>{})
+}
+addEventListener('pageshow',e=>{if(e.persisted)resend()})
 function download(doc){
   const a=document.createElement('a')
   a.download='changes.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.click()
@@ -237,6 +247,7 @@ $('#reload').onclick=()=>api('reload').then(()=>location.reload()).catch(failure
 async function connect(){
   if(key?.startsWith('join-'))key=(await api('join')).key
   sessionStorage.keyValue=key
+  await resend()
   await show(await api('info'))
 }
 connect().catch(failure)

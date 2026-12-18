@@ -340,13 +340,19 @@ export async function sequences(b,run){
     assert.ok(name.isWellFormed(),JSON.stringify(name))
   })
   await test('ChainRefreshSlow',async({p,pick,fill})=>{
-    // The first save answers slowly, so later drafts queue behind it when the page reloads.
+    // The first save answers slowly, so later drafts queue behind it when the page reloads,
+    // and the request sent on the way out is lost; the next load must still send them.
     let first=true
-    await p.route(u=>new URL(u).pathname==='/cache',async r=>{const res=await r.fetch();if(first){first=false;await new Promise(z=>setTimeout(z,4000))}await r.fulfill({response:res}).catch(()=>{})})
+    await p.route(u=>new URL(u).pathname==='/cache',async r=>{
+      const res=await r.fetch()
+      if(first){first=false;await new Promise(z=>setTimeout(z,4000))}
+      await r.fulfill({response:res}).catch(()=>{})
+    })
     await pick('plain')
     await fill('Content','First')
     await fill('Content','Saved')
     await new Promise(z=>setTimeout(z,400))
+    await p.evaluate(()=>{const send=fetch;window.fetch=(u,o)=>u==='/cache'?Promise.reject(Error('lost')):send(u,o)})
     await p.reload()
     const canvas=p.frameLocator('#editor').frameLocator('[name=wysiwai-canvas]')
     await p.frameLocator('#editor').locator('.layer').first().waitFor()
