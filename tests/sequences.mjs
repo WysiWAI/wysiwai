@@ -398,19 +398,22 @@ export async function sequences(b,run){
     assert.equal(await canvas.locator('#plain').innerText(),'Saved')
   })
   await test('ChainRefresh',async({p,e,pick,fill})=>{
+    // Each page notes where the draft stood as it left; read back only if the draft goes missing.
+    await p.evaluate(()=>addEventListener('pagehide',()=>{sessionStorage.seen=JSON.stringify({kept:!!sessionStorage.unsentDraft})}))
+    await e.evaluate(()=>addEventListener('pagehide',()=>{sessionStorage.seen=JSON.stringify({kept:!!sessionStorage.getItem('wysiwai-unsent'),stored:Object.values(localStorage).some(v=>v.includes('Saved'))})}))
     await pick('plain')
     await fill('Content','Saved')
-    // Where the draft got to, reported only if it goes missing.
-    const where=async()=>JSON.stringify({
-      editor:await e.evaluate(()=>Object.values(localStorage).some(v=>v.includes('Saved'))).catch(err=>err.message),
-      server:await p.evaluate(async()=>JSON.stringify((await (await fetch('/info',{method:'POST',headers:{'x-showflat':sessionStorage.keyValue},body:'null'})).json()).cache?.store||{}).includes('Saved')).catch(err=>err.message),
-      left:await p.evaluate(()=>!!sessionStorage.unsentDraft).catch(err=>err.message)})
     await p.reload()
     const canvas=p.frameLocator('#editor').frameLocator('[name=wysiwai-canvas]')
     await p.frameLocator('#editor').locator('.layer').first().waitFor()
     const text=await canvas.locator('#plain').innerText()
-    assert.equal(text,'Saved',text==='Saved'?'':await where())
+    const where=async()=>JSON.stringify({
+      shell:await p.evaluate(()=>sessionStorage.seen),
+      editor:await p.frameLocator('#editor').locator('body').evaluate(()=>sessionStorage.seen),
+      server:await p.evaluate(async()=>JSON.stringify((await (await fetch('/info',{method:'POST',headers:{'x-showflat':sessionStorage.keyValue},body:'null'})).json()).cache?.store||{}).includes('Saved'))})
+    assert.equal(text,'Saved',text==='Saved'?'':await where().catch(err=>err.message))
   })
+
 }
 
 export async function walk(v,seed,count=12,more={}){
