@@ -112,7 +112,7 @@ export async function release(b,run){
   })
   await run('Actions',()=>{
     const ci=text('.github/workflows/ci.yml')
-    for(const term of ['ubuntu-latest','macos-latest','windows-latest','--full','--only'])assert.ok(ci.includes(term))
+    for(const term of ['ubuntu-24.04','macos-latest','windows-latest','--full','--only'])assert.ok(ci.includes(term))
   })
   await run('GuideShots',async()=>{
     const t=fixture()

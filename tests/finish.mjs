@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 export async function finish(b,run){
   for(const flag of ['--help','-h','--version'])await run('CLI'+flag,()=>{
     const out=execFileSync(process.execPath,['packages/server/cli.mjs',flag],{encoding:'utf8',env:{...process.env,LANG:'en'}})
-    assert.match(out,flag==='--version'?/0\.1\.0/:/showflat mcp/)
+    assert.match(out,flag==='--version'?new RegExp('^'+JSON.parse(readFileSync('package.json','utf8')).version.replaceAll('.','\\.')+'\\s*$'):/showflat mcp/)
   })
   for(const id of ['Simple','Unique','Tag','Class','Style','Mobile','Tablet','Review','Clear','Geometry'])await run('Save'+id,async()=>{
     const t=fixture(),file=t.root+'/css/a.css'
