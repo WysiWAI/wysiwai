@@ -15,7 +15,7 @@
 
 [在官网上直接试](https://non-standard-protocol.space/wysiwai/) · [操作手册](docs/guide.zh-CN.md)：从怎么装 Node 到每个按钮，第一次用看这份。
 
-**早期版本（0.1.0）。** 需要 Node 20.19 以上（带 npm，我们平时用 24 测）和 Chrome、Edge 这类 Chromium 系浏览器。一直在 macOS 上做的，Windows、Linux、Safari、Firefox 几乎没有上手试过，遇到毛病请告诉我们。没有 Node 可以把这段发给自己的 AI。
+**早期版本（0.1.1）。** 需要 Node 20.19 以上（带 npm，我们平时用 24 测）和 Chrome、Edge 这类 Chromium 系浏览器。一直在 macOS 上做的，Windows、Linux、Safari、Firefox 几乎没有上手试过，遇到毛病请告诉我们。没有 Node 可以把这段发给自己的 AI。
 
 > 先看看我的电脑有没有 Node 和 npm。如果需要装 Node 24，讲清楚会改什么，等我同意。然后用 `npx showflat` 打开我网页的副本，写回前让我自己看对照。别把带钥匙的本机链接发到公开地方。
 

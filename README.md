@@ -15,7 +15,7 @@ WysiWAI is a web page editor that runs on your own computer. Open a page in it a
 
 [Try it on the website](https://non-standard-protocol.space/wysiwai/en/) · [Read the guide](docs/guide.md), from installing Node to every button.
 
-**Early release (0.1.0).** You need Node 20.19 or newer with npm (24 is what we test with) and a Chromium browser such as Chrome or Edge. Developed on macOS. Safari, Firefox, Windows and Linux have had little or no hands-on testing, so please report what breaks.
+**Early release (0.1.1).** You need Node 20.19 or newer with npm (24 is what we test with) and a Chromium browser such as Chrome or Edge. Developed on macOS. Safari, Firefox, Windows and Linux have had little or no hands-on testing, so please report what breaks.
 
 No Node yet? Give your assistant this request.
 

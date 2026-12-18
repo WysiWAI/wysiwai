@@ -9,7 +9,7 @@ try{
   fs.copyFileSync('integrations/claude/showflat/icon.png',join(root,'icon.png'))
   const runtime=join(root,'server')
   fs.mkdirSync(runtime)
-  const tgz=join(target,'showflat-0.1.0.tgz')
+  const tgz=join(target,'showflat-0.1.1.tgz')
   execFileSync('tar',['-xzf',tgz,'-C',runtime,'--strip-components=1','package/packages','package/package.json','package/LICENSE','package/NOTICE','package/THIRD_PARTY_NOTICES'])
   fs.writeFileSync(join(runtime,'main.mjs'),`process.argv.splice(2,Infinity,'mcp')\nawait import('./packages/server/cli.mjs')\n`)
   const archive=join(target,'showflat.mcpb')

@@ -8,7 +8,7 @@ import * as fs from 'node:fs'
 import assert from 'node:assert/strict'
 const text=path=>fs.readFileSync(path,'utf8')
 const json=path=>JSON.parse(text(path))
-const filename='showflat-0.1.0.tgz'
+const filename='showflat-0.1.1.tgz'
 const preview=resolve('.evidence',filename)
 const size=root=>fs.readdirSync(root,{recursive:true,withFileTypes:true}).reduce((total,f)=>total+(f.isFile()?fs.statSync(join(f.parentPath,f.name)).size:0),0)
 function sandbox(t,name){
@@ -151,7 +151,7 @@ export async function release(b,run){
       global.env.npm_config_prefix=join(global.cwd,'prefix')
       global.npm(['install','--offline','-g','./'+filename])
       global.env.PATH=join(global.cwd,'prefix/bin')+delimiter+process.env.PATH
-      assert.equal(execFileSync('showflat',['--version'],global).toString().trim(),'0.1.0')
+      assert.equal(execFileSync('showflat',['--version'],global).toString().trim(),'0.1.1')
       app=await start({...global,cwd:s.cwd},'showflat',['./site'])
       await app.stop();app=null
       const local=s.env.PATH

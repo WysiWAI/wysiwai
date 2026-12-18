@@ -24,7 +24,7 @@ async function rpc(endpoint,command){
   return r.json()
 }
 export async function start(allow,launch){
-  const server=new McpServer({name:'showflat',version:'0.1.0'})
+  const server=new McpServer({name:'showflat',version:'0.1.1'})
   const db=records(),owned=new Map()
   let endpoint
   async function open(target){
