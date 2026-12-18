@@ -364,7 +364,13 @@ export async function sequences(b,run){
     await new Promise(z=>setTimeout(z,400))
     let release
     const gate=new Promise(z=>release=z)
-    await p.route(u=>new URL(u).pathname==='/cache',async r=>{await gate;await r.abort().catch(()=>{})})
+    let held=false
+    await p.route(u=>new URL(u).pathname==='/cache',async r=>{
+      if(held)return r.continue()
+      held=true
+      await gate
+      await r.abort().catch(()=>{})
+    })
     await fill('Content','Saved')
     await new Promise(z=>setTimeout(z,400))
     await p.evaluate(()=>{const send=fetch;window.fetch=(u,o)=>u==='/cache'?Promise.reject(Error('lost')):send(u,o)})
@@ -377,13 +383,19 @@ export async function sequences(b,run){
     await p.frameLocator('#editor').locator('.layer').first().waitFor()
     assert.equal(await canvas.locator('#plain').innerText(),'Saved')
   })
-  await test('ChainRefresh',async({p,pick,fill})=>{
+  await test('ChainRefresh',async({p,e,pick,fill})=>{
     await pick('plain')
     await fill('Content','Saved')
+    // Where the draft got to, reported only if it goes missing.
+    const where=async()=>JSON.stringify({
+      editor:await e.evaluate(()=>Object.values(localStorage).some(v=>v.includes('Saved'))).catch(err=>err.message),
+      server:await p.evaluate(async()=>JSON.stringify((await (await fetch('/info',{method:'POST',headers:{'x-showflat':sessionStorage.keyValue},body:'null'})).json()).cache?.store||{}).includes('Saved')).catch(err=>err.message),
+      left:await p.evaluate(()=>!!sessionStorage.unsentDraft).catch(err=>err.message)})
     await p.reload()
     const canvas=p.frameLocator('#editor').frameLocator('[name=wysiwai-canvas]')
     await p.frameLocator('#editor').locator('.layer').first().waitFor()
-    assert.equal(await canvas.locator('#plain').innerText(),'Saved')
+    const text=await canvas.locator('#plain').innerText()
+    assert.equal(text,'Saved',text==='Saved'?'':await where())
   })
 }
 
