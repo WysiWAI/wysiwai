@@ -26,6 +26,8 @@ function folder(root){
   return dir
 }
 function sync(dir){
+  // Windows cannot open a directory for fsync; NTFS journals the rename itself.
+  if(process.platform==='win32')return
   const fd=fs.openSync(dir,'r')
   try{fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
 }

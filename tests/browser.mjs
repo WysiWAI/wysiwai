@@ -1,6 +1,6 @@
 import {createRequire} from 'node:module'
 import {readFileSync,existsSync} from 'node:fs'
-import {extname,resolve} from 'node:path'
+import {extname,resolve,sep} from 'node:path'
 import {homedir} from 'node:os'
 import assert from 'node:assert/strict'
 import {dir,root} from './logic.mjs'
@@ -36,7 +36,7 @@ export async function open(b,legacy=false,deviceScaleFactor=1){
     if(path==='/favicon.ico')return r.fulfill({status:204})
     const file=resolve(root,'.'+path)
     if(!['tests','examples','packages']
-      .some(x=>file.startsWith(resolve(root,x)+'/')))return r.abort()
+      .some(x=>file.startsWith(resolve(root,x)+sep)))return r.abort()
     if(!existsSync(file))return r.fulfill({status:404,body:'Missing fixture'})
     const body=readFileSync(file)
     

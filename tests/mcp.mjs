@@ -18,6 +18,10 @@ export async function mcp(b,run){
       await client.connect(new StdioClientTransport({command:process.execPath,args:['packages/server/cli.mjs','mcp',...allowWrite?['--allow-write']:[]],env:{SHOWFLAT_DATA:t.data,SHOWFLAT_NO_OPEN:'1'}}))
       const call=async(name,args={})=>{
         const r=await client.callTool({name,arguments:args})
+        if(r.isError&&p){
+          const state=await p.evaluate(()=>({visible:document.visibilityState,dialogs:[...document.querySelectorAll('dialog')].filter(d=>d.open).map(d=>d.textContent.trim().slice(0,60)),url:location.href.replace(/#.*/,'')})).catch(e=>e.message)
+          assert.fail(r.content[0].text.slice(0,150)+' page='+JSON.stringify(state))
+        }
         assert.ok(!r.isError,r.content[0].text.slice(0,150))
         return JSON.parse(r.content[0].text)
       }

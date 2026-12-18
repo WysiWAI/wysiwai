@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {sep} from 'node:path'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import {demo} from './examples.mjs'
 import {shot} from './browser.mjs'
@@ -94,7 +95,7 @@ export async function standalone(b,run){
         const path=new URL(r.request().url()).pathname
         if(path==='/')return r.fulfill({contentType:'text/html',body:'<h1>Standalone</h1>'})
         const file=resolve(tmp.path,'.'+path)
-        if(!file.startsWith(tmp.path+'/')||!fs.existsSync(file))return r.fulfill({status:404})
+        if(!file.startsWith(tmp.path+sep)||!fs.existsSync(file))return r.fulfill({status:404})
         return r.fulfill({path:file,contentType:extname(file)==='.css'?'text/css':'text/javascript'})
       })
       await p.goto('http://lab.test/')
