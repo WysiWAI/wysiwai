@@ -358,6 +358,25 @@ export async function sequences(b,run){
     await p.frameLocator('#editor').locator('.layer').first().waitFor()
     assert.equal(await canvas.locator('#plain').innerText(),'Saved')
   })
+  await test('ChainRefreshInFlight',async({p,pick,fill})=>{
+    // A save already on its way is cut off by the reload and never reaches the server.
+    await pick('plain')
+    await new Promise(z=>setTimeout(z,400))
+    let release
+    const gate=new Promise(z=>release=z)
+    await p.route(u=>new URL(u).pathname==='/cache',async r=>{await gate;await r.abort().catch(()=>{})})
+    await fill('Content','Saved')
+    await new Promise(z=>setTimeout(z,400))
+    await p.evaluate(()=>{const send=fetch;window.fetch=(u,o)=>u==='/cache'?Promise.reject(Error('lost')):send(u,o)})
+    const reload=p.reload()
+    await new Promise(z=>setTimeout(z,50))
+    release()
+    await reload
+    await p.unrouteAll({behavior:'ignoreErrors'})
+    const canvas=p.frameLocator('#editor').frameLocator('[name=wysiwai-canvas]')
+    await p.frameLocator('#editor').locator('.layer').first().waitFor()
+    assert.equal(await canvas.locator('#plain').innerText(),'Saved')
+  })
   await test('ChainRefresh',async({p,pick,fill})=>{
     await pick('plain')
     await fill('Content','Saved')

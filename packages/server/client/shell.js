@@ -138,8 +138,10 @@ addEventListener('message',e=>{
     info.cache=value
     appearance(value.store)
     labels()
+    // A draft leaves the queue only once the server has it, so the way out can keep one still in flight.
     unsent.push(value)
-    saved=saved.then(()=>{const next=unsent.shift();return next&&api('cache',next)}).then(result=>{
+    saved=saved.then(()=>unsent.includes(value)&&api('cache',value)).then(result=>{
+      if(result)unsent.splice(unsent.indexOf(value),1)
       if(result?.conflict)notice(text.conflict)
     }).catch(failure)
   }
