@@ -1,6 +1,6 @@
 const origin=document.querySelector('[data-shell]').dataset.shell
 const send=(action,value,id)=>parent.postMessage({action,value,id},origin)
-let initializing,flush,handle,last='',ctx,selected=[],assets={}
+let initializing,flush,handle,last='',ctx,selected=[],assets={},acked,ackedId=0,sent=new Map(),seq=0
 async function init({cache={},path,viewport,epoch,kind}){
   const saved=k=>k.startsWith('wysiwai:')||['wysiwai.language','wysiwai.theme','wysiwai.intro'].includes(k)
   for(const k of Object.keys(localStorage))if(saved(k))localStorage.removeItem(k)
@@ -22,6 +22,10 @@ async function init({cache={},path,viewport,epoch,kind}){
   handle=await mountWysiWAI({canvasURL:path,page:path,collaborative:true,kind,onDraftSaved:()=>queueMicrotask(sync),onReview:()=>send('review')})
   if(viewport&&viewport!=='wide')handle.setViewport(viewport)
   let previous=cache.store||{},pending
+  acked=previous
+  ackedId=0
+  sent=new Map()
+  seq=0
   function sync(){
     if(pending)return pending.then(sync)
     pending=publish().finally(()=>{pending=null})
@@ -43,13 +47,15 @@ async function init({cache={},path,viewport,epoch,kind}){
     const missing=s.draft.rows.filter(r=>r.property==='image'&&!assets[r.to])
     if(missing.length)Object.assign(assets,await bundle(missing))
     const bases=Object.fromEntries(changed.filter(k=>k.endsWith(']')).map(k=>[k,previous[k]??null]))
-    send('cache',{store,selected,assets,epoch,changed,bases})
+    const id=++seq
+    sent.set(id,store)
+    send('cache',{store,selected,assets,epoch,changed,bases},id)
     previous=store
     last=signature
   }
   addEventListener('pagehide',()=>{
     const store=Object.fromEntries(Object.keys(localStorage).filter(saved).map(k=>[k,localStorage.getItem(k)]))
-    const diff=[...new Set([...Object.keys(previous),...Object.keys(store)])].filter(k=>previous[k]!==store[k])
+    const diff=[...new Set([...Object.keys(acked),...Object.keys(store)])].filter(k=>acked[k]!==store[k])
     if(diff.length)try{sessionStorage.setItem('wysiwai-unsent',JSON.stringify({epoch,store:Object.fromEntries(diff.map(k=>[k,store[k]??null]))}))}catch{}
   })
   flush=sync
@@ -61,6 +67,11 @@ addEventListener('message',async e=>{
   try{
     if(action==='init')return await (initializing=init(value))
     await initializing
+    if(action==='cached'){
+      if(id>ackedId&&sent.has(id)){acked=sent.get(id);ackedId=id}
+      sent.delete(id)
+      return
+    }
     if(action==='sync'){await flush();return send('reply',{},id)}
     if(action==='verify'){
       const {verify}=await import('./plan.js')

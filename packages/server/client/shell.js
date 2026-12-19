@@ -140,6 +140,8 @@ addEventListener('message',e=>{
     labels()
     // A draft leaves the queue only once the server has it, so the way out can keep one still in flight.
     unsent.push(value)
+    // The editor keeps its own copy until this receipt; the shell now owns delivery.
+    send('cached',{},id)
     saved=saved.then(()=>unsent.includes(value)&&api('cache',value)).then(result=>{
       if(result)unsent.splice(unsent.indexOf(value),1)
       if(result?.conflict)notice(text.conflict)
