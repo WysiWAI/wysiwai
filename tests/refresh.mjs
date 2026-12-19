@@ -75,13 +75,12 @@ export async function refresh(b,run){
       server:await p.evaluate(async()=>JSON.stringify((await (await fetch('/info',{method:'POST',headers:{'x-showflat':sessionStorage.keyValue},body:'null'})).json()).cache?.store||{}).includes('Saved'))})
     assert.equal(text,'Saved',text==='Saved'?'':await where().catch(err=>err.message))
   })
-  await test('ChainRefreshLost',async({p,pick,fill})=>{
+  await test('ChainRefreshLost',async({p,e,pick,fill})=>{
     // The shell never sees this cache message, so only the editor's unacknowledged copy can survive.
     await pick('plain')
     await new Promise(z=>setTimeout(z,400))
-    await p.evaluate(()=>addEventListener('message',e=>{
-      if(e.data?.action==='cache')e.stopImmediatePropagation()
-    },true))
+    // Swallow the editor's cache messages on their way out; a listener in the shell cannot reliably run first.
+    await e.evaluate(()=>{const real=parent;window.parent={postMessage:(m,o)=>m?.action==='cache'||real.postMessage(m,o)}})
     await fill('Content','Saved')
     await new Promise(z=>setTimeout(z,400))
     await p.reload()
