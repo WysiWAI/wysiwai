@@ -1,6 +1,12 @@
 import * as fs from 'node:fs'
 import {join} from 'node:path'
-export const permit=(h,origin,key)=>h.host===new URL(origin).host&&h.origin===origin&&!!key&&h['x-showflat']===key
+import {timingSafeEqual} from 'node:crypto'
+export function safeEqual(a,b){
+  if(typeof a!=='string'||typeof b!=='string')return false
+  const x=Buffer.from(a),y=Buffer.from(b)
+  return x.length===y.length&&timingSafeEqual(x,y)
+}
+export const permit=(h,origin,key)=>h.host===new URL(origin).host&&h.origin===origin&&!!key&&safeEqual(h['x-showflat'],key)
 export const worker=h=>!!h['service-worker']||h['sec-fetch-dest']==='serviceworker'
 export {pageAction} from './client/actions.js'
 export function resolveFile(root,file){

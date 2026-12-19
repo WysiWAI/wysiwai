@@ -8,14 +8,14 @@ WysiWAI is a web page editor that runs on your own computer. Open a page in it a
 
 - **It recognizes the page.** Source code is often a tangle. WysiWAI works from what you can see and picks out each sentence, picture, button and group. Your page needs no special markup.
 - **Click to edit.** Text, type, color, size, position, pictures and shadows. Measure gaps and snap things into line.
-- **Share the page with AI.** Works with Claude Code, Codex and Cursor. Suggestions are drawn on the page and wait for your yes.
+- **Share the page with AI.** Works with Claude Code, Codex, Antigravity and Cursor. Suggestions are drawn on the page and wait for your yes.
 - **Adjust desktop, tablet and phone separately.** Save them together at the end.
 - **Colors and type on one wall.** Write down why you chose them, then export tokens.css and DESIGN.md.
 - **Review, then save.** See each file, each place, and what it changes from and to. One click takes a save back.
 
 [Try it on the website](https://non-standard-protocol.space/wysiwai/en/) · [Read the guide](docs/guide.md), from installing Node to every button.
 
-**Early release (0.1.1).** You need Node 20.19 or newer with npm (24 is what we test with) and a Chromium browser such as Chrome or Edge. Developed on macOS. Safari, Firefox, Windows and Linux have had little or no hands-on testing, so please report what breaks.
+**Early release (0.1.2).** You need Node 20.19 or newer with npm (24 is what we test with) and a Chromium browser such as Chrome or Edge. Developed on macOS. Safari, Firefox, Windows and Linux have had little or no hands-on testing, so please report what breaks.
 
 No Node yet? Give your assistant this request.
 
@@ -41,7 +41,7 @@ showflat --version
 showflat ./site
 ```
 
-3. **Start from an AI host.** Claude Code and Codex users can install the plugin below. For other hosts, install the shortcut and set up a local stdio server named `showflat`. Set the command to `showflat` and its only argument to `mcp`. The host runs this process and reads its output.
+3. **Start from an AI host.** Claude Code, Codex and Antigravity users can install the plugin below. For other hosts, install the shortcut and set up a local stdio server named `showflat`. Set the command to `showflat` and its only argument to `mcp`. The host runs this process and reads its output.
 
 ```sh
 showflat mcp
@@ -51,7 +51,7 @@ Ask the assistant to open the same absolute folder path you used. By default Sho
 
 ## Your first five minutes
 
-Double-click a heading, type a shorter one and press Enter. Click a picture and choose **Replace image**. Pick a local image. In **Note to AI**, describe the crop you want, then click outside the field.
+Double-click a heading, type a shorter one and press Enter. Click a picture and choose **Replace image**. Pick a local image. In **Note to AI**, describe the crop you want, then press Enter or click outside the field.
 
 Open **Swatches** and click a color to outline its uses. Choose **Export** to select samples, compare a previous DESIGN.md or save CSS variables. Font names reference your system fonts. Hover a value and click its note icon to write down why you chose it, or what it must never become. A layer has the same two fields under **Design notes**. Both files carry one source mark, and the notes travel with DESIGN.md, so the next assistant knows what to leave alone. DESIGN.md follows the [open format published by Google Labs](https://github.com/google-labs-code/design.md).
 
@@ -65,7 +65,7 @@ Choose **Write to files**. Check each filename and both columns. Confirm the bat
 
 Try “Read my selection and notes. Suggest a warmer background on this button and explain why.” Look for a dashed outline. Accept or reject the proposal in the inspector. Approval changes the draft. The default write request opens browser review. Explicit direct-write mode (`--allow-write`) skips confirmation for static projects and must be enabled on both processes when attaching.
 
-See the [skill](integrations/skill/SKILL.md) and [host templates](integrations/README.md). [Install in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4xIiwibWNwIl19).
+See the [skill](integrations/skill/SKILL.md) and [host templates](integrations/README.md). [Install in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4yIiwibWNwIl19).
 
 ## Install as a plugin
 
@@ -84,6 +84,17 @@ claude plugin install showflat@wysiwai
 codex plugin marketplace add WysiWAI/wysiwai
 codex plugin add showflat@wysiwai
 ```
+
+**Antigravity**
+
+Clone the repository and install the bundled plugin directory, or place `integrations/antigravity/showflat` in `~/.gemini/config/plugins/showflat` (global) or `.agents/plugins/showflat` (workspace):
+
+```sh
+git clone https://github.com/WysiWAI/wysiwai.git
+agy plugin install ./wysiwai/integrations/antigravity/showflat
+```
+
+For standalone MCP without the plugin, add the `showflat` entry from [integrations/mcp.json](integrations/mcp.json) to `~/.gemini/config/mcp_config.json`. Do not enable both at once.
 
 ## Where the boundaries are
 

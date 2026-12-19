@@ -17,8 +17,10 @@ export function records(dir=defaultData()){
   }
   function put(name,value){
     const temp=join(dir,randomUUID())
-    fs.writeFileSync(temp,JSON.stringify({version:1,value}),{flag:'wx',mode:0o600,flush:true})
-    fs.renameSync(temp,join(dir,name+'.json'))
+    try{
+      fs.writeFileSync(temp,JSON.stringify({version:1,value}),{flag:'wx',mode:0o600,flush:true})
+      fs.renameSync(temp,join(dir,name+'.json'))
+    }finally{if(fs.existsSync(temp))try{fs.unlinkSync(temp)}catch{}}
   }
   return {get,put,project:s=>hash(s.identity)}
 }

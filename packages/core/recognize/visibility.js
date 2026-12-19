@@ -74,7 +74,9 @@ function backdrop(rec){
     if(cur.style.backgroundImage!=='none')return 'image'
     if(!transparent(cur.style.backgroundColor))return cur.style.backgroundColor
   }
-  if(backdropCache.has(rec.doc))return backdropCache.get(rec.doc)
+  let root=rec
+  while(root.parent&&root.parent.doc===rec.doc)root=root.parent
+  if(backdropCache.has(root))return backdropCache.get(root)
   let color='rgb(255, 255, 255)'
   for(const el of [rec.doc.body,rec.doc.documentElement]){
     if(!el)continue
@@ -82,7 +84,7 @@ function backdrop(rec){
     if(cs.backgroundImage!=='none'){color='image';break}
     if(!transparent(cs.backgroundColor)){color=cs.backgroundColor;break}
   }
-  backdropCache.set(rec.doc,color)
+  backdropCache.set(root,color)
   return color
 }
 
@@ -150,8 +152,10 @@ export function clippedBox(rec){
   if(clipCache.has(rec))return clipCache.get(rec)
   const scroller=verticalScroller(rec)
   let box={...rec.box},pastScroller=false
+  const fixed=rec.style.position==='fixed'
   for(let cur=rec;cur;cur=cur.parent){
     if(cur.doc!==rec.doc)break
+    if(fixed&&cur!==rec&&cur.style.transform==='none'&&cur.style.filter==='none'&&cur.style.perspective==='none'&&!(cur.style.contain||'').includes('paint')&&!(cur.style.contain||'').includes('layout'))continue
     const clip=clipBox(cur)
     if(clip){
       box=intersection(box,{left:clip.left,right:clip.right,

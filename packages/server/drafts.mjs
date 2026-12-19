@@ -13,7 +13,8 @@ export function check(state,path,doc){
   }
 }
 export function complete(state,path,doc,{written,manual,id}){
-  const store=state.cache.store
+  state.cache??={store:{},assets:{}}
+  const store=state.cache.store??={}
   state.removed=[]
   for(const v of [doc,...doc.otherViews||[]]){
     const k=key(path,v)
@@ -31,7 +32,8 @@ export function complete(state,path,doc,{written,manual,id}){
   state.result={manual,written:written.length,checking:state.checks.length>0}
 }
 export function restore(state,items=state.removed||[]){
-  const store=state.cache.store
+  state.cache??={store:{},assets:{}}
+  const store=state.cache.store??={}
   for(const {k,row} of items){
     const list=rows(store,k)
     const newer=list.find(r=>same(r,row))

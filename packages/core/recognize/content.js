@@ -6,10 +6,6 @@ const blocks='address,article,aside,blockquote,div,dl,fieldset,figure,footer,for
 const structural='tr,td,th,tbody,thead,tfoot,caption'
 const interactive='button,input,textarea,select,summary,[role=button],[role=tab],[role=menuitem]'
 
-function hasPaintedChild(rec){
-  return rec.children.some(meaningfulChild)
-}
-
 export function overlayLink(rec,byElement){
   if(rec.tag!=='a'||!rec.el.hasAttribute('href'))return null
   if(!['absolute','fixed'].includes(rec.style.position))return null

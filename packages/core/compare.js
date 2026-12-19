@@ -32,7 +32,9 @@ export function compare(ctx,pair){
     stage.classList.toggle('swipe',swipe)
     divider.hidden=!swipe
     toggle.textContent=toggle.ariaLabel=toggle.title=swipe?trText('compareSideBySide'):trText('compareSwipe')
+    if(!panes[0]?.clientWidth||!width)return
     s=Math.min(1,panes[0].clientWidth/width)*factor
+    if(!s)return
     readout.textContent=Math.round(s*100)+'%'
     for(const f of frames)Object.assign(f.style,{width:width+'px',
       height:Math.ceil(panes[0].clientHeight/s)+'px',transform:'scale('+s+')'})

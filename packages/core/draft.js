@@ -3,13 +3,17 @@ import {trText,labelId} from './locales/index.js'
 export function encodeRow(row){
   const {label,name,action,...data}=row
   data.labelId=labelId(label)||data.labelId||row.property
-  if(action)data.actionId=labelId(action)||data.actionId||row.property
+  if(action){
+    const id=labelId(action)
+    if(id)data.actionId=id
+    else data.action=action
+  }
   return data
 }
 export function decodeRow(row){
   if(!row.labelId)return row
   return {...row,label:trText(row.labelId),name:row.group?JSON.parse(row.to).name:row.variable||row.selector,
-    action:row.actionId?trText(row.actionId):undefined}
+    action:row.actionId?trText(row.actionId):row.action}
 }
 export const keyOf = row => JSON.stringify([row.selector,row.property])
 
@@ -29,7 +33,7 @@ export class Draft {
       this.snapshot=storage.getItem(this.key)??null
       const saved=JSON.parse(this.snapshot || '[]')
       if (!Array.isArray(saved) || saved.some(r=>!r?.selector || !r.property || typeof r.to!=='string' ||
-        (r.group&&!JSON.parse(r.to)))) throw Error()
+        ((r.group||r.property==='effects'||r.property==='crop')&&!JSON.parse(r.to)))) throw Error()
       this.rows=saved.map(decodeRow)
     } catch {
       this.blocked=true
@@ -65,8 +69,7 @@ export class Draft {
     resets.set(cleared,{other,original})
     this.past.push(original)
     this.future=[]
-    this.restoreViews(cleared,original)
-    this.save(cleared)
+    if(this.save(cleared))this.restoreViews(cleared,original)
   }
 
   restoreViews(next,current){
@@ -91,16 +94,16 @@ export class Draft {
 
   undo(){
     if(!this.canUndo)return
-    this.restoreViews(this.past.at(-1),this.rows)
-    this.future.push(this.rows)
-    this.save(this.past.pop())
+    const prev=this.rows,target=this.past.pop()
+    this.future.push(prev)
+    if(this.save(target))this.restoreViews(target,prev)
   }
 
   redo(){
     if(!this.canRedo)return
-    this.restoreViews(this.future.at(-1),this.rows)
-    this.past.push(this.rows)
-    this.save(this.future.pop())
+    const prev=this.rows,target=this.future.pop()
+    this.past.push(prev)
+    if(this.save(target))this.restoreViews(target,prev)
   }
 
   save(rows){
@@ -108,22 +111,25 @@ export class Draft {
     this.rows=rows
     this.revision++
     this.onEdit?.(previous,rows)
-    if(this.blocked)return this.warn(trText('draftDamagedDraftExportChanges'))
+    if(this.blocked){this.warn(trText('draftDamagedDraftExportChanges'));return false}
     try {
       const next=rows.length?JSON.stringify(rows.map(encodeRow)):null
       const live=this.storage.getItem(this.key)??null
       if(live!==this.snapshot && live!==next){
         this.conflict ||= this.key+':conflict:'+Date.now()+'-'+Math.random().toString(36).slice(2)
         this.storage.setItem(this.conflict,JSON.stringify(rows.map(encodeRow)))
-        return this.warn(trText('draftAnotherTabChangedThis'))
+        this.warn(trText('draftAnotherTabChangedThis'))
+        return false
       }
       if(next) this.storage.setItem(this.key,next)
       else this.storage.removeItem(this.key)
       this.snapshot=next
       this.storage.setItem(this.key+':revision',String(this.revision))
       this.onSaved?.()
+      return true
     } catch {
       this.warn(trText('draftDraftCouldNotBe'))
+      return false
     }
   }
 }

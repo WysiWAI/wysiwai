@@ -3,7 +3,7 @@ import {browser,shot} from './browser.mjs'
 import {examples} from './examples.mjs'
 import {realRuler} from './real-ruler.mjs'
 import {resolve} from 'node:path'
-import {writeFileSync} from 'node:fs'
+import {writeFileSync,mkdirSync} from 'node:fs'
 const args=process.argv.slice(2)
 if(!(args.length===1&&args[0]==='--full'||args.length===2&&args[0]==='--only'&&/^[\w-]+(,[\w-]+)*$/.test(args[1])))throw Error('Expected --full or --only A,B')
 const chosen=args[1]?.split(',')
@@ -58,11 +58,13 @@ try{
   await (await import('./copyedit.mjs')).copyedit(b,run)
   await (await import('./languages.mjs')).languages(b,run)
   await (await import('./foundation.mjs')).foundation(b,run)
+  await (await import('./audit-browser.mjs')).auditBrowser(b,run)
   for(const name of ['groups','adapt','round2','actions'])await (await import('./'+name+'.mjs'))[name](b,run,chosen)
 }finally{
   await b?.close()
   if(chosen?.some(id=>!results.some(r=>r.id===id)))process.exitCode=1
   const summary={engine:b?.version(),time:new Date().toISOString(),chosen,passed:results.filter(r=>r.ok).length,failed:results.filter(r=>!r.ok).length,results}
+  mkdirSync(resolve(dir,'../.evidence'),{recursive:true})
   writeFileSync(resolve(dir,'../.evidence',chosen?'partial.json':'summary.json'),JSON.stringify({...summary,results:undefined}).slice(0,-1)+',\n"results":[\n'+results.map(r=>JSON.stringify(r)).join(',\n')+'\n]}\n')
   console.log('SUMMARY',summary.passed,summary.failed)
 }

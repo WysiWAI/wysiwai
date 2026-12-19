@@ -1,8 +1,8 @@
 <!doctype html><meta charset="utf-8"><title>WysiWAI</title>
 <style>
-body{--bg:#eee6e0;--panel:#fff9ef;--fg:#4a2a26;--quiet:#77574f;--alert:#8a4b12;--edge:#e0cfc2;--wash:#f5ece3;--accent:#683f3a}
-body[data-mode=dark]{--bg:#2b1a12;--panel:#3b261b;--fg:#fff3de;--quiet:#d6bea8;--alert:#ffcf8a;--edge:#6b4e3b;--wash:#4a3124;--accent:#ffe885;color-scheme:dark}
-@media(prefers-color-scheme:dark){body[data-mode=auto]{--bg:#2b1a12;--panel:#3b261b;--fg:#fff3de;--quiet:#d6bea8;--alert:#ffcf8a;--edge:#6b4e3b;--wash:#4a3124;--accent:#ffe885;color-scheme:dark}}
+body{--bg:#eee6e0;--panel:#fff9ef;--fg:#4a2a26;--quiet:#77574f;--alert:#8a4b12;--edge:#e0cfc2;--wash:#f5ece3;--accent:#683f3a;--add-fg:#2f5a22;--add-bg:#edf5e4;--del-fg:#9e2436;--del-bg:#fae6e4}
+body[data-mode=dark]{--bg:#2b1a12;--panel:#3b261b;--fg:#fff3de;--quiet:#d6bea8;--alert:#ffcf8a;--edge:#6b4e3b;--wash:#4a3124;--accent:#ffe885;--add-fg:#cbe8a2;--add-bg:#2f4022;--del-fg:#ffaba0;--del-bg:#522723;color-scheme:dark}
+@media(prefers-color-scheme:dark){body[data-mode=auto]{--bg:#2b1a12;--panel:#3b261b;--fg:#fff3de;--quiet:#d6bea8;--alert:#ffcf8a;--edge:#6b4e3b;--wash:#4a3124;--accent:#ffe885;--add-fg:#cbe8a2;--add-bg:#2f4022;--del-fg:#ffaba0;--del-bg:#522723;color-scheme:dark}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font:13px/1.5 system-ui;color:var(--fg);background:var(--bg)}
 header,form,footer{display:flex;align-items:center;gap:12px}
@@ -32,9 +32,18 @@ footer{margin-top:22px}button:focus-visible,input:focus-visible{outline:2px soli
 #confirm:disabled{opacity:.45;cursor:default}
 #review b{display:block;margin-top:10px;font-weight:500}
 #review h3{font-size:14px}
+#toggle-diff{margin-right:auto}
+#source-diff{margin-top:14px;padding-top:12px;border-top:1px solid var(--edge);max-height:36vh;overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.diff-file{margin-bottom:10px}
+.diff-file strong{display:block;margin-bottom:4px;font:600 12px/1.4 system-ui;color:var(--quiet)}
+.diff-file pre{margin:0;padding:6px 8px;border:1px solid var(--edge);border-radius:6px;background:var(--wash);overflow-x:auto;white-space:pre}
+.diff-line{display:block;padding:0 4px;border-radius:3px}
+.diff-add{color:var(--add-fg);background:var(--add-bg)}
+.diff-del{color:var(--del-fg);background:var(--del-bg)}
+.diff-ctx{color:var(--quiet)}
 </style>
 <button id="receipt" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.8l4.5 4.5L19 7.5"/></svg></button><header hidden><output></output><button hidden id="details"></button><button hidden id="reload"></button><button hidden id="undo"></button></header>
-<main hidden><h1><svg width="210" height="34" viewBox="-12 -150 1260 204" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="WysiWAI"><path d="M0 -126V-40A40 40 0 0 0 80 -40V-86V-40A40 40 0 0 0 160 -40V-126M214 -84V-32A32 32 0 0 0 278 -32M278 -84V10A32 32 0 0 1 222 31.2M386 -72C380 -80 371 -84 360 -84C342 -84 332 -76 332 -63C332 -49 346 -45 360 -42C374 -39 388 -35 388 -21C388 -8 378 0 360 0C348 0 338 -4 332 -12M440 -84V0M494 -126V-40A40 40 0 0 0 574 -40V-86V-40A40 40 0 0 0 654 -40V-126"/><path d="M431 -142h18a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7h-18a7 7 0 0 1-7-7v-18a7 7 0 0 1 7-7z" fill="currentColor" stroke="none"/><path d="M708 0V-84A42 42 0 0 1 792 -84V0M708 -46H792M846 -126V0" stroke="var(--accent)"/><g class="local" stroke-width="20.5"><path transform="translate(912 0)" d="M44 -138 V-46 M98 -138 V-46 M12 -103 H130 M0 -46 H142 M46 -17 C42 -4 32 5 16 12 M96 -17 C100 -4 110 5 126 12"/><path transform="translate(1096 0)" d="M18 -50 V-84 A52 52 0 0 1 122 -84 V-50 M64 -92 V-64 C64 -24 42 1 4 12 M91 -41 V-12 A24 24 0 0 0 139 -12 V-18"/></g></svg></h1><form><input id="target" required><button></button></form><button id="sample"><img src="/sample.webp" alt="" width="112" height="65"><span></span></button><h3></h3></main>
+<main hidden><h1><svg width="210" height="34" viewBox="-12 -150 1260 204" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="WysiWAI"><path d="M0 -126V-40A40 40 0 0 0 80 -40V-86V-40A40 40 0 0 0 160 -40V-126M214 -84V-32A32 32 0 0 0 278 -32M278 -84V10A32 32 0 0 1 222 31.2M386 -72C380 -80 371 -84 360 -84C342 -84 332 -76 332 -63C332 -49 346 -45 360 -42C374 -39 388 -35 388 -21C388 -8 378 0 360 0C348 0 338 -4 332 -12M440 -84V0M494 -126V-40A40 40 0 0 0 574 -40V-86V-40A40 40 0 0 0 654 -40V-126"/><path d="M431 -142h18a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7h-18a7 7 0 0 1-7-7v-18a7 7 0 0 1 7-7z" fill="currentColor" stroke="none"/><path d="M708 0V-84A42 42 0 0 1 792 -84V0M708 -46H792M846 -126V0" stroke="var(--accent)"/><g class="local" stroke-width="20.5"><path transform="translate(912 0)" d="M44 -138 V-46 M98 -138 V-46 M12 -103 H130 M0 -46 H142 M46 -17 C42 -4 32 5 16 12 M96 -17 C100 -4 110 5 126 12"/><path transform="translate(1096 0)" d="M18 -50 V-84 A52 52 0 0 1 122 -84 V-50 M64 -92 V-64 C64 -24 42 1 4 12 M91 -41 V-12 A24 24 0 0 0 139 -12 V-18"/></g></svg></h1><form><input id="target" required><button></button></form><button id="sample"><img alt="" width="112" height="65"><span></span></button><h3></h3></main>
 <iframe hidden id="editor" name="editor" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>
-<dialog><h2></h2><div id="review"></div><footer><button hidden id="export-rest"></button><button id="cancel"></button><button id="confirm"></button></footer></dialog>
+<dialog><h2></h2><div id="review"></div><div id="source-diff" hidden></div><footer><button hidden type="button" id="toggle-diff" aria-expanded="false"></button><button hidden id="export-rest"></button><button id="cancel"></button><button id="confirm"></button></footer></dialog>
 <script type="module" src="/shell.js"></script>

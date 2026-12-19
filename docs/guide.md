@@ -37,7 +37,7 @@ npm install -g showflat
 showflat ./site
 ```
 
-> Rather not touch the terminal? Send this to your AI: Check whether I have Node, and walk me through installing it if not. Then run npx showflat on a copy of my page, and let me review the changes before anything is written.
+> Rather not touch the terminal? Send this to your AI: Check whether I have Node, and walk me through installing it if not. Then run npx showflat on a copy of my page, and let me review the changes before anything is written. Keep the session link private.
 
 ## Open a page
 
@@ -118,7 +118,7 @@ Convert HEIC photos from an iPhone to JPEG or PNG first.
 
 ## Shadows and effects
 
-Under **Effects** there are four ready-made looks: Lift, Raised, Soft glow and Light rim. To mix your own, choose a shadow, inner shadow, glow, inner glow, blur or backdrop blur, click the plus, and adjust color, strength and size.
+Under **Effects** there are four ready-made looks: Lift, Raised, Soft glow and Light rim. To mix your own, choose a shadow, inner shadow, glow, inner glow, blur or background blur, click the plus, and adjust color, strength and size.
 
 ## Copy a look
 
@@ -197,6 +197,17 @@ codex plugin marketplace add WysiWAI/wysiwai
 codex plugin add showflat@wysiwai
 ```
 
+**Antigravity**
+
+Clone the repository and install the bundled plugin folder, or copy `integrations/antigravity/showflat` into `~/.gemini/config/plugins/showflat` (all workspaces) or `.agents/plugins/showflat` (one workspace):
+
+```sh
+git clone https://github.com/WysiWAI/wysiwai.git
+agy plugin install ./wysiwai/integrations/antigravity/showflat
+```
+
+To connect only the MCP server instead, add the `showflat` stdio block (`npx -y showflat@0.1.2 mcp`) to `~/.gemini/config/mcp_config.json`.
+
 **Cursor and others** that support MCP: add a local server named `showflat` with the command `npx` and the arguments `-y showflat mcp`.
 
 ### Step by step
@@ -233,6 +244,7 @@ On Windows and Linux use <kbd>Ctrl</kbd> for <kbd>⌘</kbd> and <kbd>Alt</kbd> f
 | Copy style / paste style | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>C</kbd> / <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd> |
 | Space evenly across / down | <kbd>H</kbd> / <kbd>V</kbd> |
 | Forward / back one layer | <kbd>⌘</kbd> <kbd>]</kbd> / <kbd>⌘</kbd> <kbd>[</kbd> |
+| Bring to front / send to back | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>]</kbd> / <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>[</kbd> |
 | Zoom in / out | <kbd>⌘</kbd> <kbd>+</kbd> / <kbd>⌘</kbd> <kbd>-</kbd>, or <kbd>⌘</kbd> and scroll |
 | Actual size / fit | <kbd>⌘</kbd> <kbd>0</kbd> / <kbd>⇧</kbd> <kbd>1</kbd> |
 | Pan | Hold space and drag |
@@ -249,7 +261,7 @@ On Windows and Linux use <kbd>Ctrl</kbd> for <kbd>⌘</kbd> and <kbd>Alt</kbd> f
 
 **My page looks the same after a refresh.** Check that you clicked **Write to files**. If you did, force a refresh, because the browser may have kept the old copy.
 
-**My draft is gone.** Drafts belong to the page's location. A moved folder or a new port counts as another page. Move it back and the draft returns.
+**My draft is gone.** Drafts belong to the page's location. A moved folder or a new development server port counts as another page. Move it back and the draft returns.
 
 **How do I remove it?** Run `npm uninstall -g showflat`. Drafts and practice shops are in `.wysiwai` in your user folder, and you can delete that too.
 

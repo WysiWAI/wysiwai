@@ -122,7 +122,9 @@ export function painter(doc,config){
         continue
       }
       if(r.variable){
-        for(const el of doc.querySelectorAll(r.selector))set(el,r.variable,r.to)
+        let els=[]
+        try{els=[...doc.querySelectorAll(r.selector)]}catch{const one=resolve(doc,r.selector);if(one)els=[one]}
+        for(const el of els)set(el,r.variable,r.to)
         continue
       }
       if(!groups.has(r.selector)){

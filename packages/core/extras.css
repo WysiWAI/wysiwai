@@ -92,6 +92,10 @@ main[data-panning=grabbing] * {cursor:grabbing!important}
 .image-tools button {padding-inline:5px}
 .crop {position:fixed;z-index:20;outline:2px solid var(--on-mark);cursor:move;box-shadow:0 0 0 100vmax #2b1a1266}
 .crop span {position:absolute;bottom:100%;background:var(--mark);color:var(--on-mark);white-space:nowrap;padding:4px 9px;font-size:12px;border-radius:5px}
+.crop-bar {position:fixed;z-index:21;display:flex;align-items:center;gap:4px;padding:4px 6px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 18px #2b1a1233;font-size:12px}
+.crop-bar button {height:26px;padding:0 8px}
+.crop-bar button:has(>svg:only-child) {width:26px;padding:0}
+.crop-zoom {min-width:42px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
 .image-tools + .notes, .notes {padding-inline:16px}
 .notes textarea {margin-top:5px}
 .remove-node {color:var(--red);justify-self:start;background:var(--wash)}
@@ -134,11 +138,16 @@ main:has(.minimap.compact)>output {left:var(--edge);right:auto;bottom:16px}
 .swatches .page-reason {padding:0;border:0}
 .swatches .page-reason summary {padding-inline:0}
 .part-reason {padding:0 16px 8px}
-.swatches .swatch>[data-reason] {position:absolute;top:4px;right:4px;width:24px;min-height:24px;height:24px;padding:4px;color:var(--muted);background:var(--paper);opacity:0;border-radius:5px}
-.swatches .swatch>[data-reason] svg {width:16px;height:16px;display:block}
-.swatches .swatch:is(:hover,:focus-within)>[data-reason],.swatches [data-reason]:is(.filled,[aria-expanded=true]) {opacity:1}
-.swatches [data-reason]:is(.filled,[aria-expanded=true]) {color:var(--accent)}
-@media(hover:none) {.swatches .swatch>[data-reason] {opacity:1}}
+.swatches .swatch>[data-reason],.swatches .swatch>[data-promote] {position:absolute;top:4px;right:4px;width:24px;min-height:24px;height:24px;padding:4px;color:var(--muted);background:var(--paper);opacity:0;border-radius:5px}
+.swatches .swatch>[data-promote] {right:30px}
+.swatches .swatch>[data-reason] svg,.swatches .swatch>[data-promote] svg {width:16px;height:16px;display:block}
+.swatches .swatch:is(:hover,:focus-within)>:is([data-reason],[data-promote]),.swatches [data-reason]:is(.filled,[aria-expanded=true]) {opacity:1}
+.swatches [data-reason]:is(.filled,[aria-expanded=true]),.swatches [data-promote]:hover {color:var(--accent)}
+@media(hover:none) {.swatches .swatch>:is([data-reason],[data-promote]) {opacity:1}}
+.promote-form {display:grid;gap:10px}
+.promote-meta {display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.promote-meta i {display:inline-block;font-style:normal;flex:none;max-width:64px;max-height:24px;overflow:hidden;white-space:nowrap}
+.promote-meta i[style*="background"] {width:20px;height:20px;border-radius:5px;box-shadow:inset 0 0 0 1px var(--line)}
 :is([data-kind=Color],[data-kind=Size],[data-kind=Space]) {grid-auto-flow:dense}
 .gone {flex:1;min-width:0}
 [data-gone] .gone i {height:22px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line)}

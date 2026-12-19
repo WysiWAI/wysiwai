@@ -11,7 +11,7 @@ export const DEFAULT_GROUPS = [
 
   { id: 'fontFamily', label: trText('commandsFont'), kind: 'fontFamily', prefixes: ['--font-'] },
 ]
-export const OTHER_GROUP={id:"other",label:trText('other'),kind:"other",prefixes:[]}
+export const OTHER_GROUP={id:"other",get label(){return trText('other')},kind:"other",prefixes:[]}
 export function fitsKind(kind, value, isColor) {
   const v = value.trim();
   if (kind === 'color') return isColor(v);

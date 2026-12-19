@@ -48,6 +48,7 @@ async function show(state){
     const input=$('#target')
     input.placeholder=input.ariaLabel=text.target
     $('form button').textContent=text.open
+    $('#sample img').src='/sample.webp'
     $('#sample span').textContent=text.sample
     $('#sample').onclick=()=>api('sample',text===zh?'zh':'en').then(show).catch(failure)
     $('h3').textContent=text.recent
@@ -58,7 +59,9 @@ async function show(state){
     document.ondrop=e=>{
       e.preventDefault()
       const value=e.dataTransfer.getData('text/plain')||e.dataTransfer.getData('text/uri-list')
-      input.value=value.startsWith('file:')?decodeURIComponent(new URL(value).pathname):value
+      let decoded=value.startsWith('file:')?decodeURIComponent(new URL(value).pathname):value
+      if(/^\/[A-Za-z]:\//.test(decoded))decoded=decoded.slice(1)
+      input.value=decoded
       if(!input.value)failure()
     }
     for(const path of info.recent){
@@ -70,9 +73,9 @@ async function show(state){
   $('main').hidden=true;frame.hidden=false
   notice('')
   frame.src=info.page+'/__wai/editor'
-  if(info.undo)info.result=(await api('status')).result
+  if(info.undo)info.result=(await api('status',{busy:dialog.open})).result
   update(info)
-  setInterval(()=>api('status').then(update).catch(failure),900)
+  setInterval(()=>api('status',{busy:dialog.open}).then(update).catch(failure),900)
 }
 let lastResult,reviewId
 const wordsNow=()=>text===zh?words.zh:words.en
@@ -162,8 +165,10 @@ addEventListener('pagehide',()=>{
 async function resend(){
   const left=sessionStorage.unsentDraft
   if(!left)return
-  delete sessionStorage.unsentDraft
-  await api('cache',JSON.parse(left)).catch(()=>{})
+  try{
+    await api('cache',JSON.parse(left))
+    delete sessionStorage.unsentDraft
+  }catch{}
 }
 addEventListener('pageshow',e=>{if(e.persisted)resend()})
 function download(doc){
@@ -171,9 +176,13 @@ function download(doc){
   a.download='changes.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
-function present(doc,{files=[],written=[],manual,notes=[],created=[]},details=false){
-  const w=wordsNow(),list=$('#review')
+function present(doc,{files=[],written=[],manual,notes=[],created=[],diffs=[]},details=false){
+  const w=wordsNow(),list=$('#review'),diffBox=$('#source-diff'),toggleDiff=$('#toggle-diff')
   list.replaceChildren()
+  diffBox.replaceChildren()
+  diffBox.hidden=true
+  toggleDiff.setAttribute('aria-expanded','false')
+  toggleDiff.textContent=text.diffShow
   function add(tag,value,parent=list){
     const el=document.createElement(tag)
     el.textContent=value
@@ -218,6 +227,38 @@ function present(doc,{files=[],written=[],manual,notes=[],created=[]},details=fa
     add('h3',w.notes(notes.length))
     for(const n of notes)add('div',n.text)
   }
+  if(!details&&diffs.length){
+    for(const item of diffs){
+      const wrap=document.createElement('div')
+      wrap.className='diff-file'
+      const title=document.createElement('strong')
+      title.textContent=(item.created?w.new+' · ':'')+item.file
+      wrap.append(title)
+      const pre=document.createElement('pre')
+      if(item.binary){
+        const line=document.createElement('span')
+        line.className='diff-line diff-ctx'
+        line.textContent=`${text.diffBinary} · ${item.bytes} B`
+        pre.append(line)
+      }else{
+        for(const {t,v} of item.lines){
+          const line=document.createElement('span')
+          line.className='diff-line '+(t==='+'?'diff-add':t==='-'?'diff-del':'diff-ctx')
+          line.textContent=(t==='…'?'':t+' ')+v
+          pre.append(line)
+        }
+        if(item.truncated){
+          const more=document.createElement('span')
+          more.className='diff-line diff-ctx'
+          more.textContent=text.diffMore
+          pre.append(more)
+        }
+      }
+      wrap.append(pre)
+      diffBox.append(wrap)
+    }
+  }
+  toggleDiff.hidden=details||!diffs.length
   $('#confirm').disabled=!files.length
   $('#confirm').hidden=details
   $('#export-rest').hidden=!manual.length
@@ -233,6 +274,12 @@ async function review(doc){
   return [...new Set([...preview.written,...preview.manual].map(r=>r.viewport))]
 }
 $('#details').onclick=()=>present({}, {manual:lastResult.manual},true)
+$('#toggle-diff').onclick=()=>{
+  const box=$('#source-diff'),btn=$('#toggle-diff')
+  box.hidden=!box.hidden
+  btn.setAttribute('aria-expanded',String(!box.hidden))
+  btn.textContent=box.hidden?text.diffShow:text.diffHide
+}
 $('#export-rest').onclick=()=>query('export').then(download).catch(failure)
 $('#cancel').onclick=()=>dialog.close()
 $('#confirm').onclick=async e=>{
@@ -261,7 +308,11 @@ async function poll(){
   if(!id)return
   let value=null
   try{
-    if(command.review){const viewports=await review(await query('export'));value={pendingConfirmation:true,viewports}}
+    if(command.review){
+      if(info.kind!=='folder')throw Error('static-only')
+      const viewports=await review(await query('export'))
+      value={pendingConfirmation:true,viewports}
+    }
     else value=command.export?await query('export'):await query('command',command)
   }finally{await saved;await api('reply',{id,value})}
 }

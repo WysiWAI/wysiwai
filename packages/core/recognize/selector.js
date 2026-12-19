@@ -43,7 +43,13 @@ export function resolve(root,path){
   let current=root,value=null
   const parts=path.split(' >>> ')
   for(let i=0;i<parts.length;i++){
-    try{value=current.querySelector(parts[i])}catch{return null}
+    const part=parts[i]
+    try{
+      if(current.host&&!part.startsWith('#')&&!part.includes('['))value=current.querySelector(':scope > '+part)||current.querySelector(part)
+      else value=current.querySelector(part)
+    }catch{
+      try{value=current.querySelector(part)}catch{return null}
+    }
     if(!value)return null
     if(i===parts.length-1)return value
     current=value.shadowRoot||value.contentDocument

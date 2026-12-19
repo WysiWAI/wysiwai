@@ -8,14 +8,14 @@
 
 - **打开就认得。** 网页的源码常常很碎，共见按眼睛看见的样子，自己分清哪里是一句话、一张图、一个按钮，哪几样是一组。不用给网页做记号。
 - **点中就改。** 字、字体、颜色、大小、位置、图片、阴影。能量距离，会自动对齐。
-- **AI 一起看。** Claude Code、Codex、Cursor 都能接。它的提议圈在网页上，你接受才算。
+- **AI 一起看。** Claude Code、Codex、Antigravity、Cursor 都能接。它的提议圈在网页上，你接受才算。
 - **电脑、平板、手机各调各的。** 最后一次写回。
 - **颜色和字体收成一面色卡。** 能写下当初为什么选它，导出 tokens.css 和 DESIGN.md。
 - **先核对，再写回。** 哪个文件、哪一处、从什么变成什么，一条一条列给你。不满意，一下就退回。
 
 [在官网上直接试](https://non-standard-protocol.space/wysiwai/) · [操作手册](docs/guide.zh-CN.md)：从怎么装 Node 到每个按钮，第一次用看这份。
 
-**早期版本（0.1.1）。** 需要 Node 20.19 以上（带 npm，我们平时用 24 测）和 Chrome、Edge 这类 Chromium 系浏览器。一直在 macOS 上做的，Windows、Linux、Safari、Firefox 几乎没有上手试过，遇到毛病请告诉我们。没有 Node 可以把这段发给自己的 AI。
+**早期版本（0.1.2）。** 需要 Node 20.19 以上（带 npm，我们平时用 24 测）和 Chrome、Edge 这类 Chromium 系浏览器。一直在 macOS 上做的，Windows、Linux、Safari、Firefox 几乎没有上手试过，遇到毛病请告诉我们。没有 Node 可以把这段发给自己的 AI。
 
 > 先看看我的电脑有没有 Node 和 npm。如果需要装 Node 24，讲清楚会改什么，等我同意。然后用 `npx showflat` 打开我网页的副本，写回前让我自己看对照。别把带钥匙的本机链接发到公开地方。
 
@@ -39,7 +39,7 @@ showflat --version
 showflat ./site
 ```
 
-**从 AI 那边进。** Claude Code 和 Codex 直接装下面的插件。别的客户端先装好全局命令，再新增本机 stdio 服务，名字和命令都填 `showflat`，参数只填 `mcp`。客户端会启动这一行。
+**从 AI 那边进。** Claude Code、Codex 和 Antigravity 直接装下面的插件。别的客户端先装好全局命令，再新增本机 stdio 服务，名字和命令都填 `showflat`，参数只填 `mcp`。客户端会启动这一行。
 
 ```sh
 showflat mcp
@@ -49,7 +49,7 @@ showflat mcp
 
 ## 给自己五分钟，走到退回
 
-先双击标题，删掉几个字，按回车。再点一张照片，选「换图片」并挑一张本机图片。在给 AI 的留言栏里写「把主体往左留一点」，点到输入框外保存。
+先双击标题，删掉几个字，按回车。再点一张照片，选「换图片」并挑一张本机图片。在给 AI 的留言栏里写「把主体往左留一点」，按回车或点到输入框外保存。
 
 左边点「色卡」，再点一格墨绿，看看哪些字和边线亮了。点「导出」才会出现勾选框，可以挑几项存成 CSS 变量，也能拿已有的 DESIGN.md 来比。字体只记录名字。鼠标移到一个值上，点便条图标，可以写当初为什么选它，也可以写一条红线，比如「不能再红了」。图层那边叫「设计备注」，也是这两格。两个文件开头有同一个来源标记，备注跟着 DESIGN.md 走，下一个接手的 AI 就知道哪里别动。格式照 [Google Labs 公开的 DESIGN.md](https://github.com/google-labs-code/design.md)。
 
@@ -63,7 +63,7 @@ showflat mcp
 
 试着说「读我选的按钮和留言，把底色调暖一点，告诉我理由」。看到虚线框，去右栏选接受或拒绝。接受后先存在草稿里。默认写回还要在浏览器点确认。显式开启 `--allow-write` 会让静态项目跳过这一步，连接已有编辑器时两端都得开启。
 
-[中文使用说明](integrations/skill/SKILL.zh-CN.md) · [各客户端的配置](integrations/README.md) · [安装到 Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4xIiwibWNwIl19)
+[中文使用说明](integrations/skill/SKILL.zh-CN.md) · [各客户端的配置](integrations/README.md) · [安装到 Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4yIiwibWNwIl19)
 
 ## 装成插件
 
@@ -82,6 +82,17 @@ claude plugin install showflat@wysiwai
 codex plugin marketplace add WysiWAI/wysiwai
 codex plugin add showflat@wysiwai
 ```
+
+**Antigravity**
+
+克隆仓库后安装内置插件目录，也可以把 `integrations/antigravity/showflat` 放进 `~/.gemini/config/plugins/showflat`（全局）或项目根目录的 `.agents/plugins/showflat`：
+
+```sh
+git clone https://github.com/WysiWAI/wysiwai.git
+agy plugin install ./wysiwai/integrations/antigravity/showflat
+```
+
+只接 MCP 不装插件的话，把 [integrations/mcp.json](integrations/mcp.json) 里的 `showflat` 项加进 `~/.gemini/config/mcp_config.json`。插件和单独配置别同时开。
 
 ## 哪些东西要自己保管
 

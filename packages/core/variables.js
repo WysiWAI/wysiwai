@@ -9,9 +9,23 @@ const tracked=[...typography,...fixed]
 const ref=v=>[...v.matchAll(/var\(\s*(--[\w-]+)/g)].map(m=>m[1]).join(' ')||'-'
 const parts=v=>v.match(/(?:[^\s()]+\((?:[^()]|\([^()]*\))*\)|[^\s/]+|\/)/g) || []
 
+function splitDecls(css){
+  const out=[]
+  let start=0,quote='',depth=0
+  for(let i=0;i<css.length;i++){
+    const ch=css[i]
+    if(quote){if(ch==='\\')i++;else if(ch===quote)quote=''}
+    else if(ch==='"'||ch==="'")quote=ch
+    else if(ch==='(')depth++
+    else if(ch===')'&&depth>0)depth--
+    else if(ch===';'&&depth===0){out.push(css.slice(start,i));start=i+1}
+  }
+  out.push(css.slice(start))
+  return out
+}
 export function sources(css){
   const out={}
-  for(const decl of css.split(';')){
+  for(const decl of splitDecls(css)){
     const colon=decl.indexOf(':')
     if(colon<1)continue
     const key=decl.slice(0,colon).trim()
@@ -51,7 +65,10 @@ function readRules(doc,visit){
       if(rule.media && !win.matchMedia(rule.media.mediaText || 'all').matches)continue
       if(rule instanceof win.CSSSupportsRule && !win.CSS.supports(rule.conditionText))continue
       if(rule.styleSheet)read(rule.styleSheet)
-      else if(rule.selectorText && rule.style)visit(rule)
+      else if(rule.selectorText && rule.style){
+        visit(rule)
+        if(rule.cssRules?.length)walk(rule.cssRules)
+      }
       else if(rule.cssRules)walk(rule.cssRules)
     }
   }
@@ -120,6 +137,27 @@ export function model(doc,config){
     tokens.set(id,token)
     byToken.set(id,token)
   }
+  const baseIds=new Set(tokens.keys())
+  function sync(rows=[]){
+    for(const id of [...tokens.keys()]){
+      if(baseIds.has(id))continue
+      const t=tokens.get(id)
+      tokens.delete(id)
+      byToken.delete(id)
+      const set=keys.get(t.name)
+      if(set){set.delete(id);if(!set.size)keys.delete(t.name)}
+    }
+    for(const row of rows){
+      if(!row?.variable||row.selector!==':root'||tokens.has(row.variable))continue
+      const name=row.variable,base=row.to
+      const group=classify(name,base,config.groups,color)
+      const token={id:name,name,scope:':root',el:root,original:'',base,group,label:name,note:'',uses:new Set(),accent:accent.has(name),created:true}
+      tokens.set(name,token)
+      byToken.set(name,token)
+      if(!keys.has(name))keys.set(name,new Set())
+      keys.get(name).add(name)
+    }
+  }
   const sheet=doc.createElement('style')
   sheet.textContent=css.join('\n')
   doc.head.append(sheet)
@@ -176,19 +214,21 @@ export function model(doc,config){
     if(!t || seen.has(t))return
     seen.add(t)
     t.uses.add(el)
-    if(root.style.getPropertyValue(t.name))return
+    if(t.el.style.getPropertyValue(t.name))return
     for(const [,dep] of t.original.matchAll(/var\(\s*(--[\w-]+)/g)) add(lookup(t.el,dep),el,seen)
   }
-  function index(nodes){
+  function index(nodes,rows=[]){
     verified.clear()
+    sync(rows)
     indexed=nodes
     for(const t of tokens.values())t.uses.clear()
     for(const n of nodes.values()){
       const cs=doc.defaultView.getComputedStyle(n.el)
+      const inline=n.el.style.cssText?sources(n.el.style.cssText):{}
       for(const key of tracked){
         if(typography.includes(key) && !n.text)continue
-        const name=cs.getPropertyValue('--dl-src-'+key).trim()
-        if(keys.has(name))add(lookup(n.el,name),n.el)
+        const raw=inline[key]&&inline[key]!=='-'?inline[key]:cs.getPropertyValue('--dl-src-'+key).trim()
+        for(const name of raw.split(' '))if(keys.has(name))add(lookup(n.el,name),n.el)
       }
       for(const name of Object.values(n.asset?.vars || {}))add(tokens.get(name),n.el)
     }
@@ -209,9 +249,9 @@ export function model(doc,config){
     }
     return sets
   }
-  return {tokens,index,get,value,rootPx,counts,verify,groups:[...config.displayGroups,OTHER_GROUP],dispose:()=>sheet.remove()}
+  return {tokens,sync,index,get,value,rootPx,counts,verify,groups:[...config.displayGroups,OTHER_GROUP],dispose:()=>sheet.remove()}
 }
 
 export function variableRow(t,to){
-  return {selector:t.scope,affected:t.uses.size,property:t.name,variable:t.name,name:t.label,label:t.group.label,from:t.original,to}
+  return {selector:t.scope,affected:t.uses.size,property:t.name,variable:t.name,name:t.label,label:t.group.label,from:t.original,to,...(t.created?{created:true}:{})}
 }

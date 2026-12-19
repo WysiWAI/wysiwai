@@ -10,7 +10,7 @@ import {fileOK,locate,supported} from '../core/source.js'
 
 const sha=data=>createHash('sha256').update(data).digest('hex')
 const json=path=>JSON.parse(fs.readFileSync(path,'utf8'))
-const save=(p,obj)=>fs.writeFileSync(p,JSON.stringify(obj,null,2)+'\n',{flag:'wx'})
+const save=(p,obj)=>fs.writeFileSync(p,JSON.stringify(obj,null,2)+'\n',{flag:'wx',mode:0o600})
 function check(ok,message){if(!ok)throw Error(message)}
 function pathFor(root,file){
   check(fileOK(file),msg('css'))
@@ -71,9 +71,10 @@ export function prepare(root,doc){
 function stage(root,files,manual,apply,id){
   const prefix=(apply?'backup-':'preview-')+new Date().toISOString().replace(/[:.]/g,'-')+'-'
   const store=join(root,'.wysiwai')
-  fs.mkdirSync(store,{recursive:true})
+  fs.mkdirSync(store,{recursive:true,mode:0o700})
   check(fs.realpathSync(store)===store,msg('backupLink'))
   const dir=fs.mkdtempSync(join(store,prefix))
+  try{fs.chmodSync(dir,0o700)}catch{}
   for(const reverse of [false,true]){
     const patch=files.map(f=>({
       file:f.file,base:reverse?f.next:f.base,next:reverse?f.base:f.next,
@@ -86,8 +87,8 @@ function stage(root,files,manual,apply,id){
     for(const f of files){
       checked(f.path,f.base)
       const backup=join(dir,f.file)
-      fs.mkdirSync(dirname(backup),{recursive:true})
-      fs.writeFileSync(backup,f.before,{flag:'wx'})
+      fs.mkdirSync(dirname(backup),{recursive:true,mode:0o700})
+      fs.writeFileSync(backup,f.before,{flag:'wx',mode:0o600})
       checked(backup,f.base)
     }
     save(join(dir,'manifest.json'),{root,id,files:files.map(({file,base,next})=>({file,base,next}))})

@@ -36,7 +36,9 @@ export function reasons(ctx){
   const entry=target=>list().find(e=>same(e.target,target))
   const read=target=>{const e=entry(target);return {why:e?.why||'',avoid:e?.avoid||''}}
   function write(target,changes,old=target){
-    const all=list(),at=all.findIndex(e=>same(e.target,old))
+    const all=list()
+    let at=all.findIndex(e=>same(e.target,old))
+    if(at<0&&old!==target)at=all.findIndex(e=>same(e.target,target))
     const next={...at<0?{}:all[at],target,...changes}
     for(const k of fieldsOf){next[k]=(next[k]||'').trim().slice(0,longest).replace(/[\uD800-\uDBFF]$/,'');if(!next[k])delete next[k]}
     if(at>=0)all.splice(at,1)
@@ -59,7 +61,7 @@ export function reasons(ctx){
       return {target:token(g),old:e?.target,label:g.name+' · '+g.value,why:e?.why||'',avoid:e?.avoid||''}
     }
     const node=ctx.byId.get(name)
-    if(node?.el)return {target:part(node),label:node.name,...read(part(node))}
+    if(node?.el&&!node.virtual)return {target:part(node),label:node.name,...read(part(node))}
   }
   return {list,attach,read,write,locate,watchers}
 }

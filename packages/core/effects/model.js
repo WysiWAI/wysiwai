@@ -72,7 +72,9 @@ export function parse(cs,mode){
 }
 export function describe(data){
   if(!data)return t('none')
-  const {list,preset}=JSON.parse(data)
+  let parsed
+  try{parsed=JSON.parse(data)}catch{return t('none')}
+  const {list=[],preset}=parsed||{}
   if(preset)return t(preset)
   return list.map(f=>t(f.type)+' '+f.soft+'px'+(f.on?'':' · '+t('off'))).join(' + ')||t('none')
 }
@@ -104,7 +106,9 @@ export function applyEffects(el,path,data,config,set,undo){
   const asset=material(el,config)
   if(asset?.split)paper(asset.target,set,undo)
   const {layer,pseudo,cs}=surface(el,config)
-  const values=rules(JSON.parse(data),cs)
+  let parsed
+  try{parsed=JSON.parse(data)}catch{return}
+  const values=rules(parsed,cs)
   if(!pseudo){
     // Mask the ink before filtering. A mask on the filter itself would clip the halo.
     if(cs.maskImage&&cs.maskImage!=='none'&&!layer.childNodes.length&&layer.namespaceURI.endsWith('xhtml')&&!layer.matches('img,input,video,canvas')){
@@ -121,10 +125,22 @@ export function applyEffects(el,path,data,config,set,undo){
     }
     for(const [key,value] of Object.entries(values))set(layer,key,value)
   }else{
-    const sheet=el.ownerDocument.createElement('style')
-    el.ownerDocument.head.append(sheet)
-    sheet.sheet.insertRule(path+pseudo+'{}')
-    for(const [k,v] of Object.entries(values))sheet.sheet.cssRules[0].style.setProperty(k,v,'important')
-    undo.push(()=>sheet.remove())
+    const doc=el.ownerDocument
+    const host=el.getRootNode?.()
+    const mount=host&&host!==doc&&host.append?host:doc.head
+    const token='efx-'+Math.random().toString(36).slice(2,10)
+    const old=el.getAttribute('data-wysiwai-efx')
+    el.setAttribute('data-wysiwai-efx',token)
+    const sheet=doc.createElement('style')
+    mount.append(sheet)
+    try{
+      sheet.sheet.insertRule('[data-wysiwai-efx="'+token+'"]'+pseudo+'{}')
+      for(const [k,v] of Object.entries(values))sheet.sheet.cssRules[0].style.setProperty(k,v,'important')
+    }catch{sheet.remove()}
+    undo.push(()=>{
+      sheet.remove()
+      if(old==null)el.removeAttribute('data-wysiwai-efx')
+      else el.setAttribute('data-wysiwai-efx',old)
+    })
   }
 }

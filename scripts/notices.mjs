@@ -9,7 +9,7 @@ export function notices(ids){
   }
   if(roots.size<2)throw Error('No dependency graph')
   // Include the emitter credit as well, since generated interop helpers may ship.
-  roots.add(resolve('node_modules/rolldown'))
+  roots.add(resolve('node_modules/rolldown').replaceAll('\\','/'))
   const modules=[],sections=[]
   for(const root of [...roots].sort()){
     const pkg=JSON.parse(read(join(root,'package.json')))

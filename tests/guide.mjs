@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 // The guide names buttons the way the screen does. Renaming one here or there has to show up.
 const said={
   zh:['终端','共 6 处','标题像店员在招呼人','别再黄了','用共见打开这个文件夹','看看我选的和留言，提个改法'],
-  en:['docs','Claude Code','Codex','Cursor and others']}
+  en:['docs','Claude Code','Codex','Antigravity','Cursor and others']}
 const read=f=>readFileSync(f,'utf8')
 export async function guide(b,run){
   await run('GuideBook',async()=>{

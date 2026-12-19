@@ -3,6 +3,7 @@ import {make,div,btn,group} from '../ui.js'
 import {trText as t} from '../locales/index.js'
 import {download} from '../export.js'
 import {elementRow} from '../apply.js'
+import {modal} from '../dialog.js'
 import {measure,categories,similar} from './measure.js'
 import {design,tokens,reconcile} from './design.js'
 import {page,token,reasonButton,reasonFields} from './reasons.js'
@@ -28,12 +29,13 @@ function preview({kind,value}){
 }
 export function room(ctx,list){
   const groups=measure(ctx),box=div('swatches'),diff=div('comparison')
-  const state=ctx.swatches??={selected:new Set(),original:''}
+  const state=ctx.swatches??={selected:new Set(),original:'',chosen:new Map()}
+  state.chosen??=new Map()
   const {selected}=state
   const items=()=>groups.filter(g=>selected.has(g.key))
   let result
   const store=ctx.reasons,{pairs,gone}=store.attach(groups)
-  function refresh(){result=reconcile(diff,state.original,design(items(),store.list(),store.attach(groups)))}
+  function refresh(){result=reconcile(diff,state.original,design(items(),store.list(),store.attach(groups)),state.chosen)}
   function save(css){
     if(!items().length)return ctx.ui.tell(t('swChoose'))
     if(css)download('tokens.css',tokens(items(),store.list()),'text/css')
@@ -59,6 +61,40 @@ export function room(ctx,list){
     for(const input of box.querySelectorAll('section input'))input.hidden=!state.picking
   }
   box.append(div('wall-title',make('strong',{},t('swatches')),choose),tools)
+  function suggestName(g){
+    const taken=new Set([...ctx.model.tokens.values()].map(x=>x.name))
+    for(const r of ctx.draft.rows)if(r.variable)taken.add(r.variable)
+    const base=`--${g.kind.toLowerCase()}`
+    if(/^--[a-zA-Z][\w-]*$/.test(g.name)&&!taken.has(g.name))return g.name
+    for(let i=1;;i++){
+      const candidate=`${base}-${i}`
+      if(!taken.has(candidate))return candidate
+    }
+  }
+  function promote(g,editable){
+    const input=make('input',{value:suggestName(g),ariaLabel:t('swPromoteName')})
+    const cssVal=g.kind==='Color'?hex(g.value)||g.value:g.value
+    const summary=div('promote-meta',preview(g),make('span',{},value(g)+' · '+editable.length+t('navigatorUses',editable.length)))
+    const content=div('promote-form',summary,input)
+    const dlg=modal(ctx.ui,t('swPromoteTitle'),content,[[t('swPromoteApply'),()=>{
+      const name=input.value.trim()
+      if(!/^--[a-zA-Z][\w-]*$/.test(name)){ctx.ui.tell(t('swPromoteBadName'));input.focus();return false}
+      const taken=[...ctx.model.tokens.values()].some(x=>x.scope===':root'&&x.name===name)||ctx.draft.rows.some(r=>r.selector===':root'&&r.variable===name)
+      if(taken){ctx.ui.tell(t('swPromoteExists'));input.focus();return false}
+      const rootRow={selector:':root',affected:editable.length,property:name,variable:name,name,label:t('sw'+g.kind),from:'',to:cssVal,created:true}
+      const edits=[rootRow]
+      const corners=categories.Radius
+      for(const {node,props} of editable){
+        const list=g.kind==='Radius'&&corners.every(c=>props.includes(c))?['border-radius']:props
+        for(const prop of list)edits.push(elementRow(node,prop,t('sw'+g.kind),g.value,`var(${name})`))
+      }
+      ctx.commit(edits,null,t('swPromote'))
+      ctx.selection.flash(editable.map(u=>u.node.el))
+      ctx.ui.tell(t('swPromoted').replace('{name}',name).replace('{n}',String(editable.length)))
+    }]])
+    input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)dlg.querySelector('.primary').click()}
+    input.select()
+  }
   for(const kind of Object.keys(categories)){
     const wall=make('section',{},make('strong',{},t('sw'+kind)))
     wall.dataset.kind=kind
@@ -79,16 +115,24 @@ export function room(ctx,list){
       if(names)sample.append(make('small',{},names))
       const swatch=div('swatch',check,sample),target=token(g)
       const reason=reasonButton(store,target,pairs.get(g)?.target||target,swatch,state,g.key)
+      const editable=uses.filter(({node})=>ctx.nodes.has(node.el))
+      if(!g.custom&&kind!=='Shadow'&&editable.length>=2){
+        const up=btn(t('swPromote'),()=>promote(g,editable),'variables',false)
+        up.dataset.promote=''
+        swatch.append(up)
+      }
       swatch.append(reason.toggle)
       wall.append(swatch)
       if(state.open?.key===g.key)reason.show(state.open.field,state.open.caret)
       const near=previous.find(x=>similar(x,g))
       if(near){
-        const merge=btn(t('swMerge')+' '+value(g)+' → '+value(near),()=>{
-          const edits=uses.flatMap(({node,props})=>props.map(k=>elementRow(node,k,t('sw'+kind),g.value,near.value)))
-          ctx.commit(edits,null,t('sw'+kind))
-        })
-        merge.dataset.merge='';wall.append(merge)
+        if(editable.length){
+          const merge=btn(t('swMerge')+' '+value(g)+' → '+value(near),()=>{
+            const edits=editable.flatMap(({node,props})=>props.map(k=>elementRow(node,k,t('sw'+kind),g.value,near.value)))
+            ctx.commit(edits,null,t('sw'+kind))
+          })
+          merge.dataset.merge='';wall.append(merge)
+        }
       }
       previous.push(g)
     }

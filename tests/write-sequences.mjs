@@ -71,6 +71,7 @@ export async function writeSequences(b,run){
         await p.locator('#confirm').click()
         await p.waitForTimeout(450)
         assert.doesNotMatch(readFileSync(t.page,'utf8'),/Second/)
+        assert.doesNotMatch(readFileSync(t.page,'utf8'),/First/)
         return
       }
       await edit(e,'wide','#hero','width','280px')

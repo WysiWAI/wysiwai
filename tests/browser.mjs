@@ -1,16 +1,21 @@
 import {createRequire} from 'node:module'
-import {readFileSync,existsSync} from 'node:fs'
+import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {extname,resolve,sep} from 'node:path'
-import {homedir} from 'node:os'
 import assert from 'node:assert/strict'
 import {dir,root} from './logic.mjs'
 
 export const url='http://lab.test/'+'examples/'
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'}
-export const shot=(p,name)=>p.screenshot({path:resolve(dir,'../.evidence',name+'.png'),animations:'disabled'})
+export const shot=(p,name)=>{
+  const out=resolve(dir,'../.evidence')
+  mkdirSync(out,{recursive:true})
+  return p.screenshot({path:resolve(out,name+'.png'),animations:'disabled'})
+}
 export async function browser(){
   const require=createRequire(import.meta.url)
-  const {chromium}=require(process.env.PLAYWRIGHT_CORE || (()=>{try{return require.resolve('playwright-core')}catch{}})() || resolve(homedir(),'.npm/_npx/e41f203b7505f1fb/node_modules/playwright-core'))
+  const mod=process.env.PLAYWRIGHT_CORE||(()=>{try{return require.resolve('playwright-core')}catch{}})()
+  if(!mod)throw Error('playwright-core not found. Set PLAYWRIGHT_CORE or see tests/README.')
+  const {chromium}=require(mod)
   return chromium.launch()
 }
 export async function open(b,legacy=false,deviceScaleFactor=1){

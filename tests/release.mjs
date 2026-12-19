@@ -8,7 +8,8 @@ import * as fs from 'node:fs'
 import assert from 'node:assert/strict'
 const text=path=>fs.readFileSync(path,'utf8')
 const json=path=>JSON.parse(text(path))
-const filename='showflat-0.1.1.tgz'
+const version=json('package.json').version
+const filename=`showflat-${version}.tgz`
 const preview=resolve('.evidence',filename)
 const size=root=>fs.readdirSync(root,{recursive:true,withFileTypes:true}).reduce((total,f)=>total+(f.isFile()?fs.statSync(join(f.parentPath,f.name)).size:0),0)
 function sandbox(t,name){
@@ -81,8 +82,38 @@ export async function release(b,run){
     if(path.endsWith('/plugin.json')){
       const dir=file.split('/.')[0]
       assert.equal(text(dir+'/skills/showflat/SKILL.md'),text('integrations/skill/SKILL.md'))
+      assert.equal(text(dir+'/skills/showflat/SKILL.zh-CN.md'),text('integrations/skill/SKILL.zh-CN.md'))
       assert.deepEqual(json(dir+'/.mcp.json'),json('integrations/mcp.json'))
+      assert.equal(json(file).version,version)
     }
+    if(path==='mcpb/manifest.json')assert.equal(json(file).version,version)
+    if(path==='server.json'){
+      assert.equal(json(file).version,version)
+      assert.equal(json(file).packages[0].version,version)
+    }
+    if(path==='mcp.json')assert.ok(JSON.stringify(json(file)).includes('showflat@'+version))
+  })
+  await run('Hostantigravity',()=>{
+    const dir='integrations/antigravity/showflat'
+    const manifest=json(dir+'/plugin.json')
+    assert.equal(manifest.$schema,'https://antigravity.google/schemas/v1/plugin.json')
+    assert.equal(manifest.name,'showflat')
+    assert.equal(manifest.displayName,'WysiWAI')
+    assert.equal(manifest.version,version)
+    assert.equal(manifest.license,'Apache-2.0')
+    assert.equal(manifest.logo,'assets/logo.png')
+    assert.ok(Array.isArray(manifest.suggestedPrompts)&&manifest.suggestedPrompts.length>=1&&manifest.suggestedPrompts.length<=3)
+    assert.deepEqual(json(dir+'/mcp_config.json'),json('integrations/mcp.json'))
+    assert.equal(text(dir+'/skills/showflat/SKILL.md'),text('integrations/skill/SKILL.md'))
+    assert.equal(text(dir+'/skills/showflat/SKILL.zh-CN.md'),text('integrations/skill/SKILL.zh-CN.md'))
+    assert.deepEqual(fs.readFileSync(dir+'/assets/logo.png'),fs.readFileSync('integrations/claude/showflat/icon.png'))
+    assert.ok(text(dir+'/README.md').match(/[a-z]+/gi).length>=40)
+  })
+  await run('AliasSync',()=>{
+    const alias=json('scripts/alias/package.json')
+    assert.equal(alias.version,version)
+    assert.equal(alias.dependencies.showflat,version)
+    assert.ok(fs.statSync('scripts/alias/cli.mjs').mode&0o111,'scripts/alias/cli.mjs must be executable')
   })
   for(const file of ['README.md','README.zh-CN.md'])await run(file.includes('zh')?'GuideZH':'GuideEN',()=>{
     const doc=text(file),pics=[...doc.matchAll(/!\[.*?\]\((docs\/.*?\.jpg)\)/g)]
@@ -97,7 +128,7 @@ export async function release(b,run){
     for(const item of json('.evidence/modules.json'))assert.ok(doc.includes(item),item)
   })
   await run('License',()=>{
-    const all=['package.json','scripts/alias/package.json','integrations/claude/showflat/.claude-plugin/plugin.json','integrations/codex/.codex-plugin/plugin.json','integrations/mcpb/manifest.json']
+    const all=['package.json','scripts/alias/package.json','integrations/claude/showflat/.claude-plugin/plugin.json','integrations/codex/.codex-plugin/plugin.json','integrations/antigravity/showflat/plugin.json','integrations/mcpb/manifest.json']
     assert.deepEqual(all.map(f=>json(f).license),all.map(()=>'Apache-2.0'))
     assert.equal(json('package-lock.json').packages[''].license,'Apache-2.0')
     assert.match(text('LICENSE'),/Apache License\s+Version 2\.0/);assert.equal(text('scripts/alias/LICENSE'),text('LICENSE'))
@@ -151,7 +182,7 @@ export async function release(b,run){
       global.env.npm_config_prefix=join(global.cwd,'prefix')
       global.npm(['install','--offline','-g','./'+filename])
       global.env.PATH=join(global.cwd,'prefix/bin')+delimiter+process.env.PATH
-      assert.equal(execFileSync('showflat',['--version'],global).toString().trim(),'0.1.1')
+      assert.equal(execFileSync('showflat',['--version'],global).toString().trim(),version)
       app=await start({...global,cwd:s.cwd},'showflat',['./site'])
       await app.stop();app=null
       const local=s.env.PATH
@@ -163,6 +194,7 @@ export async function release(b,run){
       const installed=join(s.cwd,'node_modules/showflat')
       assert.equal(text(installed+'/THIRD_PARTY_NOTICES'),text('THIRD_PARTY_NOTICES'))
       for(const path of ['claude/showflat','codex'])assert.ok(fs.existsSync(join(installed,'integrations',path,'.mcp.json')))
+      for(const file of ['plugin.json','mcp_config.json','skills/showflat/SKILL.md','assets/logo.png','README.md'])assert.ok(fs.existsSync(join(installed,'integrations/antigravity/showflat',file)),file)
       await tools({...global,cwd:s.cwd})
       app=await start(s,'showflat',['./site'])
       const v=await ready(b,app.url);p=v.p
@@ -207,7 +239,16 @@ export async function release(b,run){
     assert.equal(pkg.mcpName,json('integrations/server.json').name)
     assert.equal(pkg.version,json('package.json').version)
     for(const file of ['packages/mcp/server.mjs','README.md'])assert.equal(open(file),closed(file))
-    for(const file of ['README.md','README.zh-CN.md'])assert.doesNotMatch(open(file),/Unpublished|After publication|\.tgz|还没上架|上架以后/)
+    for(const file of ['README.md','README.zh-CN.md']){
+      const body=open(file)
+      assert.doesNotMatch(body,/Unpublished|After publication|\.tgz|还没上架|上架以后/)
+      assert.doesNotMatch(body,/\(docs\/guide(?:\.zh-CN)?\.md\)/,'packaged README must not contain broken relative guide links')
+    }
+    const tarList=execFileSync('tar',['-tzf',resolve('.evidence/publish',filename)],{encoding:'utf8'})
+    assert.doesNotMatch(tarList,/integrations\/mcpb\/pack\.mjs/)
+    for(const file of ['plugin.json','mcp_config.json','skills/showflat/SKILL.md','assets/logo.png','README.md']){
+      assert.ok(tarList.includes('package/integrations/antigravity/showflat/'+file),file)
+    }
     return Object.keys(pkg)
   })
   await run('DesktopBundle',async()=>{
@@ -218,6 +259,8 @@ export async function release(b,run){
       execFileSync('unzip',['-q',resolve('.evidence/showflat.mcpb')],{cwd:s.cwd})
       const manifest=json(join(s.cwd,'manifest.json'))
       assert.deepEqual(fs.readFileSync(join(s.cwd,manifest.icon)),fs.readFileSync('integrations/claude/showflat/icon.png'))
+      assert.ok(fs.existsSync(join(s.cwd,'server/examples/gosling/img/goose.webp')),'desktop bundle must include sample shop')
+      assert.ok(fs.existsSync(join(s.cwd,'server/examples/gosling/fonts/OFL.txt')),'desktop bundle must include OFL license')
       fs.cpSync(t.root,join(s.cwd,'site'),{recursive:true})
       await tools(s,process.execPath,[join(s.cwd,manifest.server.entry_point)])
     }finally{t.remove()}

@@ -138,9 +138,49 @@ details[open]>summary svg { transform: none; }
 .field .value:has(>small:not(:empty)) input {padding-right:28px}
 .row > span { width: 44px; color: var(--muted); flex: none; }
 .value { flex: 1; gap: 4px; }
-.source { margin: 2px 0 0 52px; justify-content: space-between; font-size: 11px; color: var(--muted); }
-.source button { padding: 0; height: 28px; flex: 1; justify-content: start; }
-.source select { height: 28px; width: 110px; flex: none; color: var(--accent); background: transparent; padding: 0; }
+.field .row.source {
+  margin: 4px 0 0 calc(var(--label, 44px) + var(--gap));
+  height: 24px;
+  gap: 4px;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--wash);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.field .row.source.shared,
+.field .row.source:has([value=all]:checked) {
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.field .row.source button {
+  padding: 0 4px 0 8px;
+  height: 24px;
+  min-width: 0;
+  flex: 1;
+  justify-content: start;
+  overflow: hidden;
+  border-radius: 999px 0 0 999px;
+  font-size: 11px;
+  color: inherit;
+}
+.field .row.source select {
+  height: 24px;
+  width: auto;
+  max-width: 66%;
+  flex: none;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--accent);
+  background: transparent;
+  cursor: pointer;
+}
+.field .row.source:has(button[hidden]) select { max-width: 100%; }
 .row small, small { font-size: 11px; color: var(--muted); }
 .reset { margin: 4px 0 0 auto; color: var(--accent); }
 .token { width: 100%; height: 32px; text-align: left; justify-content: space-between; padding: 0; }
@@ -200,8 +240,6 @@ textarea {width:100%;height:46vh;font:inherit;color:var(--ink);background:var(--
 .guide.equal,.distance.equal {background:#c92773}
 .distance.equal {box-shadow:0 0 0 2px white}
 summary {height:32px}
-.source select {width:106px}
-.source {margin-left:0}
 .crumbs button {overflow:hidden;text-overflow:ellipsis}
 .app :focus-visible {outline:2px solid var(--accent)}
 :host {font-size:13px}
@@ -218,8 +256,6 @@ summary {height:32px}
 .field {position:relative}
 .local {display:block;text-align:right}
 .total {flex:none}
-.source button {min-width:0;overflow:hidden}
-.source select {font-size:11px}
 .prompt {width:min(92vw,390px);line-height:1.65}
 .prompt h3 {font-size:16px;margin-bottom:10px}
 .prompt p {color:var(--muted)}
@@ -237,11 +273,9 @@ summary {height:32px}
 .split [data-more] {width:28px;background:var(--accent);color:var(--paper);border-radius:0 6px 6px 0}
 .split [data-more]:hover {background:var(--accent);filter:brightness(.9)}
 .export-menu {position:fixed;right:48px;top:42px;z-index:12;padding:4px;background:var(--paper);border-radius:6px;box-shadow:0 4px 18px #0002;border:1px solid var(--line)}
-.row .source {order:2;gap:2px;margin:0;flex:none}
-.row .source button {font-size:11px;color:var(--muted)}
-.row .source select {width:19px;padding:0;cursor:pointer}
-.row .source select:has([value=all]:checked) {background:var(--tint);outline:1px solid var(--accent)}
-.field .row>*:not(.source,span) {min-width:0}
+.field .row>*:not(span) {min-width:0}
+.field .value {min-width:0}
+.scroll > button {max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .swatches {padding:0 12px 24px;overflow-wrap:anywhere;font-size:12px}
 .swatches section,.diff {border-top:1px solid var(--line);padding:10px 0}
 .swatches pre {white-space:pre-wrap;max-height:180px;overflow:auto;user-select:text}

@@ -23,7 +23,7 @@ export async function check(id){
   const t=fixture()
   try{
     assert.equal(resolveFile(t.root,'index.html'),t.page)
-    symlinkSync(t.page,join(t.root,'alias'))
+    if(id==='Symlink')symlinkSync(t.page,join(t.root,'alias'))
     const input={Traversal:'../index.html',Absolute:t.page,Symlink:'alias',Case:'Index.html',Encoding:'%2efolder',Dot:'.config'}[id]
     assert.throws(()=>resolveFile(t.root,input))
   }finally{t.remove()}

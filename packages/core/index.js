@@ -118,11 +118,14 @@ async function openLab(user){
     ui.nav.attach(ctx)
     ctx.selection.paint()
   }
+  let destroyed=false,loadSeq=0
   const handle={
     get session(){return ctx},
     refresh:actions.refresh,setViewport:actions.viewport,setState:actions.state,
     exportChanges:()=>buildDelivery(ctx),
     destroy(){
+      destroyed=true
+      loadSeq++
       ui.frame.onload=null
       ctx?.dispose()
       ctx=null
@@ -137,18 +140,36 @@ async function openLab(user){
     intro(ui)
     ui.app.hidden=false
     ui.resize(state.viewport)
+    let mounted=false
     await new Promise((resolve,reject)=>{
       ui.frame.onload=async()=>{
+        const seq=++loadSeq
         try{
           const doc=ui.frame.contentDocument
-          if(!doc){ui.tell(trText('indexLeftTheEditablePage'));return}
+          if(!doc){
+            ui.tell(trText('indexLeftTheEditablePage'))
+            if(!mounted)reject(Error(trText('indexLeftTheEditablePage')))
+            return
+          }
           await doc.fonts.ready
+          if(destroyed||seq!==loadSeq)return
           ctx?.dispose()
           ctx=null
-          if(!config.page)state.page=doc.location.pathname
+          if(!config.page){
+            state.page=doc.location.pathname
+            const match=[...ui.page.options].find(o=>o.value&&new URL(o.value,location.href).pathname===doc.location.pathname)
+            if(match)ui.page.value=match.value
+          }
+          if(state.variant&&state.variant!=='default'){
+            const next=config.states.find(x=>x.id===state.variant)
+            const attr=config.stateAttr||'data-lab-state'
+            if(next?.apply)next.apply(doc)
+            else doc.body.setAttribute(attr,state.variant)
+          }
           mount(doc)
+          mounted=true
           resolve()
-        }catch(e){ui.tell(trText('indexLeftTheEditablePage'));reject(e);console.error(e)}
+        }catch(e){ui.tell(trText('indexLeftTheEditablePage'));if(!mounted)reject(e);console.error(e)}
       }
       const url=new URL(config.canvasURL||location.href,location.href)
       url.searchParams.delete('lab')

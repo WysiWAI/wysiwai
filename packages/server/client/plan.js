@@ -3,32 +3,46 @@ import {material} from './core/materials.js'
 import {dimensions,extent} from './core/apply.js'
 // The browser can count actual matches. The writer independently checks the
 // file, declaration boundaries and allowed values before touching source.
+function familyOf(prop){
+  if(prop==='padding'||prop.startsWith('padding-'))return 'padding'
+  if(prop==='margin'||prop.startsWith('margin-'))return 'margin'
+  if(prop.startsWith('border-')&&prop.endsWith('-width'))return 'border-width'
+  if(prop.startsWith('border-')&&prop.endsWith('-color'))return 'border-color'
+  return prop
+}
 function origin(doc,el,property,width){
   const hits=[]
-  let unknown=false,important=false
-  const view=doc.defaultView
-  function walk(rules,file,media=''){
+  let unknown=false,important=false,responsive=false
+  const view=doc.defaultView,fam=familyOf(property)
+  function walk(rules,file,media='',active=true){
     for(const rule of rules){
       if(rule.media&&rule.cssRules){
-        if(view.matchMedia(rule.conditionText).matches)walk(rule.cssRules,file,media?'nested':rule.conditionText)
+        const ok=active&&view.matchMedia(rule.conditionText).matches
+        walk(rule.cssRules,file,media?'nested':rule.conditionText,ok)
       }else if(rule.selectorText){
         const selector=rule.selectorText
-        if(!rule.style.getPropertyValue(property)||!el.matches(selector))continue
+        if(!el.matches(selector))continue
+        if(!active){
+          for(let i=0;i<rule.style.length;i++)if(familyOf(rule.style[i])===fam){responsive=true;break}
+          continue
+        }
+        if(!rule.style.getPropertyValue(property))continue
         if(rule.style.getPropertyPriority(property))important=true
         hits.push({file,selector,media,unique:doc.querySelectorAll(selector).length===1})
       }else if(rule.styleSheet||rule.cssRules)unknown=true
     }
   }
   for(const sheet of doc.styleSheets){
-    if(sheet.disabled||sheet.media.mediaText&&!view.matchMedia(sheet.media.mediaText).matches)continue
-    try{walk(sheet.cssRules,sheet.href?decodeURIComponent(new URL(sheet.href).pathname.slice(1)):null,sheet.media.mediaText?'sheet':'')}
+    if(sheet.disabled)continue
+    const sheetActive=!sheet.media.mediaText||view.matchMedia(sheet.media.mediaText).matches
+    try{walk(sheet.cssRules,sheet.href?decodeURIComponent(new URL(sheet.href).pathname.slice(1)):null,sheet.media.mediaText?'sheet':'',sheetActive)}
     catch{unknown=true}
   }
   if(important||el.style.getPropertyPriority(property))return {blocked:'important'}
-  if(el.style.getPropertyValue(property))return width==='wide'?{}:{blocked:'inline'}
+  if(el.style.getPropertyValue(property))return width==='wide'?{responsive}:{blocked:'inline'}
   const possible=hits.filter(h=>width==='wide'||h.media)
-  if(!unknown&&possible.length===1&&possible[0].unique)return possible[0]
-  return {}
+  if(!unknown&&possible.length===1&&possible[0].unique)return {...possible[0],responsive}
+  return responsive?{responsive}:{}
 }
 function breakpoints(doc){
   const points=new Set()
@@ -111,9 +125,11 @@ export function verify(s,checks){
   const failed=[]
   const views=[...new Set(checks.map(c=>c.viewport))].map(viewport=>({viewport}))
   measure(s,views,({viewport},win)=>{
-    checks.forEach(({viewport:width,selector,expected},index)=>{
+    checks.forEach(({viewport:width,selector,expected,identity},index)=>{
       if(width!==viewport)return
-      const el=s.doc.querySelector(selector)
+      let el=null
+      try{el=s.doc.querySelector(selector)}catch{}
+      if(!el&&identity)el=match(s.doc,{selector,identity})
       if(!el||Object.entries(expected).some(([k,v])=>win.getComputedStyle(el).getPropertyValue(k)!==v))failed.push(index)
     })
   })

@@ -54,7 +54,7 @@ export function ordering(ctx){
         grew=false
         for(const el of kids)if(!group.includes(el)&&group.some(g=>overlap(boxes.get(g),boxes.get(el)))){group.push(el);grew=true}
       }
-      if(group.length<2){notes.push('「'+name(picked[0])+trText('orderHasNoOverlaps'));continue}
+      if(group.length<2){notes.push(trText('orderQuoteOpen')+name(picked[0])+trText('orderHasNoOverlaps'));continue}
       const index=new Map(kids.map((el,i)=>[el,i]))
       const key=el=>[zOf(el),lifted(el),index.get(el)]
       const order=group.slice().sort((a,b)=>{const x=key(a),y=key(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]})
@@ -70,12 +70,12 @@ export function ordering(ctx){
         for(let i=next.length-2;i>=0;i--)if(mine(next[i])&&!mine(next[i+1]))[next[i],next[i+1]]=[next[i+1],next[i]]
       }else for(let i=1;i<next.length;i++)if(mine(next[i])&&!mine(next[i-1]))[next[i],next[i-1]]=[next[i-1],next[i]]
       if(next.every((el,i)=>el===order[i])){
-        notes.push('「'+name(picked[0])+trText('orderIsAlreadyAtThe')+(kind==='front'||kind==='forward'?trText('orderFront'):trText('orderBack')))
+        notes.push(trText('orderQuoteOpen')+name(picked[0])+trText('orderIsAlreadyAtThe')+(kind==='front'||kind==='forward'?trText('orderFront'):trText('orderBack')))
         continue
       }
       if(next.some(el=>ctx.nodes.has(el)&&!ctx.layers.allowed(ctx.nodes.get(el)))){notes.push(trText('orderUnlockOverlappingLayersFirst'));continue}
       const blocked=next.find(el=>!applies(el)&&unsafe(el))
-      if(blocked){notes.push('「'+name(blocked)+trText('orderContainsExternallyPositionedObjects'));continue}
+      if(blocked){notes.push(trText('orderQuoteOpen')+name(blocked)+trText('orderContainsExternallyPositionedObjects'));continue}
       changed=true
       next.forEach((el,i)=>{
         const node=ctx.nodes.get(el)||{el,name:name(el)}
@@ -90,7 +90,7 @@ export function ordering(ctx){
     const result=plan(kind,drop)
     if(!result)return
     if(result.changed)ctx.commit(result.edits,null,verb)
-    ctx.ui.tell(result.notes.length?result.notes.join('；'):verb)
+    ctx.ui.tell(result.notes.length?result.notes.join(trText('orderSep')):verb)
   }
   function buttons(){
     const box=make('div',{className:'icons',role:'group',ariaLabel:trText('orderStack')})

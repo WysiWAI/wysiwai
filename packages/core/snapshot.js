@@ -11,14 +11,26 @@ export function mirror(title){
 export function snapshot(doc){
   const page=doc.documentElement.cloneNode(true)
   page.removeAttribute('data-lab-motion')
+  const stripAttrs=el=>{
+    for(const attr of el.getAttributeNames()){
+      if(attr.startsWith('on')||attr==='autofocus')el.removeAttribute(attr)
+      else if(/^(?:href|src|xlink:href|action|formaction)$/i.test(attr)&&/^\s*javascript:/i.test(el.getAttribute(attr)||''))el.removeAttribute(attr)
+    }
+  }
+  stripAttrs(page)
   for(const el of page.querySelectorAll('script,iframe,object,embed,base,meta[http-equiv],link:not([rel=stylesheet]),[data-lab-cursor]'))el.remove()
   for(const n of page.querySelectorAll('*')){
-    for(const attr of n.getAttributeNames())if(attr.startsWith('on')||attr==='autofocus')n.removeAttribute(attr)
+    stripAttrs(n)
     if(n.localName==='img')n.loading='eager'
   }
   const base=doc.createElement('base')
   base.href=doc.baseURI
-  page.querySelector('head').prepend(base)
+  const csp=doc.createElement('meta')
+  csp.httpEquiv='Content-Security-Policy'
+  csp.content="script-src 'none'"
+  let head=page.querySelector('head')
+  if(!head){head=doc.createElement('head');page.prepend(head)}
+  head.prepend(csp,base)
   return page
 }
 export function fill(frame,page){
@@ -27,6 +39,6 @@ export function fill(frame,page){
   dest.replaceChild(dest.importNode(page,true),dest.documentElement)
   const style=dest.createElement('style')
   style.textContent='html,body,*{scroll-behavior:auto!important;scrollbar-width:none!important;animation-play-state:paused!important;transition:none!important}'
-  dest.head.append(style)
+  ;(dest.head||dest.documentElement).append(style)
   return dest
 }

@@ -76,15 +76,30 @@ export function applyFilters(asset,changes,set,undo,selector){
   const before=computed(layer,pseudo).filter
   let filter=before==='none'?'':before
   for(const key of Object.keys(changes)){
+    const num=Number(values[key])
+    if(!Number.isFinite(num))continue
     const name=key==='hue'?'hue-rotate':key
-    const value=name+'('+values[key]+(key==='hue'?'deg':'')+')'
+    const value=name+'('+num+(key==='hue'?'deg':'')+')'
     const pattern=new RegExp(String.raw`\b${name}\([^)]*\)`)
     filter=pattern.test(filter)?filter.replace(pattern,value):(filter+' '+value).trim()
   }
   if(pseudo){
-    const style=target.ownerDocument.createElement('style')
-    style.textContent=selector+pseudo+'{filter:'+filter+'!important}'
-    target.ownerDocument.head.append(style)
-    undo.push(()=>style.remove())
+    const doc=target.ownerDocument
+    const host=target.getRootNode?.()
+    const mount=host&&host!==doc&&host.append?host:doc.head
+    const token='fx-'+Math.random().toString(36).slice(2,10)
+    const old=target.getAttribute('data-wysiwai-fx')
+    target.setAttribute('data-wysiwai-fx',token)
+    const style=doc.createElement('style')
+    mount.append(style)
+    try{
+      style.sheet.insertRule('[data-wysiwai-fx="'+token+'"]'+pseudo+'{}')
+      style.sheet.cssRules[0].style.setProperty('filter',filter,'important')
+    }catch{style.remove()}
+    undo.push(()=>{
+      style.remove()
+      if(old==null)target.removeAttribute('data-wysiwai-fx')
+      else target.setAttribute('data-wysiwai-fx',old)
+    })
   }else set(layer,'filter',filter)
 }

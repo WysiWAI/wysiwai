@@ -11,7 +11,13 @@ import {transact,recover} from './journal.mjs'
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   .replaceAll('"','&quot;').replaceAll("'",'&#39;')
-const decode=s=>s.replace(/&(amp|lt|gt|quot|#39|apos);/g,(_,k)=>({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",'#39':"'"})[k])
+const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",'#39':"'",nbsp:'\u00a0',mdash:'\u2014',ndash:'\u2013',copy:'\u00a9',reg:'\u00ae',trade:'\u2122',hellip:'\u2026',lsquo:'\u2018',rsquo:'\u2019',ldquo:'\u201c',rdquo:'\u201d',bull:'\u2022',middot:'\u00b7',times:'\u00d7'}
+const decode=s=>s.replace(/&(amp|lt|gt|quot|#39|apos|nbsp|mdash|ndash|copy|reg|trade|hellip|lsquo|rsquo|ldquo|rdquo|bull|middot|times|#\d+|#x[\da-f]+);/gi,(_,k)=>{
+  const low=k.toLowerCase()
+  if(Object.hasOwn(entities,low))return entities[low]
+  const code=low.startsWith('#x')?parseInt(low.slice(2),16):parseInt(low.slice(1),10)
+  return Number.isFinite(code)&&code>=0&&code<=0x10ffff?String.fromCodePoint(code):_
+})
 const voidTag=/^(img|br|hr|input|source|meta|link|area|base|col|embed|param|track|wbr)$/
 function parse(html){
   const nodes=[],text=[],stack=[],styles=[]
@@ -48,7 +54,8 @@ function parse(html){
 }
 function attribute(node,name){
   // Consume whole values so text inside another attribute cannot become a match.
-  const attrs=[...node.raw.matchAll(/\s+([^\s=/>]+)\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>]+)/g)]
+  const body=node.raw.replace(/\/?>$/,'>')
+  const attrs=[...body.matchAll(/\s+([^\s=/>]+)\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+)/g)]
     .filter(m=>m[1].toLowerCase()===name)
   if(attrs.length!==1)return
   const m=attrs[0],quoted=/^["']/.test(m[2])
@@ -86,7 +93,15 @@ function loosen(page,node){
   return edits.length?edits:undefined
 }
 const unique=list=>list.length===1?list[0]:null
-function locate(page,row){
+function balancedParens(s){
+  let depth=0
+  for(const ch of s){
+    if(ch==='(')depth++
+    else if(ch===')'&&--depth<0)return false
+  }
+  return depth===0
+}
+function locate(page,row,plan){
   if(!page||row.review)return
   const {selector,property,from,to}=row
   const id=/^#([\w-]+)$/.exec(selector)?.[1]
@@ -107,7 +122,7 @@ function locate(page,row){
         const children=[...page.nodes,...page.text].filter(n=>n.parent===owner).sort((a,b)=>a.start-b.start)
         if(children.some((n,i)=>n.start!==(i?children[i-1].end:owner.start+owner.raw.length)))return
         owner=children[Number(index)]
-        if(!/^(span|em|strong|b|i|u|s|small|mark|sub|sup|code)$/.test(owner?.tag))return
+        if(!/^(span|em|strong|b|i|u|s|small|mark|sub|sup|code|a)$/.test(owner?.tag))return
       }
     }
     const hit=owner&&unique(same.filter(n=>n.parent===owner))
@@ -120,16 +135,11 @@ function locate(page,row){
     const values=Object.entries(row.styleValues||{})
     if(!values.length||!values.every(([name,value])=>
       ['box-shadow','text-shadow','filter','backdrop-filter'].includes(name)&&
-      /^[\w\s.,%()+-]+$/.test(value)&&!/(?:url|expression|var)\s*\(/i.test(value)))return
-    const css=values.map(([name,value])=>name+': '+value).join('; ')
+      typeof value==='string'&&/^[\w \t.,%()+#-]+$/.test(value)&&balancedParens(value)&&!/(?:url|expression|var|attr)\s*\(/i.test(value)))return
     const old=attribute(target,'style')
-    if(old){
-      if(/!important|[{}]/i.test(old.value))return
-      return {...old,value:escape(old.value+'; '+css)}
-    }
-    if(/\sstyle\b/i.test(target.raw))return
-    const at=target.start+target.raw.replace(/\/?>$/,'').length
-    return {start:at,end:at,value:' style="'+css+'"'}
+    if(old&&/!important|[{}]/i.test(old.value))return
+    if(plan?.inline(target,values))return []
+    return
   }
   if(property==='display'&&row.status==='pending'&&to==='none'&&target){
     if(!row.tag||['body','head','html'].includes(row.tag))return
@@ -143,24 +153,131 @@ function locate(page,row){
     if(attr&&attr.value===from)return {...attr,value:attr.bare?'"'+escape(to)+'"':escape(to)}
   }
 }
+const svgTags=new Set('svg g path rect circle ellipse polygon polyline line defs linearGradient radialGradient stop clipPath mask title desc'.split(' '))
+const svgAttr=/^(xmlns|viewBox|preserveAspectRatio|width|height|x[12]?|y[12]?|cx|cy|r[xy]?|d|points|id|transform|offset|stop-color|stop-opacity|fill(-rule|-opacity)?|stroke(-width|-linecap|-linejoin|-opacity|-dasharray)?|opacity|clip-path|mask)$/i
+function validSvg(raw){
+  const svg=raw.trim()
+  if(!svg||!/^<svg[\s>]/i.test(svg)||/<!|<\?|&#|\\/.test(svg))return false
+  if(/&(?!amp;|lt;|gt;|quot;|apos;)/i.test(svg))return false
+  const token=/<([^<>]+)>|([^<>]+)/g
+  let at=0,depth=0,seenRoot=false
+  for(const m of svg.matchAll(token)){
+    if(m.index!==at)return false
+    at+=m[0].length
+    if(m[2]!==undefined){
+      if(!seenRoot||depth<=0)return false
+      continue
+    }
+    const inner=m[1].trim()
+    if(!inner)return false
+    const closing=inner.startsWith('/')
+    const selfClosing=!closing&&inner.endsWith('/')
+    const body=(closing?inner.slice(1):selfClosing?inner.slice(0,-1):inner).trim()
+    const nameMatch=/^([A-Za-z][A-Za-z0-9-]*)(?:\s+([\s\S]*))?$/.exec(body)
+    if(!nameMatch)return false
+    const [,tag,rest='']=nameMatch
+    if(!svgTags.has(tag))return false
+    if(closing){
+      if(rest||depth<=0)return false
+      depth--
+      continue
+    }
+    const isRoot=!seenRoot
+    if(isRoot){
+      if(tag!=='svg')return false
+      seenRoot=true
+    }else if(depth<=0)return false
+    let pos=0
+    const attrRe=/\s*([A-Za-z][A-Za-z0-9-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+    for(const a of rest.matchAll(attrRe)){
+      if(a.index!==pos)return false
+      pos+=a[0].length
+      const attr=a[1],val=a[2]??a[3]
+      if(!svgAttr.test(attr))return false
+      if(attr.toLowerCase()==='xmlns'){
+        if(!isRoot||val!=='http://www.w3.org/2000/svg')return false
+      }else if(/[:\\@]|\/\*/.test(val)||(/url/i.test(val)&&!/^url\(#[\w-]+\)$/.test(val)))return false
+    }
+    if(rest.slice(pos).trim())return false
+    if(!selfClosing)depth++
+  }
+  return seenRoot&&depth===0&&at===svg.length
+}
 function install(root,row,assets,files){
   const item=assets?.[row.to]
-  if(!item||!/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(item.data))return
+  if(!item||typeof item.data!=='string'||!/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(item.data))return
   const [header,data]=item.data.split(',')
   const bytes=Buffer.from(data,'base64')
   const ext=header.split('/')[1].split(';')[0].split('+')[0]
-  if(ext==='svg'){
-    const svg=bytes.toString()
-    if(!svg.startsWith('<svg')||/<(?!\/?(?:svg|g|path|rect|circle|ellipse|polygon|polyline|line|defs|linearGradient|radialGradient|stop|clipPath|mask|title|desc)\b)|\s(?:on\w+|href|style|[\w-]+:href)\s*=|url\((?!#)|&#|\\|<!/i.test(svg))throw Error('Invalid SVG')
-  }
-  const stem=item.name.replace(/\.[^.]+$/,'').replace(/[^a-z0-9_-]/gi,'-')||'image'
+  if(ext==='svg'&&!validSvg(bytes.toString('utf8')))throw Error('Invalid SVG')
+  const stem=(String(item.name||'image').replace(/\.[^.]+$/,'').replace(/[^a-z0-9_-]/gi,'-').slice(0,64))||'image'
   let file
   for(let n=0;;n++){
     file='images/'+stem+(n?'-'+n:'')+'.'+ext
-    if(!existsSync(join(root,file))&&!files.some(f=>f.file===file))break
+    const low=file.toLowerCase()
+    if(!existsSync(join(root,file))&&!files.some(f=>f.file.toLowerCase()===low))break
   }
   files.push({file,before:null,after:bytes})
   return file
+}
+const binaryExt=/\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|pdf)$/i
+function diffText(before,after,budget){
+  const a=before==null?[]:before.split(/\r?\n/),b=after.split(/\r?\n/)
+  if(before==null){
+    const lines=b.slice(0,budget).map(t=>({t:'+',v:t}))
+    return {lines,truncated:b.length>budget}
+  }
+  let head=0,tail=0
+  while(head<a.length&&head<b.length&&a[head]===b[head])head++
+  while(tail<a.length-head&&tail<b.length-head&&a[a.length-1-tail]===b[b.length-1-tail])tail++
+  const aMid=a.slice(head,a.length-tail),bMid=b.slice(head,b.length-tail)
+  const raw=[]
+  if(head>0)raw.push({t:' ',v:a[head-1]})
+  if(aMid.length*bMid.length<=2500&&aMid.length&&bMid.length){
+    const m=aMid.length,n=bMid.length
+    const dp=Array.from({length:m+1},()=>new Uint16Array(n+1))
+    for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)
+      dp[i][j]=aMid[i]===bMid[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1])
+    let i=0,j=0
+    while(i<m||j<n){
+      if(i<m&&j<n&&aMid[i]===bMid[j]){raw.push({t:' ',v:aMid[i]});i++;j++}
+      else if(i<m&&(j===n||dp[i+1][j]>=dp[i][j+1])){raw.push({t:'-',v:aMid[i++]})}
+      else{raw.push({t:'+',v:bMid[j++]})}
+    }
+  }else{
+    for(const v of aMid)raw.push({t:'-',v})
+    for(const v of bMid)raw.push({t:'+',v})
+  }
+  if(tail>0)raw.push({t:' ',v:a[a.length-tail]})
+  // Collapse long unchanged stretches inside multi-hunk mid sections, keeping 1 line of context.
+  const keep=new Set()
+  raw.forEach((line,idx)=>{
+    if(line.t===' ')return
+    for(let k=Math.max(0,idx-1);k<=Math.min(raw.length-1,idx+1);k++)keep.add(k)
+  })
+  const compact=[]
+  for(let i=0;i<raw.length;i++){
+    if(keep.has(i))compact.push(raw[i])
+    else if(compact.length&&compact.at(-1).t!=='…')compact.push({t:'…',v:'...'})
+  }
+  const lines=compact.slice(0,budget)
+  return {lines,truncated:compact.length>budget}
+}
+function diffFiles(files){
+  let budget=200
+  const out=[]
+  for(const {file,before,after} of files){
+    const afterBuf=Buffer.isBuffer(after)?after:Buffer.from(after)
+    const beforeBuf=before==null?null:(Buffer.isBuffer(before)?before:Buffer.from(before))
+    if(binaryExt.test(file)||!afterBuf.equals(Buffer.from(afterBuf.toString('utf8')))){
+      out.push({file,created:beforeBuf===null,binary:true,bytes:afterBuf.length,lines:[]})
+      continue
+    }
+    const {lines,truncated}=diffText(beforeBuf?.toString('utf8')??null,afterBuf.toString('utf8'),Math.max(0,budget))
+    budget=Math.max(0,budget-lines.length)
+    out.push({file,created:beforeBuf===null,binary:false,lines,truncated})
+  }
+  return out
 }
 export function applyStatic(root,file,doc,{digest,mode='folder',dry=false,originals}={}){
   root=realpathSync(root)
@@ -180,11 +297,25 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false,origin
     notes.push(...(view.annotation||[]).map(stamp))
     rows.push(...[...view.variables||[],...view.elements].map(stamp))
   }
+  const removedNodes=[]
+  if(page&&!doc.versionName){
+    for(const row of rows){
+      if(row.property==='display'&&row.status==='pending'&&row.to==='none'&&(!row.viewport||row.viewport==='wide')&&(!row.variant||row.variant==='default')){
+        const hit=locate(page,row)
+        if(hit?.remove)removedNodes.push({start:hit.start,end:hit.end})
+      }
+    }
+  }
+  const insideRemoved=row=>{
+    if(!removedNodes.length||!page||row.property==='display'&&row.status==='pending'&&row.to==='none')return false
+    const node=place(page,row,{attribute,decode})
+    return !!node&&removedNodes.some(r=>node.start>r.start&&node.end<=r.end)
+  }
   const plan=styles({root,file,html,page,attribute,decode,originals,edits,files,escape,points:doc.points,rows})
   const single={...doc,otherViews:[]}
   const installed=new Map()
   for(const row of rows){
-    if(row.property==='annotation')continue
+    if(row.property==='annotation'||insideRemoved(row))continue
     if(row.viewport&&row.viewport!=='wide'&&!row.plan||row.variant&&row.variant!=='default'){
       manual.push({...row,reason:'view'})
       continue
@@ -199,7 +330,14 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false,origin
       const prepared=prepare(root,{...single,viewport:'wide',elements:row.variable?[]:[row],variables:row.variable?[row]:[],groups:[]})
       if(prepared.files.length){written.push({...row,file:row.source.file});continue}
     }
-    if(row.variable){manual.push(row);continue}
+    if(row.variable){
+      if(page&&!row.review&&!doc.versionName&&row.selector===':root'&&(!row.viewport||row.viewport==='wide')&&(!row.variant||row.variant==='default')){
+        const reason=plan.addVariable(row)
+        if(!reason){written.push({...row,file:plan.targets.get(row)});continue}
+        if(reason!=='other'){manual.push({...row,reason});continue}
+      }
+      manual.push(row);continue
+    }
     if(row.property==='image'){
       let path=installed.get(row.to)
       if(!path){
@@ -226,7 +364,7 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false,origin
       }else manual.push({...row,newFile:path})
       continue
     }
-    const change=locate(doc.versionName?null:page,row)
+    const change=locate(doc.versionName?null:page,row,plan)
     if(change){edits.push(...[change].flat());written.push({...row,file})}
     else manual.push(row)
   }
@@ -249,7 +387,7 @@ export function applyStatic(root,file,doc,{digest,mode='folder',dry=false,origin
     limit=start
   }
   if(after!==html)files.push({file,before,after})
-  return {manual,written,notes,created:files.filter(f=>f.before===null).map(f=>f.file),preview:after,files:files.map(f=>f.file),id:!dry&&files.length?transact(root,files):null}
+  return {manual,written,notes,created:files.filter(f=>f.before===null).map(f=>f.file),diffs:diffFiles(files),preview:after,files:files.map(f=>f.file),id:!dry&&files.length?transact(root,files):null}
 }
 
 export function stageAssets(root,doc){

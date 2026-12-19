@@ -59,7 +59,12 @@ export function shell(config,act){
     function toggle(open){
       menu.hidden=!open
       more.setAttribute('aria-expanded',String(open))
-      if(open)save.focus()
+      if(open){
+        const r=more.getBoundingClientRect()
+        menu.style.top=Math.round(r.bottom+4)+'px'
+        menu.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px'
+        save.focus()
+      }
     }
     const more=btn(trText('deskMore'),()=>toggle(menu.hidden),'down',false)
     more.dataset.more=''
@@ -145,7 +150,7 @@ export function shell(config,act){
   app.append(tip)
   function prompt(e){
     const b=e.target.closest('button[title]')
-    tip.hidden=!b||!!b.innerText.trim()||b.getAttribute('aria-expanded')==='true'
+    tip.hidden=!b||!!b.textContent.trim()||b.getAttribute('aria-expanded')==='true'
     if(tip.hidden)return
     const r=b.getBoundingClientRect()
     tip.textContent=b.title

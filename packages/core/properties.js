@@ -96,9 +96,10 @@ export function properties(ctx){
     return trail
   }
   function field(parent,node,key,label,value,t,kind='size'){
-    const source=div('source')
+    const source=div('row source')
     const scopeKey=key+'|'+t?.name
     const shared=!!t && (scopes.get(scopeKey) ?? false)
+    if(shared)source.classList.add('shared')
     const isFilter=key.startsWith('filter.')
     const control=div('row',make('span',{},label))
     const wrapper=div('field',control)
@@ -142,7 +143,6 @@ export function properties(ctx){
       scope.onfocus=scope.onpointerdown
       source.append(badge,scope)
       badge.hidden=t.uses.size<=1
-      control.append(source)
     }
     const n=Number.parseFloat(value)
     function edit(v){
@@ -182,7 +182,7 @@ export function properties(ctx){
       box.oninput=()=>{slider.value=box.value}
       scrub(control.firstChild,box,v=>{slider.value=v;ctx.tryEdits([edit(v)])},commit)
       control.append(div('value',slider,box))
-    }else if(kind==='font')control.append(fonts(ctx,label,value,commit))
+    }else if(kind==='font')control.append(div('value',fonts(ctx,label,value,commit)))
     else if(kind==='color'){
       control.append(colorControls(label,value,commit))
       wrapper.append(swatches(ctx,commit))
@@ -190,7 +190,7 @@ export function properties(ctx){
     else if(kind==='text'){
       const input=make('input',{value,ariaLabel:label,onchange:()=>commit(input.value)})
       input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
-      control.append(input)
+      control.append(div('value',input))
     }else{
       const unit=kind==='weight'?'':'px'
       const number=Number.isFinite(n)?round(n):''
@@ -213,6 +213,7 @@ export function properties(ctx){
       }
       control.append(div('value',box,make('small',{},unit)))
     }
+    if(t)wrapper.append(source)
   }
   function inspect(node){
     const {el,asset}=node
@@ -277,7 +278,7 @@ export function properties(ctx){
     box.append(make('small',{},t.name+' · '+t.uses.size+trText('navigatorUses',t.uses.size)))
     if(t.group.id==='fontFamily')box.append(fonts(ctx,trText('commandsFont'),value,change))
     else if(kind==='color')box.append(colorControls(trText('commandsColor'),value,change),swatches(ctx,change))
-    else if(/^-?[\d.]+rem$/.test(value))box.append(numeric(trText('propertiesPixels'),parseFloat(px(value,model.rootPx)),v=>change(Number((v/model.rootPx).toFixed(6))+'rem')),' px')
+    else if(/^-?[\d.]+rem$/.test(value))box.append(div('value',numeric(trText('propertiesPixels'),parseFloat(px(value,model.rootPx)),v=>change(Number((v/model.rootPx).toFixed(6))+'rem')),make('small',{},'px')))
     else{
       const input=make('input',{value,ariaLabel:t.label,onchange:()=>change(input.value)})
       input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
@@ -296,7 +297,8 @@ export function properties(ctx){
     if(ctx.legacy)pane.append(btn(ctx.config.importLabel,ctx.legacy))
     if(!draft.rows.length)pane.append(div('empty',trText('propertiesNoChangesInThis')))
     for(const row of draft.rows){
-      const status=ctx.paint.missing.has(row.selector)?trText('review'):row.variable&&ctx.model.tokens.get(row.variable)?.original===row.to?trText('propertiesApplied'):''
+      const tokenKey=row.variable&&(row.selector===':root'?row.variable:row.selector+'|'+row.variable)
+      const status=ctx.paint.missing.has(row.selector)?trText('review'):tokenKey&&ctx.model.tokens.get(tokenKey)?.original===row.to?trText('propertiesApplied'):''
       const hidden=draft.rows.some(r=>r.selector===row.selector&&r.status==='pending')
       const state=row.status==='pending'?trText('pending')+' · ':
         hidden&&row.property==='annotation'?trText('hiddenNote')+' · ':''
@@ -307,7 +309,7 @@ export function properties(ctx){
       desc.title=row.selector
       desc.tabIndex=0
       desc.role='button'
-      desc.ariaLabel=trText('orderPosition')+row.name
+      desc.ariaLabel=trText('orderPosition')+(/[a-zA-Z]$/.test(trText('orderPosition'))?' ':'')+row.name
       desc.onclick=()=>{
         const token=row.variable&&[...model.tokens.values()].find(t=>t.scope===row.selector&&t.name===row.variable)
         const el=token?[...token.uses][0]:null
@@ -319,7 +321,7 @@ export function properties(ctx){
         items[0]?.scrollIntoView({block:'center',inline:'center',behavior:'instant'})
         ctx.selection.flash(items)
       }
-      desc.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')desc.click()}
+      desc.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();desc.click()}}
       pane.append(div('change',desc,btn(trText('propertiesRevert')+label,()=>{
         draft.remove(row)
         ctx.refresh()

@@ -69,7 +69,9 @@ export function selection(ctx){
       if(!wing&&(side<16||gap&&dir.length===1))continue
       const lx=dir.includes('w')?box.left:dir.includes('e')?box.right:box.left+box.width/2
       const ty=dir.includes('n')?box.top:dir.includes('s')?box.bottom:box.top+box.height/2
-      const handle=put('handle',x(lx)+(dir.includes('w')?-gap:gap),y(ty)+(dir.includes('n')?-gap:gap))
+      const dx=dir.includes('w')?-gap:dir.includes('e')?gap:0
+      const dy=dir.includes('n')?-gap:dir.includes('s')?gap:0
+      const handle=put('handle',x(lx)+dx,y(ty)+dy)
       handle.dataset.handle=dir
       handle.title=trText('selectionDragToResize')
       handle.style.cursor=dir+'-resize'

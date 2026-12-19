@@ -2,7 +2,8 @@ import {load} from '../assets/assets.js'
 import {trText as t} from '../locales/index.js'
 
 function url(value){
-  return value?.match(/url\(["']?([^"')]+)/)?.[1]
+  const m=value?.match(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]+))\s*\)/)
+  return m&&(m[1]??m[2]??m[3])
 }
 // currentSrc can still point at the just-revoked preview during undo.
 const revoked=new WeakMap()
@@ -41,7 +42,8 @@ export function paintImage(node,props,set,undo,config){
   if(!info)return
   const {el,kind,src,content}=info
   const doc=el.ownerDocument
-  const crop=JSON.parse(props.crop||'{}')
+  let crop={}
+  try{crop=JSON.parse(props.crop||'{}')||{}}catch{}
   const {x=50,y=50,zoom=1,fit='cover'}=crop
   const position=x+'% '+y+'%'
   const size=zoom===1?fit:(zoom*100)+'% auto'
@@ -56,7 +58,8 @@ export function paintImage(node,props,set,undo,config){
   const token=String(++counter)
   function style(pseudo){
     const sheet=doc.createElement('style')
-    doc.head.append(sheet)
+    const host=el.getRootNode?.()
+    ;(host&&host!==doc&&host.append?host:doc.head).append(sheet)
     undo.push(()=>sheet.remove())
     attr(el,'data-wysiwai-art',token,undo)
     sheet.sheet.insertRule('[data-wysiwai-art="'+token+'"]'+pseudo+'{}')
@@ -80,8 +83,14 @@ export function paintImage(node,props,set,undo,config){
       set(el,'object-fit',fit)
       set(el,'object-position',position)
       if(zoom!==1){
-        set(el,'object-view-box','inset('+[(100-100/zoom)*y/100,(100-100/zoom)*(100-x)/100,
-          (100-100/zoom)*(100-y)/100,(100-100/zoom)*x/100].join('% ')+'%)')
+        if(typeof CSS!=='undefined'&&CSS.supports?.('object-view-box','inset(0%)')){
+          set(el,'object-view-box','inset('+[(100-100/zoom)*y/100,(100-100/zoom)*(100-x)/100,
+            (100-100/zoom)*(100-y)/100,(100-100/zoom)*x/100].join('% ')+'%)')
+        }else{
+          set(el,'clip-path','inset(0)')
+          set(el,'transform-origin',position)
+          set(el,'transform','scale('+zoom+')')
+        }
       }
     }else if(kind==='borderImageSource'){
       set(el.querySelector(':scope > wysiwai-paper')||el,'border-image-source',image)

@@ -159,7 +159,6 @@ function paintsAbove(cover,candidate){
 
 function hides(cover,candidate){
   const r=candidate.box
-  const stacking=paintsAbove(cover,candidate)
   const points=[[(r.left+r.right)/2,(r.top+r.bottom)/2],
     [r.left+1,r.top+1],[r.right-1,r.top+1],[r.left+1,r.bottom-1],[r.right-1,r.bottom-1]]
   let seen=false,offscreen=false
@@ -178,7 +177,7 @@ function hides(cover,candidate){
     }
     if(!hidden)return false
   }
-  return seen||offscreen&&stacking
+  return seen||offscreen&&paintsAbove(cover,candidate)
 }
 
 // Carousel slides share one slot. If an opaque sibling covers every probe point
@@ -275,8 +274,9 @@ function flatTextList(doc,config){
     if(!text||!/[\p{L}\p{N}]/u.test(text))return null
     const value=text
     const search=compact([value,el.getAttribute('aria-label'),el.getAttribute('alt')].filter(Boolean).join(' '))
-    const node={el,search,name:value,type:'text',parent:null,children:[],asset:null,text:true,
-      leaf:true,configured:false,painted:false,textElements:[el],fragments:[[{el},el.firstChild]],label:''}
+    const firstText=[...el.childNodes].find(n=>n.nodeType===3&&n.data.trim())||el.firstChild
+    const node={el,search,name:value,value,type:'text',parent:null,children:[],asset:null,text:true,
+      leaf:true,configured:false,painted:false,textElements:[el],fragments:[[{el},firstText]],label:''}
     nodes.set(el,node)
     roots.push(node)
   }

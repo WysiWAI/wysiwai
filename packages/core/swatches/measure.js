@@ -48,8 +48,14 @@ export function measure(ctx){
 export function similar(a,b){
   if(a.kind!==b.kind)return false
   if(a.kind==='Size')return Math.abs(parseFloat(a.value)-parseFloat(b.value))<=1
-  if(a.kind!=='Color'||![a,b].every(g=>g.value.startsWith('rgb(')))return false
-  const channels=g=>g.value.match(/\d+/g).map(Number)
-  const other=channels(b)
-  return Math.hypot(...channels(a).map((v,i)=>v-other[i]))<=8
+  if(a.kind!=='Color')return false
+  const parse=v=>{
+    const m=/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(v)
+    if(!m)return null
+    const alpha=m[4]?(m[4].endsWith('%')?parseFloat(m[4])/100:Number(m[4])):1
+    return [...m.slice(1,4).map(Number),alpha*255]
+  }
+  const ca=parse(a.value),cb=parse(b.value)
+  if(!ca||!cb||Math.abs(ca[3]-cb[3])>12)return false
+  return Math.hypot(...ca.slice(0,3).map((v,i)=>v-cb[i]))<=8
 }

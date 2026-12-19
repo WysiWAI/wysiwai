@@ -5,23 +5,26 @@ import {createHash,randomUUID} from 'node:crypto'
 
 const digest=data=>data==null?null:createHash('sha256').update(data).digest('hex')
 const expect=ok=>{if(!ok)throw Error(msg('hash'))}
-function safe(root,file){
-  expect(/^[\p{L}\p{N}_ .-]+(?:\/[\p{L}\p{N}_ .-]+)*$/u.test(file)&&
-    !file.split('/').some(p=>p.startsWith('.')))
+function safe(root,file,{create=false}={}){
+  const parts=typeof file==='string'?file.split('/'):[]
+  expect(parts.length>0&&parts.every(p=>p&&!p.startsWith('.')&&!/[\\:%\x00-\x1f\x7f]/.test(p)))
   const path=join(root,file)
   let parent=root
-  for(const part of file.split('/').slice(0,-1)){
+  for(const part of parts.slice(0,-1)){
     parent=join(parent,part)
-    if(!fs.existsSync(parent))fs.mkdirSync(parent)
-    expect(fs.realpathSync(parent)===parent)
+    if(!fs.existsSync(parent)){
+      if(!create)return path
+      fs.mkdirSync(parent)
+    }
+    expect(fs.lstatSync(parent).isDirectory()&&fs.realpathSync(parent)===parent)
   }
   const info=fs.lstatSync(path,{throwIfNoEntry:false})
-  expect(!info||info.isFile()&&fs.readdirSync(parent).includes(file.split('/').at(-1)))
+  expect(!info||info.isFile()&&fs.readdirSync(parent).includes(parts.at(-1)))
   return path
 }
 function folder(root){
   const dir=join(root,'.wysiwai')
-  fs.mkdirSync(dir,{recursive:true})
+  fs.mkdirSync(dir,{recursive:true,mode:0o700})
   expect(fs.realpathSync(dir)===dir)
   return dir
 }
@@ -48,25 +51,47 @@ function replace(path,bytes,base,id,installed){
   }finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp)}
 }
 function checkpoint(dir,name){
-  fs.writeFileSync(join(dir,name),'1',{flag:'wx',flush:true})
+  fs.writeFileSync(join(dir,name),'1',{flag:'wx',mode:0o600,flush:true})
   sync(dir)
+}
+function cleanOrphans(root,id){
+  const suffix='.wysiwai-'+id
+  const walk=dir=>{
+    for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+      if(entry.isSymbolicLink())continue
+      const full=join(dir,entry.name)
+      if(entry.isDirectory()){if(entry.name!=='.wysiwai'&&!entry.name.startsWith('.'))walk(full)}
+      else if(entry.isFile()&&entry.name.endsWith(suffix))try{fs.unlinkSync(full)}catch{}
+    }
+  }
+  try{walk(root)}catch{}
 }
 function restore(root,dir,{undoing=false,limit=Infinity}={}){
   expect(fs.lstatSync(join(dir,'journal.json')).isFile())
   const items=JSON.parse(fs.readFileSync(join(dir,'journal.json'),'utf8'))
-  const pending=[]
+  const pending=[],skipped=[]
   for(const {file,backup,base,next} of items.slice(0,limit)){
     const path=safe(root,file)
     const now=current(path)
     if(now===base)continue
-    expect(now===next)
+    if(now!==next){
+      if(undoing)expect(false)
+      skipped.push(file)
+      continue
+    }
     const data=backup===null?null:Buffer.from(backup,'base64')
     expect(digest(data)===base)
-    pending.push({path,data,next})
+    pending.push({file,path,data,next})
   }
   // An external edit must fail preflight before we record an intent to undo.
   if(undoing&&!fs.existsSync(join(dir,'undo')))checkpoint(dir,'undo')
-  for(const {path,data,next} of pending.reverse())replace(path,data,next,randomUUID())
+  for(const {file,path,data,next} of pending.reverse()){
+    if(data!=null)safe(root,file,{create:true})
+    replace(path,data,next,randomUUID())
+  }
+  if(skipped.length&&!fs.existsSync(join(dir,'skipped.json'))){
+    fs.writeFileSync(join(dir,'skipped.json'),JSON.stringify(skipped),{flag:'wx',mode:0o600,flush:true})
+  }
   checkpoint(dir,'restored')
   return pending.length
 }
@@ -77,7 +102,10 @@ export function recover(root){
     const dir=join(store,id)
     expect(fs.realpathSync(dir)===dir)
     const has=name=>fs.existsSync(join(dir,name))
-    if(has('ready')&&!has('restored')&&(!has('done')||has('undo')))restore(root,dir)
+    if(has('ready')&&!has('restored')&&(!has('done')||has('undo'))){
+      cleanOrphans(root,id)
+      restore(root,dir)
+    }
   }
 }
 export function undo(root,id){
@@ -93,21 +121,21 @@ export function transact(root,files,step,id='tx-'+randomUUID()){
   recover(root)
   expect(/^tx-[\da-f-]+$/.test(id)&&new Set(files.map(f=>f.file)).size===files.length)
   const dir=join(folder(root),id)
-  fs.mkdirSync(dir)
+  fs.mkdirSync(dir,{mode:0o700})
   const rows=files.map(({file,before,after})=>{
     const path=safe(root,file)
     const base=digest(before)
     expect(current(path)===base)
     return {file,backup:before==null?null:Buffer.from(before).toString('base64'),base,next:digest(after)}
   })
-  fs.writeFileSync(join(dir,'journal.json'),JSON.stringify(rows),{flag:'wx',flush:true})
+  fs.writeFileSync(join(dir,'journal.json'),JSON.stringify(rows),{flag:'wx',mode:0o600,flush:true})
   checkpoint(dir,'ready')
   sync(dirname(dir))
   let installed=0
   try{
     for(const [i,row] of rows.entries()){
       step?.(i)
-      const path=safe(root,row.file)
+      const path=safe(root,row.file,{create:files[i].after!=null})
       replace(path,files[i].after,row.base,id,()=>installed++)
       expect(current(path)===row.next)
     }

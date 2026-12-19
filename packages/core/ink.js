@@ -14,9 +14,11 @@ export function painted(style,property,text){
   return true
 }
 export function hex(value){
-  const m=/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(value)
-  if(!m||m[4]==='0')return
-  const channels=m.slice(1,4).map(Number)
-  if(m[4])channels.push(Math.round(Number(m[4])*255))
-  return '#'+channels.map(n=>n.toString(16).padStart(2,'0')).join('')
+  const m=/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(value)
+  if(!m)return
+  const alpha=m[4]?(m[4].endsWith('%')?parseFloat(m[4])/100:Number(m[4])):1
+  if(alpha===0)return
+  const channels=m.slice(1,4).map(n=>Math.round(Number(n)))
+  if(alpha<1)channels.push(Math.round(alpha*255))
+  return '#'+channels.map(n=>Math.max(0,Math.min(255,n)).toString(16).padStart(2,'0')).join('')
 }

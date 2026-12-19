@@ -136,7 +136,7 @@ export function project(ctx){
       clean(n.children)
       if(!n.virtual)continue
       n.members.splice(0,n.members.length,...n.children.flatMap(members))
-      if(!n.members.length)a.splice(a.indexOf(n),1)
+      if(!n.members.length){a.splice(a.indexOf(n),1);byId.delete(n.id)}
     }
   }
   clean(roots)
@@ -155,8 +155,10 @@ export function grouping(ctx){
     popup.style.top=Math.max(0,Math.min(innerHeight-popup.offsetHeight-8,y))+'px'
   }
   const close=e=>{if(!e.composedPath().includes(popup))hide()}
+  const onEscape=e=>{if(e.key==='Escape'&&!popup.hidden){e.preventDefault();e.stopImmediatePropagation();hide()}}
   ui.root.addEventListener('pointerdown',close,true)
   ctx.doc.addEventListener('pointerdown',close,true)
+  window.addEventListener('keydown',onEscape,true)
   const data=n=>JSON.parse(ctx.draft.rows.find(r=>r.selector===n.id)?.to||'{}')
   ctx.group=()=>{
     if(ctx.units.length<2)return
@@ -188,6 +190,7 @@ export function grouping(ctx){
       hide()
     }
     field.onkeydown=e=>{
+      if(e.isComposing||e.keyCode===229)return
       if(e.key==='Enter')save()
       if(e.key==='Escape')hide()
     }
@@ -208,6 +211,7 @@ export function grouping(ctx){
     const r=e.view===window?null:ui.frame.getBoundingClientRect()
     const s=r?r.width/ctx.doc.defaultView.innerWidth:1
     anchor((r?.left||0)+e.clientX*s,(r?.top||0)+e.clientY*s)
+    popup.querySelector('button')?.focus()
   }
-  return ()=>{popup.remove();ui.root.removeEventListener('pointerdown',close,true);ctx.doc.removeEventListener('pointerdown',close,true)}
+  return ()=>{popup.remove();ui.root.removeEventListener('pointerdown',close,true);ctx.doc.removeEventListener('pointerdown',close,true);window.removeEventListener('keydown',onEscape,true)}
 }

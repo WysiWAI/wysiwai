@@ -6,7 +6,7 @@ export function request(mode,fn){
     const open=indexedDB.open('wysiwai',1)
     open.onupgradeneeded=()=>open.result.createObjectStore('assets')
     open.onsuccess=()=>resolve(open.result)
-    open.onerror=()=>reject(open.error)
+    open.onerror=()=>{connection=null;reject(open.error)}
   })
   return connection.then(db=>new Promise((resolve,reject)=>{
     const tx=db.transaction('assets',mode)
@@ -47,7 +47,8 @@ export async function release(ctx,removed){
   if(!candidates.size)return
   function used(){
     const history=[ctx.draft.rows,...ctx.draft.past,...ctx.draft.future]
-    const records=Object.keys(ctx.storage).filter(k=>k.startsWith('wysiwai:')).map(k=>ctx.storage[k])
+    const prefix=(ctx.config?.storagePrefix||'wysiwai')+':'
+    const records=Object.keys(ctx.storage).filter(k=>k.startsWith(prefix)).map(k=>ctx.storage[k])
     return [...candidates].filter(id=>!history.some(rows=>rows.some(r=>r.to===id))&&!records.some(data=>data.includes(id)))
   }
   if(used().length&&confirm(t('collect')))for(const id of used())await request('readwrite',s=>s.delete(id))

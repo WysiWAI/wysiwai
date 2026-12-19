@@ -106,6 +106,7 @@ export function start(doc,ui,config,state){
     const token=ctx.token?.id
     ctx.model?.dispose()
     ctx.model=model(doc,config)
+    ctx.model.sync(draft.rows)
     Object.assign(ctx,tree(doc,config),{baseRoots:null,clusters:null,inside:null,token:ctx.model.tokens.get(token)??null})
     for(const [el,n] of ctx.nodes){
       remember(el)
@@ -209,10 +210,11 @@ export function start(doc,ui,config,state){
     }
     ctx.imageIndex=null
     ctx.contentIndex=null
+    ctx.pageFonts=null
     project(ctx)
     ctx.layers.apply()
     choose(keys.map(id=>ctx.byId.get(id)))
-    ctx.model.index(ctx.nodes)
+    ctx.model.index(ctx.nodes,draft.rows)
     ui.nav.dirty()
     ctx.nav.render(true)
     ctx.props.render()
@@ -220,7 +222,7 @@ export function start(doc,ui,config,state){
     ui.undo.disabled=!draft.canUndo
     ui.redo.disabled=!draft.canRedo
     const counts=[trText('sessionChanges')+draft.rows.length]
-    for(const [id,label] of [['wide','wideCount'],['768','tabletCount'],['390','phoneCount']]){
+    if(storage)for(const [id,label] of [['wide','wideCount'],['768','tabletCount'],['390','phoneCount']]){
       if(id===ctx.viewport)continue
       try{
         const count=JSON.parse(storage.getItem(prefix+':'+JSON.stringify([ctx.page,id+'@'+ctx.variant]))||'[]').length

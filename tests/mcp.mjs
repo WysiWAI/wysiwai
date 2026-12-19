@@ -5,17 +5,35 @@ import {shot} from './browser.mjs'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 export async function mcp(b,run){
-  for(const id of ['Before','Offline','Empty','Owner','Join','Review','Conflict','Content','Allow','Version','Skill','Open','All'])await run('AI'+id,async()=>{
+  for(const id of ['Before','Offline','Empty','Owner','Join','Review','Conflict','Content','Allow','AllowHostOnly','AllowMcpOnly','DevWriteback','Version','Skill','Open','All'])await run('AI'+id,async()=>{
     if(id==='Skill'){
       for(const name of ['SKILL.md','SKILL.zh-CN.md'])assert.match(readFileSync('integrations/skill/'+name,'utf8'),/propose/)
       return
     }
-    const t=fixture(),allowWrite=id==='Allow'
+    const t=fixture()
+    const hostAllow=id==='Allow'||id==='AllowHostOnly'
+    const mcpAllow=id==='Allow'||id==='AllowMcpOnly'
     const client=new Client({name:'test',version:'1.0'})
-    let app,p
+    let app,p,dev
     try{
-      if(id!=='Open')app=await (await import('../packages/server/host.mjs')).host(t.root,{data:t.data,allowWrite})
-      await client.connect(new StdioClientTransport({command:process.execPath,args:['packages/server/cli.mjs','mcp',...allowWrite?['--allow-write']:[]],env:{SHOWFLAT_DATA:t.data,SHOWFLAT_NO_OPEN:'1'}}))
+      if(id==='DevWriteback'){
+        const http=(await import('node:http')).default
+        dev=http.createServer((_,res)=>{res.setHeader('Content-Type','text/html');res.end(html)})
+        await new Promise(r=>dev.listen(0,'127.0.0.1',r))
+        const target='http://127.0.0.1:'+dev.address().port+'/'
+        app=await (await import('../packages/server/host.mjs')).host(target,{data:t.data,allowWrite:false})
+        await client.connect(new StdioClientTransport({command:process.execPath,args:['packages/server/cli.mjs','mcp'],env:{SHOWFLAT_DATA:t.data,SHOWFLAT_NO_OPEN:'1'}}))
+        const openRes=await client.callTool({name:'open',arguments:{target}})
+        assert.ok(!openRes.isError)
+        const view=await ready(b,app.url);p=view.p
+        await p.waitForTimeout(350)
+        const wb=await client.callTool({name:'writeback',arguments:{}})
+        assert.equal(wb.isError,true,'devserver writeback must error, not report pendingConfirmation')
+        assert.match(wb.content[0].text,/static|export/i)
+        return
+      }
+      if(id!=='Open')app=await (await import('../packages/server/host.mjs')).host(t.root,{data:t.data,allowWrite:hostAllow})
+      await client.connect(new StdioClientTransport({command:process.execPath,args:['packages/server/cli.mjs','mcp',...mcpAllow?['--allow-write']:[]],env:{SHOWFLAT_DATA:t.data,SHOWFLAT_NO_OPEN:'1'}}))
       const call=async(name,args={})=>{
         const r=await client.callTool({name,arguments:args})
         if(r.isError&&p){
@@ -98,7 +116,7 @@ export async function mcp(b,run){
       }
       const result=await call('writeback')
       assert.deepEqual(result.viewports,['wide'])
-      if(!allowWrite){
+      if(!(hostAllow&&mcpAllow)){
         await p.locator('dialog[open]').waitFor()
         assert.equal(readFileSync(t.page,'utf8'),html)
         await p.locator('#confirm').click()
@@ -107,6 +125,6 @@ export async function mcp(b,run){
       assert.match(readFileSync(t.page,'utf8'),/Welcome/)
       await p.locator('#undo').click();await p.locator('#undo').waitFor({state:'hidden'})
       assert.equal(readFileSync(t.page,'utf8'),html)
-    }finally{await p?.close();await client.close();await app?.close();t.remove()}
+    }finally{await p?.close();await client.close();await app?.close();dev?.close();t.remove()}
   })
 }

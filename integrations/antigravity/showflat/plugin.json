@@ -1,0 +1,29 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "showflat",
+  "displayName": "WysiWAI",
+  "version": "0.1.2",
+  "description": "Point on the page, not in a prompt. Open local web pages in WysiWAI to read selections, design notes, and propose visual edits for owner approval.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Open my local site folder in WysiWAI and wait until the browser connects.",
+    "Read my current selection, notes, and design rules in WysiWAI, then propose a visual edit with a short reason.",
+    "Inspect the current page swatches and design notes in WysiWAI before suggesting color or typography changes."
+  ],
+  "author": {
+    "name": "WysiWAI maintainers",
+    "url": "https://non-standard-protocol.space/wysiwai/"
+  },
+  "homepage": "https://non-standard-protocol.space/wysiwai/",
+  "repository": "https://github.com/WysiWAI/wysiwai",
+  "license": "Apache-2.0",
+  "keywords": [
+    "wysiwai",
+    "showflat",
+    "web-editor",
+    "visual-editing",
+    "design-tokens",
+    "css",
+    "mcp"
+  ]
+}

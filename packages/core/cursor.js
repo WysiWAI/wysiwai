@@ -47,7 +47,7 @@ export function pointer(ctx){
   }
   function press(e){
     if(e.code!=='Space'||e.isComposing||ctx.preview||ctx.folded||ui.root.querySelector('dialog[open]'))return
-    if(e.composedPath()[0]?.matches?.('input,textarea,select,[contenteditable=true]'))return
+    if(e.composedPath()[0]?.matches?.('input,textarea,select,button,summary,a,[role=button],[contenteditable=true]'))return
     e.preventDefault()
     e.stopImmediatePropagation()
     if(space||moving)return

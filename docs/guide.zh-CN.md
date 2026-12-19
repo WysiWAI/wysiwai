@@ -37,7 +37,7 @@ npm install -g showflat
 showflat ./site
 ```
 
-> 不想碰终端？把这段发给你的 AI：先看看我的电脑有没有 Node，没有就教我装。然后用 npx showflat 打开我网页的副本，写回之前让我自己核对。
+> 不想碰终端？把这段发给你的 AI：先看看我的电脑有没有 Node，没有就教我装。然后用 npx showflat 打开我网页的副本，写回之前让我自己核对。别把带钥匙的本机链接发到公开地方。
 
 ## 打开一个网页
 
@@ -197,6 +197,17 @@ codex plugin marketplace add WysiWAI/wysiwai
 codex plugin add showflat@wysiwai
 ```
 
+**Antigravity**
+
+克隆仓库后安装内置插件目录，或者把 `integrations/antigravity/showflat` 放进 `~/.gemini/config/plugins/showflat`（全局）或项目里的 `.agents/plugins/showflat`：
+
+```sh
+git clone https://github.com/WysiWAI/wysiwai.git
+agy plugin install ./wysiwai/integrations/antigravity/showflat
+```
+
+只想单接 MCP 服务的话，把 `showflat` 这一段（`npx -y showflat@0.1.2 mcp`）加进 `~/.gemini/config/mcp_config.json`。
+
 **Cursor 和别的软件**，只要支持 MCP 就行。新增一个本机服务，名字填 `showflat`，命令填 `npx`，参数填 `-y showflat mcp`。
 
 ### 一起改的步骤
@@ -233,6 +244,7 @@ Windows 和 Linux 上，<kbd>⌘</kbd> 换成 <kbd>Ctrl</kbd>，<kbd>⌥</kbd> �
 | 复制样式 / 粘贴样式 | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>C</kbd> / <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd> |
 | 横向 / 纵向等距 | <kbd>H</kbd> / <kbd>V</kbd> |
 | 上移 / 下移一层 | <kbd>⌘</kbd> <kbd>]</kbd> / <kbd>⌘</kbd> <kbd>[</kbd> |
+| 置于顶层 / 置于底层 | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>]</kbd> / <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>[</kbd> |
 | 放大 / 缩小 | <kbd>⌘</kbd> <kbd>+</kbd> / <kbd>⌘</kbd> <kbd>-</kbd>，或 <kbd>⌘</kbd> 加滚轮 |
 | 原大 / 适应画布 | <kbd>⌘</kbd> <kbd>0</kbd> / <kbd>⇧</kbd> <kbd>1</kbd> |
 | 平移画布 | 按住空格拖 |

@@ -15,8 +15,8 @@ export function fragments(el,nodes){
   function visit(parent,path){
     own(parent).forEach((n,i)=>{
       if(n.nodeType===3&&(n.data.trim()||hasEdit(n)))parts.push({key:path+i,value:n.data,node:n})
-      else if(n.nodeType===1&&!nodes?.has(n)&&n.matches('span,em,strong,b,i,u,s,small,mark,sub,sup,code')&&
-        n.getClientRects().length&&getComputedStyle(n).visibility==='visible')visit(n,path+i+'.')
+      else if(n.nodeType===1&&!nodes?.has(n)&&n.matches('span,em,strong,b,i,u,s,small,mark,sub,sup,code,a')&&
+        n.getClientRects().length&&n.ownerDocument.defaultView.getComputedStyle(n).visibility==='visible')visit(n,path+i+'.')
     })
   }
   visit(el,'text.')
@@ -119,6 +119,7 @@ export function editor(ctx){
     input.onpaste=e=>{
       e.preventDefault()
       input.setRangeText(e.clipboardData.getData('text/plain'),input.selectionStart,input.selectionEnd,'end')
+      input.dispatchEvent(new Event('input'))
     }
     input.onblur=accept
   }
@@ -142,13 +143,16 @@ export function editor(ctx){
       ],scope,v=>scope=v),make('small',{},t('uses').replace('{n}',all.length)))
       const targets=()=>scope==='all'?all:[[node,part]]
       input.oninput=()=>preview(targets(),input.value)
+      let handling=false
+      input.addEventListener('focus',()=>{handling=false})
       bindings(input,()=>{
-        input.onblur=null
+        if(handling)return
+        handling=true
         // Drop the preview first, so the commit measures and diffs against the page as it was.
         ctx.tryEdits([])
         if(input.value!==part.value)commit(targets(),input.value)
         input.blur()
-      },()=>{input.value=part.value;ctx.tryEdits([]);input.blur()})
+      },()=>{handling=true;input.value=part.value;ctx.tryEdits([]);input.blur()})
       container.append(block)
     })
     const loosen=unbreak(node),held=flowing(node)

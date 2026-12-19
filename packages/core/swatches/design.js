@@ -69,23 +69,27 @@ export function design(items,notes=[],{pairs=new Map(),gone=[]}={}){
 function parts(s){
   const result=new Map()
   for(const [i,block] of s.split(/(?=^## )/m).entries()){
-    let key=i?block.split('\n')[0]:'YAML'
+    const trimmed=block.trimEnd()
+    if(!trimmed)continue
+    let key=trimmed.startsWith('## ')?trimmed.split('\n')[0]:(i?'Section':'YAML')
     while(result.has(key))key+='*'
-    result.set(key,block)
+    result.set(key,trimmed)
   }
   return result
 }
-export function reconcile(box,old,next){
+export function reconcile(box,old,next,chosen){
   box.replaceChildren()
   if(!old)return ()=>next
   const a=parts(old),b=parts(next),choices=[]
   for(const k of new Set([...a.keys(),...b.keys()])){
     const before=a.get(k)||'',after=b.get(k)||''
-    const check=make('input',{type:'checkbox',checked:!before})
+    const initial=chosen?.has(k)?chosen.get(k):!before
+    const check=make('input',{type:'checkbox',checked:initial})
+    check.onchange=()=>{chosen?.set(k,check.checked)}
     choices.push(()=>check.checked?after:before)
     if(before===after)continue
     const row=div('diff',make('strong',{},k),div('',t('swKeep')),make('pre',{},before),make('label',{},check,t('swNew')),make('pre',{},after))
     row.dataset.diff='';box.append(row)
   }
-  return ()=>choices.map(f=>f()).filter(Boolean).join('\n\n')
+  return ()=>choices.map(f=>f()).filter(Boolean).join('\n\n')+'\n'
 }

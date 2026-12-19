@@ -12,25 +12,29 @@ export function serve(path,res){
 }
 export const hash=data=>createHash('sha256').update(data).digest('hex')
 export function folder(target){
-  const path=resolve(target),dir=fs.lstatSync(path).isDirectory()
+  const path=resolve(target),stat=fs.lstatSync(path)
+  if(stat.isSymbolicLink())throw Error('Link')
+  const dir=stat.isDirectory()
   const root=fs.realpathSync(dir?path:dirname(path)),file=dir?'index.html':basename(path)
-  if(!/\.html?$/i.test(file)||fs.lstatSync(path).isSymbolicLink())throw Error('HTML required')
+  if(!/\.html?$/i.test(file))throw Error('HTML required')
   const identity=resolveFile(root,file)
   const fingerprint=name=>hash(fs.readFileSync(resolveFile(root,name)))
   const originals=new Map([[file,fingerprint(file)]])
-  function refresh(){
+  function refresh(extra=[]){
+    for(const name of extra)if(/\.css$/i.test(name)&&!originals.has(name))originals.set(name,'')
     for(const name of originals.keys()){
       if(!fs.existsSync(resolve(root,name)))originals.delete(name)
       else originals.set(name,fingerprint(name))
     }
   }
   return {kind:'folder',identity,path:'/'+encodeURIComponent(file),
-    handle(req,res){
+    handle(req,res,_local,shell){
       const url=req.url.split('?')[0].slice(1)
       if(/%2f/i.test(url))throw Error('Invalid path')
       const name=decodeURIComponent(url)+(url===''||url.endsWith('/')?'index.html':'')
       const resource=resolveFile(root,name)
       if(/\.css$/i.test(name)&&!originals.has(name))originals.set(name,fingerprint(name))
+      if(shell&&/\.html?$/i.test(name))res.setHeader('Content-Security-Policy',`frame-ancestors 'self' ${shell}`)
       serve(resource,res)
     },
     changed(){
@@ -41,7 +45,7 @@ export function folder(target){
     },
     write(doc,dry){
       const result=applyStatic(root,file,doc,{digest:originals.get(file),dry,originals})
-      if(!dry)refresh()
+      if(!dry)refresh(result.files)
       return result
     },
     undo(id){undo(root,id);refresh()}

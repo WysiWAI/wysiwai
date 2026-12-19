@@ -4,16 +4,25 @@ const string=b=>new TextDecoder().decode(b)
 function svg(text){
   const doc=new DOMParser().parseFromString(text,'image/svg+xml')
   const root=doc.documentElement
-  if(root.localName!=='svg'||doc.doctype||doc.querySelector('parsererror'))throw Error(t('badImage'))
+  const ns='http://www.w3.org/2000/svg'
+  if(root.localName!=='svg'||root.namespaceURI!==ns||doc.doctype||doc.querySelector('parsererror'))throw Error(t('badImage'))
   const tags=new Set('svg g path rect circle ellipse polygon polyline line defs linearGradient radialGradient stop clipPath mask title desc'.split(' '))
-  for(const el of [root,...root.querySelectorAll('*')]){
-    if(!tags.has(el.localName)){el.remove();continue}
-    for(const attr of [...el.attributes]){
-      const attrOK=/^(xmlns|viewBox|preserveAspectRatio|width|height|x[12]?|y[12]?|cx|cy|r[xy]?|d|points|id|transform|offset|stop-color|stop-opacity|fill(-rule|-opacity)?|stroke(-width|-linecap|-linejoin|-opacity|-dasharray)?|opacity|clip-path|mask)$/i.test(attr.name)
-      if(!attrOK||attr.name!=='xmlns'&&(/[:\\@]|\/\*/.test(attr.value)||/url/i.test(attr.value)&&!/^url\(#[\w-]+\)$/.test(attr.value)))el.removeAttributeNode(attr)
+  const stripMeta=node=>{
+    for(const child of [...node.childNodes]){
+      if(child.nodeType===8||child.nodeType===7)child.remove()
+      else if(child.nodeType===1)stripMeta(child)
     }
   }
-  root.setAttribute('xmlns','http://www.w3.org/2000/svg')
+  stripMeta(root)
+  for(const el of [root,...root.querySelectorAll('*')]){
+    if(el.namespaceURI!==ns||!tags.has(el.localName)){el.remove();continue}
+    for(const attr of [...el.attributes]){
+      const isRootXmlns=el===root&&attr.name==='xmlns'
+      const attrOK=!attr.name.includes(':')&&/^(xmlns|viewBox|preserveAspectRatio|width|height|x[12]?|y[12]?|cx|cy|r[xy]?|d|points|id|transform|offset|stop-color|stop-opacity|fill(-rule|-opacity)?|stroke(-width|-linecap|-linejoin|-opacity|-dasharray)?|opacity|clip-path|mask)$/i.test(attr.name)
+      if(!attrOK||(attr.name==='xmlns'&&!isRootXmlns)||(!isRootXmlns&&(/[:\\@]|\/\*/.test(attr.value)||(/url/i.test(attr.value)&&!/^url\(#[\w-]+\)$/.test(attr.value)))))el.removeAttributeNode(attr)
+    }
+  }
+  root.setAttribute('xmlns',ns)
   return new Blob([new XMLSerializer().serializeToString(root)],{type:'image/svg+xml'})
 }
 function orientation(raw){
@@ -48,10 +57,13 @@ function strip(bytes,type){
       i=end
     }
   }else if(type==='image/png'){
+    if(bytes.length<8)throw Error(t('badImage'))
     parts.push(bytes.slice(0,8))
     for(let i=8;i<bytes.length;){
+      if(i+12>bytes.length)throw Error(t('badImage'))
       const code=string(bytes.slice(i+4,i+8))
       const end=i+12+v.getUint32(i)
+      if(end>bytes.length)throw Error(t('badImage'))
       if(code==='iCCP')icc.push(bytes.slice(i,end))
       if(code==='eXIf')exif(bytes.slice(i+8,end-4))
       if(!['eXIf','tEXt','zTXt','iTXt','tIME'].includes(code))parts.push(bytes.slice(i,end))
@@ -59,12 +71,15 @@ function strip(bytes,type){
       if(code==='IEND')break
     }
   }else if(type==='image/webp'){
+    if(bytes.length<12)throw Error(t('badImage'))
     const header=bytes.slice(0,12)
     parts.push(header)
     for(let i=12;i<bytes.length;){
+      if(i+8>bytes.length)throw Error(t('badImage'))
       const code=string(bytes.slice(i,i+4))
       const size=v.getUint32(i+4,true)
       const end=i+8+size+size%2
+      if(end>bytes.length)throw Error(t('badImage'))
       if(code==='ICCP')icc.push(bytes.slice(i,end))
       if(code==='EXIF')exif(bytes.slice(i+8,end))
       if(code==='VP8X')bytes[i+8]&=~12
@@ -91,10 +106,13 @@ async function raster(bitmap,scale,type,icc=[]){
     const view=new DataView(features.buffer)
     view.setUint32(12,canvas.width-1,true)
     view.setUint16(15,canvas.height-1,true)
-    const vp8x=string(new Uint8Array(await blob.slice(12,16).arrayBuffer()))==='VP8X'
+    const firstChunk=string(new Uint8Array(await blob.slice(12,16).arrayBuffer()))
+    const vp8x=firstChunk==='VP8X'
     if(vp8x){
       features.set(new Uint8Array(await blob.slice(12,30).arrayBuffer()))
       features[8]|=32
+    }else if(firstChunk==='VP8L'||firstChunk==='ALPH'){
+      features[8]|=16
     }
     const body=blob.slice(vp8x?30:12)
     new DataView(header.buffer).setUint32(4,22+icc.reduce((n,p)=>n+p.length,0)+body.size,true)
@@ -104,10 +122,12 @@ async function raster(bitmap,scale,type,icc=[]){
 }
 export async function prepare(file,compress=true){
   const bytes=new Uint8Array(await file.arrayBuffer())
-  const type=bytes[0]===255&&bytes[1]===216?'image/jpeg':bytes[0]===137?'image/png':
-    string(bytes.slice(8,12))==='WEBP'?'image/webp':file.type
-  if(type==='image/svg+xml'||/^\s*(?:<\?xml[^>]*>\s*)?<svg\b/.test(string(bytes.slice(0,256)))){
-    const original=svg(string(bytes))
+  const isPng=bytes.length>=8&&bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71&&bytes[4]===13&&bytes[5]===10&&bytes[6]===26&&bytes[7]===10
+  const isWebp=bytes.length>=12&&string(bytes.slice(0,4))==='RIFF'&&string(bytes.slice(8,12))==='WEBP'
+  const type=bytes[0]===255&&bytes[1]===216?'image/jpeg':isPng?'image/png':isWebp?'image/webp':file.type
+  const head=string(bytes.slice(0,512)).replace(/^\ufeff/,'')
+  if(type==='image/svg+xml'||/^\s*(?:(?:<\?xml[^>]*>|<!--[\s\S]*?-->)\s*)*<svg\b/.test(head)){
+    const original=svg(string(bytes).replace(/^\ufeff/,''))
     return {original,web:original}
   }
   const {clean,turn,icc}=strip(bytes,type)

@@ -23,6 +23,7 @@ function piece(text,offset,size=12000){
   const end=offset+chunk.length
   return {chunk,next:end<text.length?end:null}
 }
+let exportCache=null
 export async function execute(handle,{tool,args}){
   const s=handle.session
   const {offset=0,limit=20,query='',section='elements'}=args
@@ -37,18 +38,23 @@ export async function execute(handle,{tool,args}){
     case 'selection':rows=s.units.map(describe);break
     case 'layers':rows=[...s.byId.values()].filter(n=>!query||[n.name,n.type,n.el?.textContent].join(' ').toLowerCase().includes(query.toLowerCase()));break
     case 'versions':{
-      if(args.action==='save'&&(!args.name||!s.revisions.add(args.name)))throw Error()
+      if(args.action==='save'&&(!args.name?.trim()||!s.revisions.add(args.name.trim())))throw Error()
       const versions=s.revisions.choices()
       rows=args.action==='compare'?compare(versions,args):versions.map(({id,name,time})=>({id,name,time}));break
     }
     case 'export':case 'changes':{
-      const doc=JSON.parse((await handle.exportChanges()).json)
       if(tool==='export'){
-        return {revision:doc.revision,...piece(JSON.stringify(doc),offset)}
+        if(!exportCache||exportCache.revision!==s.draft.revision||exportCache.page!==s.page||exportCache.viewport!==s.viewport||offset===0){
+          const doc=JSON.parse((await handle.exportChanges()).json)
+          exportCache={revision:doc.revision,page:s.page,viewport:s.viewport,text:JSON.stringify(doc)}
+        }
+        return {revision:exportCache.revision,...piece(exportCache.text,offset)}
       }
+      const doc=JSON.parse((await handle.exportChanges()).json)
       const views=[doc,...doc.otherViews]
-      const collect=field=>views.flatMap(v=>v[field].map(row=>({...row,viewport:v.viewport})))
-      ownerNotes=collect('annotation').slice(offset,offset+limit)
+      const collect=field=>views.flatMap(v=>v[field].map(row=>({...row,viewport:v.viewport,variant:v.variant})))
+      const allNotes=collect('annotation')
+      ownerNotes=section==='annotation'?allNotes.slice(offset,offset+limit):allNotes
       rows=section==='otherViews'?doc.otherViews:collect(section).filter(r=>r.property!=='annotation')
       if(section==='otherViews')rows=rows.map(({annotation,elements,...view})=>({...view,elements:elements.filter(r=>r.property!=='annotation')}))
       break

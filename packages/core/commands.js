@@ -81,7 +81,7 @@ export function commands(ctx){
 function help(ui){
   const list=div('reference')
   for(const [label,keys] of [
-    [trText('commandsCopyPasteStyle'),'⌥⌘C / ⌥⌘V'],[trText('commandsUndoRedo'),'⌘Z / ⇧⌘Z'],
+    [trText('commandsEditText'),'↵'],[trText('commandsCopyPasteStyle'),'⌥⌘C / ⌥⌘V'],[trText('commandsUndoRedo'),'⌘Z / ⇧⌘Z'],
     [trText('commandsGroupUngroup'),'⌘G / ⇧⌘G'],[trText('commandsSelectSiblingsParent'),'⌘A / Esc'],
     [trText('commandsRaiseLower'),'⌘] / ⌘['],[trText('commandsToFrontBack'),'⌥⌘] / ⌥⌘['],
     [trText('commandsNudgeLargeStep'),trText('commandsArrowsShiftArrows')],[trText('commandsDistributeHorizontallyVertically'),'H / V'],

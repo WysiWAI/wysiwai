@@ -78,7 +78,7 @@ export function images(ctx){
     panel.ondragover=e=>e.preventDefault()
     panel.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files[0])replace(e.dataTransfer.files[0])}
     if(art.kind==='box'&&!current){
-      const style=getComputedStyle(node.el)
+      const style=node.el.ownerDocument.defaultView.getComputedStyle(node.el)
       const avatar=parseFloat(style.borderTopLeftRadius)>=node.el.offsetWidth*.3
       const filled=style.backgroundColor!=='rgba(0, 0, 0, 0)'
       if(node.el.matches('h1,h2,h3,h4,h5,h6,p')||node.type!=='box'&&!avatar&&!filled)return
@@ -93,24 +93,74 @@ export function images(ctx){
     else panel.append(div('actions',fit,btn(t('crop'),()=>begin(node))))
     return panel
   }
+  let stopCrop
   function begin(node){
     if(!node||node.virtual||!ctx.layers.allowed(node))return false
     const art=target(node.el)
     if(!art||art.kind==='borderImageSource')return false
+    stopCrop?.(false)
     ctx.pick(node)
     const crop=cropFor(node)
     const r=art.el.getBoundingClientRect()
     const {b,s}=ui.nav.dimensions()
+    if(!(r.width*s>0&&r.height*s>0))return false
     const box=make('div',{className:'crop',tabIndex:0},make('span',{},t('cropHelp')))
     Object.assign(box.style,{left:b.x+r.x*s+'px',top:b.y+r.y*s+'px',width:r.width*s+'px',height:r.height*s+'px'})
-    ui.app.append(box)
+    const clamp=v=>Math.min(100,Math.max(0,v))
+    const clampZoom=v=>Math.max(1,Math.min(5,Number(v.toFixed(2))))
+    const readout=make('output',{className:'crop-zoom'},Math.round(crop.zoom*100)+'%')
+    const preview=()=>{
+      readout.textContent=Math.round(crop.zoom*100)+'%'
+      ctx.tryEdits([cropRow(node,crop)])
+    }
+    const setZoom=z=>{crop.zoom=clampZoom(z);preview()}
+    const resetCrop=()=>{crop.x=50;crop.y=50;crop.zoom=1;preview()}
+    const doneBtn=btn(t('cropDone'),()=>finish(true))
+    doneBtn.className='primary'
+    const bar=div('crop-bar',
+      btn(t('cropZoomOut'),()=>setZoom(crop.zoom-.2),'minus',false),
+      readout,
+      btn(t('cropZoomIn'),()=>setZoom(crop.zoom+.2),'add',false),
+      btn(t('cropReset'),resetCrop),
+      btn(t('dialogCancel'),()=>finish(false)),
+      doneBtn
+    )
+    bar.onpointerdown=e=>e.stopPropagation()
+    ui.app.append(box,bar)
+    const barRect=bar.getBoundingClientRect()
+    const left=Math.max(12,Math.min(window.innerWidth-barRect.width-12,b.x+r.x*s+(r.width*s-barRect.width)/2))
+    const below=b.y+(r.y+r.height)*s+8
+    const top=below+barRect.height<=window.innerHeight-8?below:Math.max(8,b.y+r.y*s-barRect.height-8)
+    Object.assign(bar.style,{left:left+'px',top:top+'px'})
     adjust=box
     box.focus()
-    const clamp=v=>Math.min(100,Math.max(0,v))
-    const preview=()=>ctx.tryEdits([cropRow(node,crop)])
+    const finish=save=>{
+      if(adjust!==box)return
+      adjust=null
+      stopCrop=null
+      window.removeEventListener('keydown',onKey,true)
+      window.removeEventListener('pointerdown',onOutside,true)
+      box.remove()
+      bar.remove()
+      if(save)ctx.commit([cropRow(node,crop)])
+      else ctx.refresh()
+    }
+    const onKey=e=>{
+      if(!['Enter','Escape'].includes(e.key))return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      finish(e.key==='Enter')
+    }
+    const onOutside=e=>{
+      const path=e.composedPath()
+      if(!path.includes(box)&&!path.includes(bar))finish(false)
+    }
+    stopCrop=finish
+    window.addEventListener('keydown',onKey,true)
+    setTimeout(()=>{if(adjust===box)window.addEventListener('pointerdown',onOutside,true)},0)
     box.onwheel=e=>{
       e.preventDefault()
-      crop.zoom=Math.max(1,Math.min(5,crop.zoom-e.deltaY*.002))
+      crop.zoom=clampZoom(crop.zoom-e.deltaY*.002)
       preview()
     }
     box.onpointerdown=e=>{
@@ -122,14 +172,6 @@ export function images(ctx){
         preview()
       }
       box.onlostpointercapture=()=>box.onpointermove=null
-    }
-    box.onkeydown=e=>{
-      if(!['Enter','Escape'].includes(e.key))return
-      e.preventDefault()
-      adjust=null
-      box.remove()
-      if(e.key==='Enter')ctx.commit([cropRow(node,crop)])
-      else ctx.refresh()
     }
     return true
   }
@@ -155,5 +197,5 @@ export function images(ctx){
     e.preventDefault()
     swap([node],file)
   },events)
-  return {panel,begin,dispose(){disposed=true;controller.abort();adjust?.remove()}}
+  return {panel,begin,dispose(){disposed=true;controller.abort();stopCrop?.(false);adjust?.remove()}}
 }

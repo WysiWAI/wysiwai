@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {spawnSync} from 'node:child_process'
 import {existsSync,readFileSync} from 'node:fs'
 import {demo} from './examples.mjs'
 const json=file=>JSON.parse(readFileSync(file,'utf8'))
@@ -58,5 +59,43 @@ export async function market(b,run){
       assert.deepEqual(corner,[255,232,133,255])
       return [committed.length,png.length]
     }finally{await p.close()}
+  })
+  await run('MarketAntigravity',()=>{
+    const dir='integrations/antigravity/showflat'
+    const version=json('package.json').version
+    const manifest=json(dir+'/plugin.json')
+    assert.equal(manifest.$schema,'https://antigravity.google/schemas/v1/plugin.json')
+    assert.equal(manifest.name,'showflat')
+    assert.equal(manifest.displayName,'WysiWAI')
+    assert.equal(manifest.version,version)
+    assert.equal(manifest.license,'Apache-2.0')
+    assert.ok(manifest.description.length>=120&&manifest.description.length<=160,'description length '+manifest.description.length)
+    assert.equal(manifest.logo,'assets/logo.png')
+    assert.deepEqual(manifest.author,{name:'WysiWAI maintainers',url:'https://non-standard-protocol.space/wysiwai/'})
+    assert.equal(manifest.homepage,'https://non-standard-protocol.space/wysiwai/')
+    assert.equal(manifest.repository,'https://github.com/WysiWAI/wysiwai')
+    assert.ok(Array.isArray(manifest.suggestedPrompts)&&manifest.suggestedPrompts.length===3)
+    for(const prompt of manifest.suggestedPrompts)assert.ok(typeof prompt==='string'&&prompt.trim().length>0)
+    assert.deepEqual(json(dir+'/mcp_config.json'),json('integrations/mcp.json'))
+    assert.equal(readFileSync(dir+'/skills/showflat/SKILL.md','utf8'),readFileSync('integrations/skill/SKILL.md','utf8'))
+    assert.equal(readFileSync(dir+'/skills/showflat/SKILL.zh-CN.md','utf8'),readFileSync('integrations/skill/SKILL.zh-CN.md','utf8'))
+    assert.deepEqual(readFileSync(dir+'/assets/logo.png'),readFileSync('integrations/claude/showflat/icon.png'))
+    assert.ok(readFileSync(dir+'/README.md','utf8').match(/[a-z]+/gi).length>=40)
+    for(const file of ['README.md','README.zh-CN.md']){
+      const doc=readFileSync(file,'utf8')
+      assert.ok(doc.includes('agy plugin install ./wysiwai/integrations/antigravity/showflat'),file)
+      assert.ok(doc.includes('mcp_config.json'),file)
+    }
+    const res=spawnSync('agy',['plugin','validate','--strict','--json',dir],{encoding:'utf8'})
+    if(res.error?.code==='ENOENT')return {validated:false,reason:'agy not on PATH'}
+    assert.equal(res.error,undefined,String(res.error))
+    assert.equal(res.status,0,res.stderr||res.stdout)
+    const report=JSON.parse(res.stdout)
+    const bad=(report.findings||[]).filter(f=>f.severity==='error'||f.severity==='warning')
+    assert.deepEqual(bad,[])
+    assert.equal(report.name,'showflat')
+    assert.equal(report.components?.mcpServers,1)
+    assert.equal(report.components?.skills,1)
+    return {validated:true,components:report.components,findings:report.findings.length}
   })
 }

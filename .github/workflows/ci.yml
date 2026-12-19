@@ -17,6 +17,8 @@ jobs:
       - run: npm ci
       - run: npm install --prefix .evidence/tools playwright-core@1.56.1
       - run: node .evidence/tools/node_modules/playwright-core/cli.js install --with-deps chromium
+      - name: Unit & audit regression suite
+        run: node --test tests/recognize-next.test.mjs tests/audit-regressions.test.mjs
       - name: Public suite on POSIX
         if: runner.os != 'Windows'
         env:
@@ -26,4 +28,15 @@ jobs:
         if: runner.os == 'Windows'
         env:
           PLAYWRIGHT_CORE: ${{ github.workspace }}/.evidence/tools/node_modules/playwright-core
-        run: node tests/run.mjs --only logic,CLI--help,CLI--version,DeskKeys,DeskWall,LocalFolder,SaveClass,ThemeKeys
+        run: node tests/run.mjs --only logic,CLI--help,CLI--version,GuardHost,GuardOrigin,GuardKey,GuardPageWrite,GuardTraversal,GuardAbsolute,GuardCase,GuardEncoding,GuardDot,GuardExternal,GuardServiceWorker,DeskKeys,DeskWall,LocalFolder,SaveClass,ThemeKeys,WriteTarget,WriteAttributes,WriteConflict,WritePartial
+  node-min:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+      - run: npm ci
+      - run: node packages/server/cli.mjs --version
+      - run: node packages/server/cli.mjs --help
+      - run: node --test tests/recognize-next.test.mjs tests/audit-regressions.test.mjs

@@ -53,10 +53,9 @@ export function navigation({canvas,frame,stage,zoom,fit,root}){
     ratio=Math.min(205/w,123/h)
     const label=Math.round(s*100)
     if(root.activeElement!==percent)percent.value=label
-    if(zoom.lastChild.textContent!==label+'%'){
-      zoom.lastChild.textContent=label+'%'
-      open.textContent=trText('navigationOverviewAlt')+label+'%'
-    }
+    const text=trText('navigationOverviewAlt')+label+'%'
+    if(zoom.lastChild.textContent!==label+'%')zoom.lastChild.textContent=label+'%'
+    if(open.textContent!==text)open.textContent=text
     const fits=(w-width)*s<1&&(h-height)*s<1
     box.classList.toggle('compact',fits)
     map.hidden=tools.hidden||fits
@@ -69,6 +68,7 @@ export function navigation({canvas,frame,stage,zoom,fit,root}){
   function redraw(){
     if(!ctx||ctx.folded||tools.hidden||!thumb.contentDocument)return
     sync()
+    if(map.hidden)return
     fill(thumb,snapshot(ctx.doc))
   }
   function dirty(){

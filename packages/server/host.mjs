@@ -15,6 +15,7 @@ async function listen(fn){
   const server=http.createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Referrer-Policy','no-referrer')
+    res.setHeader('X-Content-Type-Options','nosniff')
     try{
       if(req.headers.host!==new URL(server.url).host||worker(req.headers)||!/^\/(?!\/)/.test(req.url))throw Error()
       await fn(req,res)
@@ -43,11 +44,13 @@ export async function host(target,{data,allowWrite=false,launch}={}){
     tickets.set(token,Date.now()+300000)
     return shell.url+'/#join-'+token
   }
-  const queue=channel(write,allowWrite)
+  const queue=channel(write,allowWrite,()=>active?.kind==='folder')
   const register=()=>db.put(name+'-active',{url:shell.url,key:machine})
   let active,state,name,page,shell,pending
   function open(target){
-    const next=source(target),id=db.project(next)
+    const next=source(target)
+    if(next.kind==='devserver'&&shell&&page&&[new URL(shell.url).host,new URL(page.url).host].includes(next.host))throw Error('Self proxy')
+    const id=db.project(next)
     const stored=db.get(id)
     const previous=db.get('recent').items||[]
     db.put('recent',{items:[next.identity,...previous.filter(n=>n!==next.identity)].slice(0,8)})
@@ -68,8 +71,8 @@ export async function host(target,{data,allowWrite=false,launch}={}){
       complete(state,active.path,doc,result)
       db.put(name,state)
     }
-    const {files,manual,id,written,notes,created}=result
-    return {files,manual,id,written,notes,created,checking:state.result?.checking}
+    const {files,manual,id,written,notes,created,diffs}=result
+    return {files,manual,id,written,notes,created,diffs,checking:state.result?.checking}
   }
   function action(op,value){
     switch(op){
@@ -79,23 +82,30 @@ export async function host(target,{data,allowWrite=false,launch}={}){
       case 'cache':if(value.epoch!==(state.epoch||0))return {stale:true}
         {
           // A selection in another tab must not publish an old copy of every draft.
-          const store={...state.cache?.store}
+          const allowed=k=>typeof k==='string'&&(k.startsWith('wysiwai:')||['wysiwai.language','wysiwai.theme','wysiwai.intro'].includes(k))
+          const store=Object.create(null)
+          for(const [k,v] of Object.entries(state.cache?.store||{}))if(allowed(k))store[k]=v
           let conflict=false
-          for(const k of value.changed){
-            if(Object.hasOwn(value.bases,k)&&store[k]&&store[k]!==value.bases[k]&&store[k]!==value.store[k]){
+          for(const k of value.changed||[]){
+            if(!allowed(k))continue
+            if(Object.hasOwn(value.bases||{},k)&&Object.hasOwn(store,k)&&store[k]&&store[k]!==value.bases[k]&&store[k]!==value.store?.[k]){
               store[k+':conflict:'+secret()]=store[k]
               conflict=true
             }
-            if(Object.hasOwn(value.store,k))store[k]=value.store[k]
+            if(Object.hasOwn(value.store||{},k))store[k]=value.store[k]
             else delete store[k]
           }
-          state.cache={store,selected:value.selected,epoch:value.epoch,assets:{...state.cache?.assets,...value.assets}}
+          const combined={...state.cache?.assets,...value.assets}
+          const dump=JSON.stringify(store)
+          const assets={}
+          for(const [id,asset] of Object.entries(combined))if(dump.includes(id))assets[id]=asset
+          state.cache={store:{...store},selected:value.selected,epoch:value.epoch,assets}
           db.put(name,state)
           return {conflict}
         }
       case 'take':return queue.take()
       case 'reply':return queue.reply(value)
-      case 'status':return {epoch:state.epoch||0,result:state.result,changed:active.changed?.(),undo:!!state.undo}
+      case 'status':queue.touch(!!value?.busy);return {epoch:state.epoch||0,result:state.result,changed:active.changed?.(),undo:!!state.undo}
       case 'reload':open(active.identity);return info()
       case 'preview':{
         const result=write(value,true)
@@ -139,6 +149,7 @@ export async function host(target,{data,allowWrite=false,launch}={}){
         if(Date.now()<grace)result.opened=true
         else result.url=invitation()
       }
+      res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify(result))
       return
     }
@@ -148,6 +159,7 @@ export async function host(target,{data,allowWrite=false,launch}={}){
       tickets.delete(token)
       const session=secret()
       sessions.add(session)
+      res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify({key:session}));return
     }
     const session=req.headers['x-showflat']
@@ -167,24 +179,30 @@ export async function host(target,{data,allowWrite=false,launch}={}){
       }
       if(['/__wai/bridge.js','/__wai/canvas.js','/__wai/plan.js'].includes(route))return serve(resolveFile(base,'server/client/'+route.slice(7)),res)
       if(route.startsWith('/__wai/core/'))return serve(resolveFile(base,route.slice(7)),res)
+      if(req.headers['sec-fetch-site']==='cross-site'&&req.headers['sec-fetch-dest']==='iframe')throw Error()
       if(!['GET','HEAD'].includes(req.method)&&req.headers.origin!==page.url)throw Error()
       active.handle(req,res,page.url,shell.url)
     })
   }catch(e){await shell.stop();throw e}
   page.on('upgrade',(req,socket,head)=>{
-    if(!active?.upgrade||req.headers.host!==new URL(page.url).host||req.headers.origin!==page.url)return socket.destroy()
+    if(!active?.upgrade||!/^\/(?!\/)/.test(req.url)||req.headers.host!==new URL(page.url).host||req.headers.origin!==page.url)return socket.destroy()
     active.upgrade(req,socket,head,page.url)
   })
   const url=shell.url+'/#'+key
-  if(launch){
-    grace=Date.now()+15000
-    try{if(!await launch(url))grace=0}
-    catch{grace=0}
+  try{
+    if(launch){
+      grace=Date.now()+15000
+      try{if(!await launch(invitation()))grace=0}
+      catch{grace=0}
+    }
+    if(active)register()
+  }catch(e){
+    await Promise.all([page.stop(),shell.stop()])
+    throw e
   }
-  if(active)register()
-  return {url,close:()=>{
+  return {url,close:async()=>{
     queue.close()
-    if(active&&db.get(name+'-active').key===machine)db.put(name+'-active',{})
+    try{if(active&&db.get(name+'-active').key===machine)db.put(name+'-active',{})}catch{}
     return Promise.all([page.stop(),shell.stop()])
   }}
 }
