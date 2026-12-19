@@ -22,6 +22,7 @@ import {model} from './variables.js'
 import {arrangement} from './arrange.js'
 import {ordering} from './order.js'
 import {grouping,project,key,members} from './groups.js'
+import {automaticGroupName} from './recognize/grouping.js'
 
 
 export function start(doc,ui,config,state){
@@ -90,6 +91,11 @@ export function start(doc,ui,config,state){
   function target(row){
     if(!row.group&&!row.variable)try{return resolveSelector(doc,row.selector)}catch{}
   }
+  function manuallyNamed(node){
+    const row=ctx.draft.rows.find(r=>r.group&&r.selector===key(node))
+    if(!row?.to)return false
+    try{return typeof JSON.parse(row.to)?.name==='string'}catch{return false}
+  }
   function scan(){
     if(disposed)return
     const keys=ctx.units.map(key)
@@ -103,7 +109,7 @@ export function start(doc,ui,config,state){
     Object.assign(ctx,tree(doc,config),{baseRoots:null,clusters:null,inside:null,token:ctx.model.tokens.get(token)??null})
     for(const [el,n] of ctx.nodes){
       remember(el)
-      n.initial={name:n.name,search:n.search}
+      n.initial={name:n.name,search:n.search,value:n.value}
     }
     for(const row of draft.rows){
       const data=decodeRow(encodeRow(row))
@@ -112,6 +118,7 @@ export function start(doc,ui,config,state){
     }
     ctx.nav=navigatorPanel(ctx)
     ctx.props=properties(ctx)
+    ctx.derivedGroups=new Set()
     refresh(keys)
     watch()
   }
@@ -169,6 +176,16 @@ export function start(doc,ui,config,state){
     ctx.palette=null
     for(const n of ctx.renamed||[])Object.assign(n,n.initial)
     ctx.renamed=new Set()
+    const groups=new Set(ctx.derivedGroups)
+    for(const row of draft.rows){
+      if(row.kind!=='content')continue
+      const n=ctx.nodes.get(target(row))
+      if(!n)continue
+      for(const parent of ancestors(n).slice(0,-1)){
+        if(!parent.virtual||!parent.auto||!parent.configured||manuallyNamed(parent))continue
+        if(!groups.has(parent)&&(parent.base?.name??parent.name)===automaticGroupName(parent))groups.add(parent)
+      }
+    }
     for(const row of draft.rows){
       if(row.kind!=='content'||paint.missing.has(row.selector))continue
       const n=ctx.nodes.get(target(row))
@@ -176,9 +193,16 @@ export function start(doc,ui,config,state){
       const value=row.property.startsWith('text.')?words(n.el):row.to.trim().replace(/\s+/g,' ')
       const prefix=n.initial.name.includes(' · ')?n.initial.name.split(' · ')[0]+' · ':''
       n.name=prefix+(value.length>16?value.slice(0,16).replace(/[\uD800-\uDBFF]$/,'')+'…':value)||trText('groupsText')
+      if(n.type==='text'||n.type==='button')n.value=value
       n.search=value
       ctx.renamed.add(n)
     }
+    for(const group of groups){
+      if(manuallyNamed(group))continue
+      const name=automaticGroupName(group)
+      if(name){group.name=name;if(group.base)group.base.name=name}
+    }
+    ctx.derivedGroups=groups
     for(const row of draft.rows){
       const n=ctx.nodes.get(target(row))
       if(n)row.name=n.name

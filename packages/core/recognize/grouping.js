@@ -394,12 +394,16 @@ export function groupTree(roots,observation){
 }
 
 // A group goes by its heading, or else the first words in it. Numbers are only for groups without any.
+export function automaticGroupName(node){
+  const words=leadingText(node,true)||leadingText(node,false)
+  return words?(words.length>12?words.slice(0,12)+'…':words)+' · '+node.children.length+trText('arrangeItems'):''
+}
 function nameGroups(nodes){
   for(const node of nodes){
     if(node.children?.length)nameGroups(node.children)
     if(!node.virtual)continue
-    const words=leadingText(node,true)||leadingText(node,false)
-    if(words)node.name=(words.length>12?words.slice(0,12)+'…':words)+' · '+node.children.length+trText('arrangeItems')
+    const name=automaticGroupName(node)
+    if(name)node.name=name
   }
 }
 

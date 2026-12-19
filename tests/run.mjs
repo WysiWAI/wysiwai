@@ -34,6 +34,7 @@ try{
   await (await import("./finish.mjs")).finish(b,run)
   await (await import('./desk.mjs')).desk(b,run)
   await (await import('./names.mjs')).names(b,run)
+  await (await import('./feedback.mjs')).feedback(b,run)
   await (await import('./guide.mjs')).guide(b,run)
   await (await import('./lines.mjs')).lines(b,run)
   await (await import('./tilted.mjs')).tilted(b,run)
