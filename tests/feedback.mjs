@@ -66,4 +66,17 @@ export async function feedback(b,run){
     assert.equal(await e.evaluate(()=>wysiwai.session.draft.rows.find(r=>r.property==='annotation')?.to),'Hello\nnext')
   }))
 
+  await run('FeedbackFontChoices',()=>exercise(b,async({e,u,pick})=>{
+    await pick('hero')
+    const font=u.locator('select[aria-label="Font"]')
+    assert.equal(await font.count(),1)
+    const current=await font.inputValue()
+    await e.waitForFunction(()=>{
+      const select=document.querySelector('wysiwai-editor')?.shadowRoot?.querySelector('select[aria-label="Font"]')
+      return select&&select.options.length>1
+    },null,{timeout:3000})
+    assert.equal(await font.inputValue(),current)
+    assert.equal(await font.evaluate(el=>el.onfocus===null&&el.onpointerdown===null),true)
+  }))
+
 }

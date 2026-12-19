@@ -7,7 +7,10 @@ export function fonts(ctx,label,value,change){
   const current={name:t('propertiesCurrent')+display(families(value)[0]||value),value,font:value}
   const select=options(label,[current],value,change)
   select.style.fontFamily=value
+  let filled=false
   function populate(){
+    if(filled)return
+    filled=true
     const items=new Map()
     function add(value,name=display(value)){
       const key=display(value).toLowerCase()
@@ -31,5 +34,9 @@ export function fonts(ctx,label,value,change){
     select.onfocus=select.onpointerdown=null
   }
   select.onfocus=select.onpointerdown=populate
+  const idle=typeof globalThis.requestIdleCallback==='function'
+    ?globalThis.requestIdleCallback.bind(globalThis)
+    :fn=>setTimeout(fn,1)
+  idle(()=>{if(select.isConnected)populate()})
   return select
 }
