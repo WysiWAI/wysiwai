@@ -406,7 +406,7 @@ export default {
   "cropHelp": "拖动挪位置 · 滚轮缩放 · 回车确定",
   "cleanupError": "清理未完成，原图仍保留",
   "annotation": "给 AI 留言 · 蓝铅笔",
-  "trialNote": "试用版只记下留言；装到本地、接上 Claude Code、Codex 或 Cursor，AI 才会回话，在页面上圈出提议。",
+  "trialNote": "试用版只记下留言；装到本地、接上 Claude Code、Codex 或 Cursor，AI 才会回话、圈出提议。",
   "pending": "待写回",
   "removeNode": "删掉",
   "noteHint": "在这里写下想改的地方",

@@ -130,7 +130,7 @@ export async function feedback(b,run){
       let notes=p.locator('wysiwai-editor .copy-field.notes')
       await notes.waitFor()
       const small=notes.locator('small')
-      assert.equal(await small.textContent(),'试用版只记下留言；装到本地、接上 Claude Code、Codex 或 Cursor，AI 才会回话，在页面上圈出提议。')
+      assert.equal(await small.textContent(),'试用版只记下留言；装到本地、接上 Claude Code、Codex 或 Cursor，AI 才会回话、圈出提议。')
       assert.equal(await small.evaluate(el=>getComputedStyle(el).fontSize),'11px')
       const texts=await p.evaluate(async()=>{
         const m=await import('/packages/core/locales/index.js')
@@ -138,7 +138,7 @@ export async function feedback(b,run){
         for(const lang of ['zh-CN','en']){m.setLanguage(lang);out[lang]=m.trText('trialNote')}
         return out
       })
-      assert.equal(texts['zh-CN'],'试用版只记下留言；装到本地、接上 Claude Code、Codex 或 Cursor，AI 才会回话，在页面上圈出提议。')
+      assert.equal(texts['zh-CN'],'试用版只记下留言；装到本地、接上 Claude Code、Codex 或 Cursor，AI 才会回话、圈出提议。')
       assert.equal(texts.en,'In this trial your notes are only saved. Install it locally and connect Claude Code, Codex or Cursor to get AI replies and proposals marked on the page.')
 
       await p.evaluate(()=>wysiwai.destroy())
