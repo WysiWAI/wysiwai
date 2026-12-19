@@ -40,4 +40,30 @@ export async function feedback(b,run){
     assert.match(await u.locator('.left').innerText(),/Pinned/)
   },groupPage))
 
+  await run('FeedbackNoteKeys',()=>exercise(b,async({e,u,pick})=>{
+    await pick('box')
+    const note=u.locator('.copy-field.notes textarea')
+    await note.waitFor()
+    await note.fill('Hello')
+    await note.press('Enter')
+    assert.deepEqual(await e.evaluate(()=>wysiwai.session.draft.rows.filter(r=>r.property==='annotation').map(r=>r.to)),['Hello'])
+
+    await note.evaluate(el=>{el.focus();el.setSelectionRange(el.value.length,el.value.length)})
+    await note.press('Shift+Enter')
+    await note.pressSequentially('next')
+    assert.equal(await note.inputValue(),'Hello\nnext')
+    await note.evaluate(el=>el.blur())
+    await e.waitForFunction(()=>wysiwai.session.draft.rows.find(r=>r.property==='annotation')?.to==='Hello\nnext')
+
+    await note.evaluate(el=>{
+      el.focus()
+      el.value='IME'
+      el.dispatchEvent(new Event('input',{bubbles:true}))
+      el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}))
+      el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))
+      el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}))
+    })
+    assert.equal(await e.evaluate(()=>wysiwai.session.draft.rows.find(r=>r.property==='annotation')?.to),'Hello\nnext')
+  }))
+
 }
