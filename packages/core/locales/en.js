@@ -405,6 +405,7 @@ export default {
   "cropHelp": "Drag to pan · Wheel to zoom · Enter to save",
   "cleanupError": "Cleanup incomplete. Original retained.",
   "annotation": "Note to AI · Blue Pencil",
+  "trialNote": "In this trial your notes are only saved. Install it locally and connect Claude Code, Codex or Cursor to get AI replies and proposals marked on the page.",
   "pending": "Pending writeback",
   "removeNode": "Delete element",
   "noteHint": "Describe what should change",
