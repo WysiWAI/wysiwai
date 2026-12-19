@@ -111,7 +111,7 @@ export default {
   "commandsFineTune": "Fine-tune",
   "commandsDragASelectionOr": "Drag to move. Drag the font size label to resize text. Press ? for shortcuts.",
   "commandsSaveADraft": "Save a draft",
-  "commandsSaveVersionsCompareSide": "Save versions, compare side by side and export changes.",
+  "commandsSaveVersionsCompareSide": "Save versions in Versions at the top of the left sidebar, compare two side by side, then export the changes.",
   "commandsCouldNotSaveTour": "Could not save tour preferences",
   "commandsDone": "Done",
   "commandsNext": "Next",

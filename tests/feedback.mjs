@@ -191,4 +191,20 @@ export async function feedback(b,run){
     assert.doesNotMatch(candidate,/Writeback candidates: 0|no source file that can be matched/)
   }))
 
+  await run('FeedbackTourLocation',()=>exercise(b,async({e,u})=>{
+    const intro=u.locator('.intro')
+    await intro.waitFor()
+    await u.getByRole('button',{name:'Next',exact:true}).click()
+    await u.getByRole('button',{name:'Next',exact:true}).click()
+    assert.match(await intro.innerText(),/left sidebar/)
+    assert.match(await intro.innerText(),/Versions/)
+    const texts=await e.evaluate(async()=>{
+      const m=await import('/__wai/core/locales/index.js')
+      const out={}
+      for(const lang of ['en','zh-CN']){m.setLanguage(lang);out[lang]=m.trText('commandsSaveVersionsCompareSide')}
+      return out
+    })
+    assert.equal(texts.en,'Save versions in Versions at the top of the left sidebar, compare two side by side, then export the changes.')
+    assert.equal(texts['zh-CN'],'在左栏顶上的『版本』里保存试稿，选两份并排看，最后导出改动单。')
+  }))
 }
