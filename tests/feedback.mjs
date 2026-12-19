@@ -156,4 +156,39 @@ export async function feedback(b,run){
     }finally{await p.close()}
   })
 
+  await run('FeedbackDeliveryWording',()=>exercise(b,async({e,f,t,change})=>{
+    await change('hero','New title')
+    const english=await e.evaluate(async()=>(await wysiwai.exportChanges()).markdown)
+    assert.match(english,/Changes that need manual handling/)
+    assert.match(english,/These changes have no source file that can be matched for automatic writeback/)
+    assert.doesNotMatch(english,/Manual review|Candidates for writeback|Check shared uses|Writeback candidates: 0/)
+
+    const chinese=await e.evaluate(async()=>{
+      const {setLanguage}=await import('/__wai/core/locales/index.js')
+      setLanguage('zh-CN')
+      return (await wysiwai.exportChanges()).markdown
+    })
+    assert.match(chinese,/以下改动需要人工处理/)
+    assert.match(chinese,/这些改动找不到能自动写回的源文件/)
+    assert.doesNotMatch(chinese,/需工程处理|写回候选|共享范围|0 项/)
+
+    mkdirSync(join(t.root,'src'),{recursive:true})
+    const from=await f.locator('#hero').evaluate(el=>getComputedStyle(el).fontSize)
+    writeFileSync(join(t.root,'src','style.css'),`#hero{font-size:${from}}`)
+    await e.evaluate(async()=>{
+      const {setLanguage}=await import('/__wai/core/locales/index.js')
+      setLanguage('en')
+      const {elementRow}=await import('/__wai/core/apply.js')
+      const s=wysiwai.session
+      s.config.sourceFiles=['src/style.css']
+      const node=s.nodes.get(s.doc.getElementById('hero'))
+      const value=s.doc.defaultView.getComputedStyle(node.el).fontSize
+      s.commit([elementRow(node,'font-size','Font size',value,'40px')])
+    })
+    const candidate=await e.evaluate(async()=>(await wysiwai.exportChanges()).markdown)
+    assert.match(candidate,/Writeback candidates: 1/)
+    assert.match(candidate,/shared colors, fonts or variables/)
+    assert.doesNotMatch(candidate,/Writeback candidates: 0|no source file that can be matched/)
+  }))
+
 }

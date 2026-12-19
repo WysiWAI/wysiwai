@@ -103,6 +103,9 @@ export async function buildDelivery(ctx,version){
   json.manual=manual
   json.path=ctx.page
   if(manual.length)data.markdown+=trText('deliveryNManualReviewN')+manual.map(n=>'- '+n).join('\n')
-  data.markdown+=trText('deliveryNNcandidatesForWriteback')+rows.filter(r=>r.source).length+trText('deliveryCheckSharedUsesFirst')
+  const written=rows.filter(r=>r.source).length
+  data.markdown+=written
+    ?trText('deliveryNNcandidatesForWriteback')+written+trText('deliveryCheckSharedUsesFirst')
+    :trText('deliveryNoWritebackCandidates')
   return {...data,json:JSON.stringify(json,null,2)}
 }
