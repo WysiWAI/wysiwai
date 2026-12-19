@@ -140,6 +140,7 @@ export function images(ctx){
       stopCrop=null
       window.removeEventListener('keydown',onKey,true)
       window.removeEventListener('pointerdown',onOutside,true)
+      win.removeEventListener('pointerdown',onOutside,true)
       box.remove()
       bar.remove()
       if(save)ctx.commit([cropRow(node,crop)])
@@ -157,7 +158,8 @@ export function images(ctx){
     }
     stopCrop=finish
     window.addEventListener('keydown',onKey,true)
-    setTimeout(()=>{if(adjust===box)window.addEventListener('pointerdown',onOutside,true)},0)
+    window.addEventListener('pointerdown',onOutside,true)
+    win.addEventListener('pointerdown',onOutside,true)
     box.onwheel=e=>{
       e.preventDefault()
       crop.zoom=clampZoom(crop.zoom-e.deltaY*.002)
