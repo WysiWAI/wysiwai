@@ -79,4 +79,41 @@ export async function feedback(b,run){
     assert.equal(await font.evaluate(el=>el.onfocus===null&&el.onpointerdown===null),true)
   }))
 
+  await run('FeedbackTextPreview',()=>exercise(b,async({e,f,u,field,pick,rows})=>{
+    await pick('hero')
+    const original=await f.locator('#hero').textContent()
+    const box=field('Content')
+    assert.equal(await box.count(),1)
+    await box.fill('Preview words')
+    assert.equal(await f.locator('#hero').textContent(),'Preview words')
+    assert.deepEqual(await rows(),[])
+    assert.equal(await e.evaluate(()=>wysiwai.session.draft.past.length),0)
+
+    await box.press('Enter')
+    await e.waitForFunction(()=>wysiwai.session.draft.rows.length===1)
+    assert.match((await rows())[0][1],/^text\./)
+    await e.evaluate(()=>wysiwai.session.history('undo'))
+    await e.waitForFunction(()=>wysiwai.session.draft.rows.length===0)
+    assert.equal(await f.locator('#hero').textContent(),original)
+
+    await pick('hero')
+    const blur=field('Content')
+    await blur.fill('Blur words')
+    assert.equal(await f.locator('#hero').textContent(),'Blur words')
+    assert.deepEqual(await rows(),[])
+    await blur.evaluate(el=>el.blur())
+    await e.waitForFunction(()=>wysiwai.session.draft.rows.length===1)
+    assert.equal((await rows())[0][2],'Blur words')
+    await e.evaluate(()=>wysiwai.session.history('undo'))
+    await e.waitForFunction(()=>wysiwai.session.draft.rows.length===0)
+
+    await pick('hero')
+    const cancel=field('Content')
+    await cancel.fill('Draft only')
+    assert.equal(await f.locator('#hero').textContent(),'Draft only')
+    await cancel.press('Escape')
+    assert.equal(await f.locator('#hero').textContent(),original)
+    assert.deepEqual(await rows(),[])
+  }))
+
 }

@@ -104,6 +104,9 @@ export function editor(ctx){
     // Tight headings spill a little by design, so only a spill that grows is worth a word.
     if(targets.some(([node],i)=>Object.entries(trouble(node.el)).some(([k,v])=>v>Math.max(0,before[i][k])+1)))ctx.ui.tell(t('overflow'))
   }
+  function preview(targets,value){
+    ctx.tryEdits(targets.filter(([,part])=>part.value!==value).flatMap(([node,part])=>rows(node,part,value)))
+  }
   function bindings(input,accept,cancel){
     let composing=false
     input.addEventListener('compositionstart',()=>composing=true)
@@ -137,11 +140,14 @@ export function editor(ctx){
       if(all.length>1)block.append(options(t('textScope'),[
         {name:t('only'),value:'one'},{name:t('together').replace('{n}',all.length),value:'all'}
       ],scope,v=>scope=v),make('small',{},t('uses').replace('{n}',all.length)))
+      const targets=()=>scope==='all'?all:[[node,part]]
+      input.oninput=()=>preview(targets(),input.value)
       bindings(input,()=>{
         input.onblur=null
-        if(input.value!==part.value)commit(scope==='all'?all:[[node,part]],input.value)
+        if(input.value!==part.value)commit(targets(),input.value)
+        else ctx.tryEdits([])
         input.blur()
-      },()=>{input.value=part.value;input.blur()})
+      },()=>{input.value=part.value;ctx.tryEdits([]);input.blur()})
       container.append(block)
     })
     const loosen=unbreak(node),held=flowing(node)
