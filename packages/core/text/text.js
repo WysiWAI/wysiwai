@@ -144,8 +144,9 @@ export function editor(ctx){
       input.oninput=()=>preview(targets(),input.value)
       bindings(input,()=>{
         input.onblur=null
+        // Drop the preview first, so the commit measures and diffs against the page as it was.
+        ctx.tryEdits([])
         if(input.value!==part.value)commit(targets(),input.value)
-        else ctx.tryEdits([])
         input.blur()
       },()=>{input.value=part.value;ctx.tryEdits([]);input.blur()})
       container.append(block)
