@@ -111,7 +111,7 @@ export default {
   "commandsFineTune": "试着微调",
   "commandsDragASelectionOr": "拖动选区移动，拖动字号标签调大小。按 ? 查看快捷键。",
   "commandsSaveADraft": "留住这版",
-  "commandsSaveVersionsCompareSide": "在左栏顶上的『版本』里保存试稿，选两份并排看，最后导出改动单。",
+  "commandsSaveVersionsCompareSide": "在左栏顶上的「版本」里保存试稿，选两份并排看，最后导出改动单。",
   "commandsCouldNotSaveTour": "无法记住引导设置",
   "commandsDone": "知道了",
   "commandsNext": "下一步",

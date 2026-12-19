@@ -170,7 +170,7 @@ export async function feedback(b,run){
     })
     assert.match(chinese,/以下改动需要人工处理/)
     assert.match(chinese,/这些改动找不到能自动写回的源文件/)
-    assert.doesNotMatch(chinese,/需工程处理|写回候选|共享范围|0 项/)
+    assert.doesNotMatch(chinese,/需工程处理|写回候选|共享范围|可以写回源码的改动：0/)
 
     mkdirSync(join(t.root,'src'),{recursive:true})
     const from=await f.locator('#hero').evaluate(el=>getComputedStyle(el).fontSize)
@@ -205,6 +205,6 @@ export async function feedback(b,run){
       return out
     })
     assert.equal(texts.en,'Save versions in Versions at the top of the left sidebar, compare two side by side, then export the changes.')
-    assert.equal(texts['zh-CN'],'在左栏顶上的『版本』里保存试稿，选两份并排看，最后导出改动单。')
+    assert.equal(texts['zh-CN'],'在左栏顶上的「版本」里保存试稿，选两份并排看，最后导出改动单。')
   }))
 }
