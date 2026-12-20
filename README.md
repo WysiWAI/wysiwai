@@ -15,7 +15,7 @@ WysiWAI is a web page editor that runs on your own computer. Open a page in it a
 
 [Try it on the website](https://non-standard-protocol.space/wysiwai/en/) · [Read the guide](docs/guide.md), from installing Node to every button.
 
-**Early release (0.1.2).** You need Node 20.19 or newer with npm (24 is what we test with) and a Chromium browser such as Chrome or Edge. Developed on macOS. Safari, Firefox, Windows and Linux have had little or no hands-on testing, so please report what breaks.
+**Early release (0.1.3).** You need Node 20.19 or newer with npm (24 is what we test with) and a Chromium browser such as Chrome or Edge. Developed on macOS. Safari, Firefox, Windows and Linux have had little or no hands-on testing, so please report what breaks.
 
 No Node yet? Give your assistant this request.
 
@@ -65,7 +65,7 @@ Choose **Write to files**. Check each filename and both columns. Confirm the bat
 
 Try “Read my selection and notes. Suggest a warmer background on this button and explain why.” Look for a dashed outline. Accept or reject the proposal in the inspector. Approval changes the draft. The default write request opens browser review. Explicit direct-write mode (`--allow-write`) skips confirmation for static projects and must be enabled on both processes when attaching.
 
-See the [skill](integrations/skill/SKILL.md) and [host templates](integrations/README.md). [Install in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4yIiwibWNwIl19).
+See the [skill](integrations/skill/SKILL.md) and [host templates](integrations/README.md). [Install in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=showflat&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNob3dmbGF0QDAuMS4zIiwibWNwIl19).
 
 ## Install as a plugin
 

@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "showflat@0.1.2",
+        "showflat@0.1.3",
         "mcp"
       ]
     }

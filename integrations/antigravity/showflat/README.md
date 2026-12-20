@@ -1,6 +1,6 @@
 # WysiWAI (Showflat) for Antigravity
 
-Review a local web page with Antigravity in WysiWAI. You need Node.js 20.19 or newer (24 recommended), npm, a Chromium browser such as Chrome or Edge, and a trusted local project. The bundled `mcp_config.json` launches the pinned `showflat@0.1.2` package via `npx`.
+Review a local web page with Antigravity in WysiWAI. You need Node.js 20.19 or newer (24 recommended), npm, a Chromium browser such as Chrome or Edge, and a trusted local project. The bundled `mcp_config.json` launches the pinned `showflat@0.1.3` package via `npx`.
 
 ## Install as a plugin
 
@@ -22,7 +22,7 @@ If you prefer to register only the MCP server without the plugin, add this entry
   "mcpServers": {
     "showflat": {
       "command": "npx",
-      "args": ["-y", "showflat@0.1.2", "mcp"]
+      "args": ["-y", "showflat@0.1.3", "mcp"]
     }
   }
 }

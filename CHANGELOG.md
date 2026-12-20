@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+The inspector now distinguishes previews from draft changes. AI suggestions explain that accepting a proposal updates the draft without writing to project files. English and Chinese labels follow the editor language.
+
 ## 0.1.2
 
 Security and writeback hardening across static HTML/CSS editing, SVG sanitization, devserver proxying, crash recovery, and stdio MCP lifecycle. Adds native Google Antigravity plugin and MCP support alongside Claude Code, Codex, and Cursor. Upgrades the inspector with a dedicated shared-variable scope capsule sub-row, closes the Swatch Room loop with "Promote to CSS variable" (live Vars linkage, static `showflat.css` writeback, and byte-exact undo), adds a floating image crop toolbar with cross-browser zoom fallback, and adds a collapsible "Source diff" preview toggle to the review confirmation dialog.

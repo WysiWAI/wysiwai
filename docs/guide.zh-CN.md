@@ -206,7 +206,7 @@ git clone https://github.com/WysiWAI/wysiwai.git
 agy plugin install ./wysiwai/integrations/antigravity/showflat
 ```
 
-只想单接 MCP 服务的话，把 `showflat` 这一段（`npx -y showflat@0.1.2 mcp`）加进 `~/.gemini/config/mcp_config.json`。
+只想单接 MCP 服务的话，把 `showflat` 这一段（`npx -y showflat@0.1.3 mcp`）加进 `~/.gemini/config/mcp_config.json`。
 
 **Cursor 和别的软件**，只要支持 MCP 就行。新增一个本机服务，名字填 `showflat`，命令填 `npx`，参数填 `-y showflat mcp`。
 

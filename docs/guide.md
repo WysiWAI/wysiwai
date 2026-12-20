@@ -206,7 +206,7 @@ git clone https://github.com/WysiWAI/wysiwai.git
 agy plugin install ./wysiwai/integrations/antigravity/showflat
 ```
 
-To connect only the MCP server instead, add the `showflat` stdio block (`npx -y showflat@0.1.2 mcp`) to `~/.gemini/config/mcp_config.json`.
+To connect only the MCP server instead, add the `showflat` stdio block (`npx -y showflat@0.1.3 mcp`) to `~/.gemini/config/mcp_config.json`.
 
 **Cursor and others** that support MCP: add a local server named `showflat` with the command `npx` and the arguments `-y showflat mcp`.
 

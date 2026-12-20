@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "showflat",
   "display_name": "WysiWAI",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Point on the page, not in a prompt. Propose and review edits to a local page in WysiWAI.",
   "author": {
     "name": "WysiWAI maintainers"
