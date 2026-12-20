@@ -93,6 +93,8 @@ export async function mcp(b,run){
       }
       await propose()
       await u.locator('.proposal-mark').waitFor()
+      assert.match(await u.locator('.proposals').innerText(),/Accept updates the draft only/)
+      assert.equal(readFileSync(t.page,'utf8'),html)
       assert.doesNotMatch(JSON.stringify(await call('changes')),/Welcome/)
       assert.doesNotMatch(await u.locator('.proposals').innerText(),/changed this/i)
       if(id==='All'){
@@ -108,6 +110,8 @@ export async function mcp(b,run){
       await p.frameLocator('#editor').locator('[data-accept]').first().click()
       const frame=p.frame({name:'wysiwai-canvas'})
       assert.equal(await frame.locator('#hero').innerText(),'Welcome')
+      assert.match(await p.frameLocator('#editor').locator('.draft-status').innerText(),/Draft only/)
+      assert.equal(readFileSync(t.page,'utf8'),html)
       if(id==='Version'){
         assert.match(JSON.stringify(await call('versions',{action:'compare'})),/Welcome/)
         await call('versions',{action:'save',name:'First'})

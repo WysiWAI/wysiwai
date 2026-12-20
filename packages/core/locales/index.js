@@ -33,3 +33,13 @@ export function translateShell(ui,next){
   }
   ui.app.lang=locale
 }
+
+export function draftStatus(mode){
+  const zh=language()==='zh-CN'
+  switch(mode){
+    case 'proposal': return zh?'仅预览 · 接受只更新草稿':'Preview · Accept updates the draft only'
+    case 'trial': return zh?'浏览器草稿 · 不改原网页':'Browser draft · Original unchanged'
+    case 'draft': return zh?'仅草稿 · 未写回文件':'Draft only · Files unchanged'
+    default: return zh?'仅预览 · 暂无改动':'Preview only · No changes'
+  }
+}

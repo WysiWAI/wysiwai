@@ -337,3 +337,7 @@ summary {height:32px}
   header>button,.segment button,header select {padding-inline:4px}
   header button:has(>svg:only-child) {padding-inline:4px}
 }
+
+.draft-status { flex:none; padding:6px var(--edge); background:var(--wash); color:var(--ink); }
+.proposal-status { display:block; margin-top:4px; color:var(--ink); }
+.right:has(.proposals:not([hidden])) .draft-status { display:none; }

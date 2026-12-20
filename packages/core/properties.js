@@ -1,6 +1,6 @@
 import {fonts} from './fonts.js'
 import {swatches} from './palette.js'
-import {trText,labelId} from './locales/index.js'
+import {trText,labelId,draftStatus} from './locales/index.js'
 import {make,btn,div,group,options,track,icon} from './ui.js'
 import {layoutRows,geometry,css,elementRow,round} from './apply.js'
 import {effects} from './effects/panel.js'
@@ -72,7 +72,8 @@ export function properties(ctx){
   const editsTab=btn(trText('propertiesChangeList'),()=>show(true))
   editsTab.title=trText('baste')
   tabs.append(propsTab,editsTab)
-  ui.rightContent.replaceChildren(tabs,scroller)
+  const status=make('small',{className:'draft-status',role:'status'})
+  ui.rightContent.replaceChildren(tabs,status,scroller)
   let changes=ctx.showChanges??false
   function show(on){
     ctx.showChanges=changes=on
@@ -333,6 +334,9 @@ export function properties(ctx){
     propsTab.setAttribute('aria-pressed',String(!changes))
     editsTab.setAttribute('aria-pressed',String(changes))
     editsTab.textContent=trText('propertiesChanges')+draft.rows.length
+    const mode=draft.rows.length?(ctx.config.trial?'trial':'draft'):'preview'
+    const message=draftStatus(mode)
+    if(status.textContent!==message)status.textContent=message
     if(changes)list()
     else if(ctx.token)variable(ctx.token)
     else if(ctx.picked.length>1||ctx.units[0]?.virtual){

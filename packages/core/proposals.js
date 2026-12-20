@@ -1,4 +1,4 @@
-import {trText as t} from './locales/index.js'
+import {trText as t,draftStatus} from './locales/index.js'
 import {btn,div,icon,make} from './ui.js'
 import {elementRow,css,extent} from './apply.js'
 import {fragments} from './text/text.js'
@@ -85,6 +85,7 @@ export function proposals(ctx){
     const all=btn(t('aiAll'),()=>accept(items))
     all.disabled=items.some(i=>!resolve(i,true)||resolve(i,true).stale)
     drawer.append(div('row',make('strong',{className:'titled'},icon('propose'),t('aiBox')),all))
+    drawer.append(make('small',{className:'proposal-status'},draftStatus('proposal')))
     for(const item of items){
       const m=resolve(item,true),yes=btn(t('aiAccept'),()=>accept([item])),no=btn(t('aiNo'),()=>remove([item]))
       yes.disabled=!m;yes.dataset.accept='';no.dataset.decline=''
