@@ -1,3 +1,5 @@
+import {wowoRoutes} from './wowo/routes.mjs'
+import {dirname} from 'node:path'
 import {check,complete,restore,verified} from './drafts.mjs'
 import {channel} from './channel.mjs'
 import http from 'node:http'
@@ -45,6 +47,7 @@ export async function host(target,{data,allowWrite=false,launch}={}){
     return shell.url+'/#join-'+token
   }
   const queue=channel(write,allowWrite,()=>active?.kind==='folder')
+  const wowo=wowoRoutes(queue,data||dirname(defaultData()))
   const register=()=>db.put(name+'-active',{url:shell.url,key:machine})
   let active,state,name,page,shell,pending
   function open(target){
@@ -139,7 +142,7 @@ export async function host(target,{data,allowWrite=false,launch}={}){
     res.setHeader('Content-Security-Policy',`default-src 'self'; frame-ancestors 'none'; frame-src ${page.url}; style-src 'self' 'unsafe-inline'; base-uri 'none'`)
     if(req.method==='GET'){
       if(req.url==='/sample.webp')return serve(photo,res)
-      if(!['/','/shell.js','/locales/index.js','/actions.js','/locales/review.js'].includes(req.url))throw Error()
+      if(!['/','/shell.js','/wowo.js','/wowo-drag.js','/wowo.css','/wowo.svg','/locales/wowo.js','/locales/index.js','/actions.js','/locales/review.js'].includes(req.url))throw Error()
       return serve(resolveFile(base,'server/client/'+(req.url==='/'?'index.html':req.url.slice(1))),res)
     }
     if(req.method!=='POST')throw Error()
@@ -166,6 +169,10 @@ export async function host(target,{data,allowWrite=false,launch}={}){
     if(!sessions.has(session)||!permit(req.headers,shell.url,session))throw Error()
     const value=await body(req)
     res.setHeader('Content-Type','application/json')
+    if(req.url.startsWith('/wowo/')){
+      if(!active)throw Error()
+      return res.end(JSON.stringify(await wowo(req.url,value,res)))
+    }
     res.end(JSON.stringify(await action(req.url.slice(1),value)))
   })
   try{

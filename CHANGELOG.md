@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+Ask wowo about a selection or a whole page from the local editor using an OpenAI-compatible provider. Drag the face or the panel title to move it. Questions can get an explanation without queuing edits. Proposed edits use the same review flow as MCP: accept to update the draft, then confirm separately to write files. This release also includes the draft status labels from 0.1.3.
+
 ## 0.1.3
 
 The inspector now distinguishes previews from draft changes. AI suggestions explain that accepting a proposal updates the draft without writing to project files. English and Chinese labels follow the editor language.

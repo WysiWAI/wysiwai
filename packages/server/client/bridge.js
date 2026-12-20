@@ -20,6 +20,9 @@ async function init({cache={},path,viewport,epoch,kind}){
   selected=cache.selected||[]
   const {mountWysiWAI}=await import('./core/index.js')
   handle=await mountWysiWAI({canvasURL:path,page:path,collaborative:true,kind,onDraftSaved:()=>queueMicrotask(sync),onReview:()=>send('review')})
+  // Reserve the launcher's footprint below the tour and the scrollable layer list.
+  const layerPanel=document.querySelector('wysiwai-editor').shadowRoot.querySelector('.left')
+  layerPanel.style.paddingBottom='72px'
   if(viewport&&viewport!=='wide')handle.setViewport(viewport)
   let previous=cache.store||{},pending
   acked=previous
@@ -49,7 +52,7 @@ async function init({cache={},path,viewport,epoch,kind}){
     const bases=Object.fromEntries(changed.filter(k=>k.endsWith(']')).map(k=>[k,previous[k]??null]))
     const id=++seq
     sent.set(id,store)
-    send('cache',{store,selected,assets,epoch,changed,bases},id)
+    send('cache',{store,selected,focusNames:s.units.slice(0,2).map(n=>n.name),assets,epoch,changed,bases},id)
     previous=store
     last=signature
   }

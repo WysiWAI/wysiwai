@@ -3,3 +3,12 @@ Use Node 24 and Chromium. With network access on your development machine instal
 From the repository root run node tests/run.mjs --full or node tests/run.mjs --only G1,demo-en. The runner serves fixtures through browser routing and stores screenshots and reports under .evidence/. The speed case measures 100 pointer clicks with and without editing on the same 3000-item page.
 
 Run npm ci and create .evidence before the first run. The POSIX release checks require npm, npx, zip and unzip. PackSize compares the development bundle with the private preview. Run PackSize before GuideInstall, Notices or DesktopBundle when selecting tests. Use the Windows subset in the CI file on Windows. Hosted workflows are pending verification.
+
+Direct provider checks use test-only local settings and loopback servers. With .evidence and PLAYWRIGHT_CORE set up as above, run:
+  node --test tests/wowo*.test.mjs
+  node tests/wowo-browser.mjs
+  node tests/wowo-views.mjs
+  node tests/wowo-isolation.mjs
+  node tests/wowo-coffee.mjs
+  node tests/wowo-drag.mjs
+No provider account is needed. The coffee screenshot shows a simulated suggestion.

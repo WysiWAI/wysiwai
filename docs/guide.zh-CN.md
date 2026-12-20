@@ -206,7 +206,7 @@ git clone https://github.com/WysiWAI/wysiwai.git
 agy plugin install ./wysiwai/integrations/antigravity/showflat
 ```
 
-只想单接 MCP 服务的话，把 `showflat` 这一段（`npx -y showflat@0.1.3 mcp`）加进 `~/.gemini/config/mcp_config.json`。
+只想单接 MCP 服务的话，把 `showflat` 这一段（`npx -y showflat@0.1.4 mcp`）加进 `~/.gemini/config/mcp_config.json`。
 
 **Cursor 和别的软件**，只要支持 MCP 就行。新增一个本机服务，名字填 `showflat`，命令填 `npx`，参数填 `-y showflat mcp`。
 
@@ -253,7 +253,7 @@ Windows 和 Linux 上，<kbd>⌘</kbd> 换成 <kbd>Ctrl</kbd>，<kbd>⌥</kbd> �
 
 **浏览器没自己打开。** 把终端里打印的那一整行网址粘进 Chrome 或 Edge。那行网址相当于钥匙，别发给别人。
 
-**会把我的网页传到网上吗？** 不会。共见在你自己的电脑上运行，不上传网页。你接上 AI 以后，你让 AI 看的内容会按那个 AI 软件自己的规矩发给它。
+**会把我的网页传到网上吗？** 共见在本机编辑，不会主动上传整页。用 wowo 发送消息时，你填写的服务会收到提问和选中内容；没有选中时会收到整页概览（最多 50 个图层，含文字、选择器和样式）。通过 MCP 连接的 AI 按该软件自己的规则处理内容。
 
 **能改别人的网站吗？** 不能。它只打开你电脑上的文件和本机地址。
 

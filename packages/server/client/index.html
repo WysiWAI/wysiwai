@@ -46,4 +46,24 @@ footer{margin-top:22px}button:focus-visible,input:focus-visible{outline:2px soli
 <main hidden><h1><svg width="210" height="34" viewBox="-12 -150 1260 204" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="WysiWAI"><path d="M0 -126V-40A40 40 0 0 0 80 -40V-86V-40A40 40 0 0 0 160 -40V-126M214 -84V-32A32 32 0 0 0 278 -32M278 -84V10A32 32 0 0 1 222 31.2M386 -72C380 -80 371 -84 360 -84C342 -84 332 -76 332 -63C332 -49 346 -45 360 -42C374 -39 388 -35 388 -21C388 -8 378 0 360 0C348 0 338 -4 332 -12M440 -84V0M494 -126V-40A40 40 0 0 0 574 -40V-86V-40A40 40 0 0 0 654 -40V-126"/><path d="M431 -142h18a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7h-18a7 7 0 0 1-7-7v-18a7 7 0 0 1 7-7z" fill="currentColor" stroke="none"/><path d="M708 0V-84A42 42 0 0 1 792 -84V0M708 -46H792M846 -126V0" stroke="var(--accent)"/><g class="local" stroke-width="20.5"><path transform="translate(912 0)" d="M44 -138 V-46 M98 -138 V-46 M12 -103 H130 M0 -46 H142 M46 -17 C42 -4 32 5 16 12 M96 -17 C100 -4 110 5 126 12"/><path transform="translate(1096 0)" d="M18 -50 V-84 A52 52 0 0 1 122 -84 V-50 M64 -92 V-64 C64 -24 42 1 4 12 M91 -41 V-12 A24 24 0 0 0 139 -12 V-18"/></g></svg></h1><form><input id="target" required><button></button></form><button id="sample"><img alt="" width="112" height="65"><span></span></button><h3></h3></main>
 <iframe hidden id="editor" name="editor" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>
 <dialog><h2></h2><div id="review"></div><div id="source-diff" hidden></div><footer><button hidden type="button" id="toggle-diff" aria-expanded="false"></button><button hidden id="export-rest"></button><button id="cancel"></button><button id="confirm"></button></footer></dialog>
+<link rel="stylesheet" href="/wowo.css">
+<aside id="wow" hidden>
+  <button id="wowo" aria-controls="wow-panel" aria-expanded="false"><img alt="" src="/wowo.svg"></button>
+  <section id="wow-panel" hidden aria-labelledby="wow-title">
+    <div class="wow-row"><strong id="wow-title"></strong><button id="wow-settings"></button><button id="wow-close">×</button></div>
+    <div id="wow-setup" hidden>
+      <label><span id="wow-url-label"></span><input id="wow-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://…/v1"></label>
+      <label><span>API key</span><input id="wow-key" type="password" autocomplete="off" spellcheck="false"></label>
+      <label><span id="wow-model-label"></span><input id="wow-model" autocomplete="off" spellcheck="false"></label>
+      <p id="wow-disclosure"></p>
+      <div class="wow-row"><button id="wow-save"></button><button id="wow-clear"></button></div>
+    </div>
+    <div id="wow-compose" hidden>
+      <div id="wow-target"></div>
+      <textarea id="wow-message" rows="2" maxlength="4096"></textarea>
+      <div class="wow-row"><button id="wow-send"></button><button id="wow-cancel" hidden></button></div>
+    </div>
+    <div id="wow-reply" role="status"></div>
+  </section>
+</aside>
 <script type="module" src="/shell.js"></script>

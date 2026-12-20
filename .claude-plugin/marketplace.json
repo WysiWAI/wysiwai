@@ -8,7 +8,7 @@
       "name": "showflat",
       "source": "./integrations/claude/showflat",
       "description": "Point on the page, not in a prompt. Propose and review edits to a local page in WysiWAI.",
-      "version": "0.1.3"
+      "version": "0.1.4"
     }
   ],
   "metadata": {

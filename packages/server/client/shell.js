@@ -1,3 +1,4 @@
+import {mountWowo} from './wowo.js'
 import {words,label,readable} from './locales/review.js'
 import {pageAction} from './actions.js'
 import {en,zh} from './locales/index.js'
@@ -13,13 +14,14 @@ let key=location.hash.slice(1)||sessionStorage.keyValue
 history.replaceState(null,'','/')
 const callbacks=new Map()
 let saved=Promise.resolve(),unsent=[]
-async function api(op,value=null){
+async function api(op,value=null,signal){
   const body=JSON.stringify(value)
   // Let a draft finish sending when the page reloads; browsers cap keepalive bodies near 64 KB.
-  const r=await fetch('/'+op,{method:'POST',headers:{'x-showflat':key},body,keepalive:op==='cache'&&body.length<60000})
+  const r=await fetch('/'+op,{signal,method:'POST',headers:{'x-showflat':key},body,keepalive:op==='cache'&&body.length<60000})
   if(!r.ok)throw Error()
   return r.json()
 }
+const wowo=mountWowo(api)
 let editorReady=false,timer
 function notice(message,collapse=false){
   clearTimeout(timer)
@@ -72,6 +74,7 @@ async function show(state){
   }
   $('main').hidden=true;frame.hidden=false
   notice('')
+  wowo.reset()
   frame.src=info.page+'/__wai/editor'
   if(info.undo)info.result=(await api('status',{busy:dialog.open})).result
   update(info)
@@ -98,6 +101,7 @@ function update({changed,undo,epoch,result}){
 async function refresh(){
   info=await api('info')
   editorReady=false
+  wowo.reset()
   frame.src=info.page+'/__wai/editor'
 }
 function receipt(result){
@@ -141,6 +145,7 @@ addEventListener('message',e=>{
     info.cache=value
     appearance(value.store)
     labels()
+    wowo.target(value.focusNames)
     // A draft leaves the queue only once the server has it, so the way out can keep one still in flight.
     unsent.push(value)
     // The editor keeps its own copy until this receipt; the shell now owns delivery.

@@ -1,6 +1,10 @@
 # WysiWAI
 
-**Current release: `0.1.2`** (published on npm as `showflat` and alias `wysiwai`, and on GitHub as `WysiWAI/wysiwai`, with live trial at https://non-standard-protocol.space/wysiwai/).
+2026-12-20 · 0.1.4 source release. The local editor now includes a draggable bilingual wowo panel for direct suggestions and explanations. The local service validates suggestions before they enter the existing review queue. No changes to the hosted demo, core, MCP tools or runtime dependencies.
+
+A live sample on a pre-release build produced a valid color suggestion but described a change too early and proposed three edits for an explanation. The follow-up shows a queued rationale and separates direct explanations from proposals. Offline reproduction passed; a new live provider run is still pending. The full browser run passed 309 of 310 checks. The remaining localization check passed after moving language-specific text and patterns into the server locales.
+
+**Previous published checkpoint: `0.1.2`** (published on npm as `showflat` and alias `wysiwai`, and on GitHub as `WysiWAI/wysiwai`, with live trial at https://non-standard-protocol.space/wysiwai/).
 
 2026-12-20 · 0.1.3 release candidate (after 0.1.2). The inspector distinguishes preview, browser trial edits and local drafts. The suggestion area states that acceptance updates the draft only. The existing write and review flows are unchanged. 14 targeted Chromium checks passed, including AIReview/AIAll/AIConflict/AIVersion/AIAllow, LocalDev, D1–D4, locale, ids, Strings and Contrast. AIReview checks actual file bytes before and after acceptance and then exercises review, write and undo. Website trial 9ea6efaa is live. The release candidate passed 17 unit tests, 27 release and editor checks, and offline installation of both 0.1.3 archives. Registry publication pending.
 

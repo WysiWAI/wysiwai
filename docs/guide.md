@@ -206,7 +206,7 @@ git clone https://github.com/WysiWAI/wysiwai.git
 agy plugin install ./wysiwai/integrations/antigravity/showflat
 ```
 
-To connect only the MCP server instead, add the `showflat` stdio block (`npx -y showflat@0.1.3 mcp`) to `~/.gemini/config/mcp_config.json`.
+To connect only the MCP server instead, add the `showflat` stdio block (`npx -y showflat@0.1.4 mcp`) to `~/.gemini/config/mcp_config.json`.
 
 **Cursor and others** that support MCP: add a local server named `showflat` with the command `npx` and the arguments `-y showflat mcp`.
 
@@ -253,7 +253,7 @@ On Windows and Linux use <kbd>Ctrl</kbd> for <kbd>⌘</kbd> and <kbd>Alt</kbd> f
 
 **My browser did not open.** Paste the whole address from the terminal into Chrome or Edge. That address works like a key, so keep it to yourself.
 
-**Is my page uploaded anywhere?** No. WysiWAI runs on your computer and does not upload your page. If you connect an AI, what you ask it to look at is sent to it under that app's own terms.
+**Is my page uploaded anywhere?** Editing runs locally. When you send a message through wowo, your chosen provider receives the message and selected content, or a page overview if nothing is selected (up to 50 layers, including text, selectors and styles). An AI app connected over MCP handles content under its own terms.
 
 **Can I edit someone else's website?** No. It opens files on your computer and local addresses.
 

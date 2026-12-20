@@ -23,20 +23,36 @@ function piece(text,offset,size=12000){
   const end=offset+chunk.length
   return {chunk,next:end<text.length?end:null}
 }
+// The editor can navigate or switch canvas while a provider is answering.
+const scopes=new WeakMap()
+function scope(session){
+  if(!scopes.has(session))scopes.set(session,crypto.randomUUID())
+  return scopes.get(session)
+}
 let exportCache=null
 export async function execute(handle,{tool,args}){
   const s=handle.session
   const {offset=0,limit=20,query='',section='elements'}=args
   let rows,ownerNotes
   switch(tool){
-    case 'propose':return s.proposals.add(args)
+    case 'propose':
+      if(args.wowoScope && args.wowoScope!==scope(s))return {changed:true}
+      return s.proposals.add(args)
     case 'design':{
       const groups=measure(s),notes=s.reasons.list()
       return {revision:s.draft.revision,...piece(design(groups,notes,s.reasons.attach(groups)),offset),
         ownerNotes:offset?undefined:notes.map(({target:{places,...target},why,avoid})=>({target,why,avoid}))}
     }
-    case 'selection':rows=s.units.map(describe);break
-    case 'layers':rows=[...s.byId.values()].filter(n=>!query||[n.name,n.type,n.el?.textContent].join(' ').toLowerCase().includes(query.toLowerCase()));break
+    case 'selection':{
+      // A virtual group owns geometry but no DOM style. Offer its real members.
+      const units=args.wowo?s.units.flatMap(n=>n.virtual?n.members.map(el=>s.nodes.get(el)).filter(Boolean):n):s.units
+      rows=units.map(describe)
+      break
+    }
+    case 'layers':
+      rows=[...s.byId.values()].filter(n=>!args.wowo||!n.virtual)
+        .filter(n=>!query||[n.name,n.type,n.el?.textContent].join(' ').toLowerCase().includes(query.toLowerCase()))
+      break
     case 'versions':{
       if(args.action==='save'&&(!args.name?.trim()||!s.revisions.add(args.name.trim())))throw Error()
       const versions=s.revisions.choices()
@@ -62,5 +78,5 @@ export async function execute(handle,{tool,args}){
     default:throw Error()
   }
   const items=rows.slice(offset,offset+limit)
-  return {ownerNotes,revision:s.draft.revision,total:rows.length,next:offset+limit<rows.length?offset+limit:null,items:section==='annotation'?[]:tool==='layers'?items.map(describe):items}
+  return {...(args.wowo?{scope:scope(s)}:{}),ownerNotes,revision:s.draft.revision,total:rows.length,next:offset+limit<rows.length?offset+limit:null,items:section==='annotation'?[]:tool==='layers'?items.map(describe):items}
 }
